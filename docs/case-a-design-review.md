@@ -99,3 +99,11 @@ lceda-pro invoke --session SESSION_ID --code-file scripts/verify-case-a-schemati
 按 TI TLV755P 原厂 Rev. D（SBVS320D，2024-09）重新核对：DBV 的 IN、OUT 引脚表各要求对地至少 1µF；脚注要求输入/输出标称容量大于 0.47µF、按文档采用 50% nominal derating 后有效引脚电容仍大于 0.47µF。应用章节另明确输出稳定至少 0.47µF，建议 X5R/X7R、考虑 DC bias、一般按 50% 降额，输入至少 1µF。C1/C2 当前为 10µF ±10%；用 9µF 公差下限再乘 50% 得 4.5µF，仅是保守筛选估算，仍高于 0.47µF 门槛，但不是器件厂保证的有效值或板级验证。TI 还指出热阻受具体 PCB 铜面积影响，故当前候选 PCB DRC 不能替代热核算。原厂页面及章节/页码摘要见机器证据 JSON。
 
 Samsung 官方 CL21A106KAYNNN# 页面确认 E 后缀变体、0805、10µF ±10%、25V、X5R（-55~+85°C），且列有 DC Bias、TCC、Bias-TCC 曲线；但网页文本没有可机器读取的曲线坐标。未把图形目测数值伪装为保证值，5V/3.3V 偏压下的实际曲线数值、温度与老化组合仍待提取/验证。机器记录：[`evidence/case-a-capacitor-ldo-review-2026-12-08.json`](evidence/case-a-capacitor-ldo-review-2026-12-08.json)。结论仍是**暂时筛选通过、尚未完成电气签核**；USB VBUS 过压/ESD边界、总负载与 LDO 热条件仍未定义。
+
+## 2026-12-08 负载与 LDO 热筛选
+
+补看 TI TLV755P SBVS320D 的规格表：推荐输出电流范围从 0mA 起，未见 AMS1117 类的最小负载要求；DBV 的 JEDEC 标准板 θJA 列为 231.1°C/W。TI 明确指出实际热阻依赖 PCB 铜面积、铜厚和铺铜位置，不能把标准板数字直接套到本候选板。
+
+按现有 1kΩ ±1% 和 LED 库 Vf=1.8–2.4V 做一阶估算，3.3V 标称时 LED 支路约 0.9–1.5mA；计入 TLV755 ±1.5% 输出与电阻公差，估值约 0.84–1.57mA。LED Vf 字段对应测试条件未证明适用于亚 2mA，故这些是筛选边界而不是已验证亮度/电流保证。即使按 5.5V 输入、1.57mA 估算，LDO 线性损耗约 3.5mW（未计静态电流/启动），说明这个单 LED 场景热风险低，但并非热签核。总负载范围只覆盖“一个 LED”这一明确结构；仍无对外 3.3V 负载接口。需要定义 USB 5V 输入的稳态/瞬态边界并决定是否增加保护，才能继续电气签核。
+
+原厂数值、筛选假设与限制一并记录在 [`evidence/case-a-capacitor-ldo-review-2026-12-08.json`](evidence/case-a-capacitor-ldo-review-2026-12-08.json)。TI 数据手册 SBVS320D 的 θJA 条目及 PCB 热设计说明已纳入上述机器证据；请以数据手册原文和特定板级条件为准。
