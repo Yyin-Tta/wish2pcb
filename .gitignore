@@ -1,0 +1,9 @@
+# 活动页截图等本地参考资料
+*.png
+!docs/**/*.png
+# 运行产物与临时文件
+tmp/
+out/
+__pycache__/
+node_modules/
+.env
