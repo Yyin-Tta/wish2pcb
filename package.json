@@ -1,0 +1,14 @@
+{
+  "name": "wish2pcb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wish2PCB requirement and part-selection validation core",
+  "scripts": {
+    "test": "node --test",
+    "eda:select": "node scripts/select-device.js",
+    "case": "node scripts/run-case.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

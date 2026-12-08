@@ -1,0 +1,333 @@
+{
+  "date": "2026-12-08",
+  "projectId": "428dffc97d9740a5bf231c1316a5a94b",
+  "pcbUuid": "b3ef3aa6bcb58b13",
+  "tabId": "b3ef3aa6bcb58b13@428dffc97d9740a5bf231c1316a5a94b",
+  "frame": {
+    "left": 0,
+    "right": 1000,
+    "bottom": -800,
+    "top": 200,
+    "unit": "mil",
+    "status": "provisional"
+  },
+  "source": "lceda-pro doc API LIB_Footprint.getGeometry; placement anchors read from live PCB canvas API",
+  "componentCount": 8,
+  "components": [
+    {
+      "ref": "C1",
+      "supplierId": "C15850",
+      "footprint": "C0805",
+      "footprintUuid": "d25be09e23038aca",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 490,
+        "y": -590,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "1ba041120af144c991958decab20d241",
+        "name": "C0805_L2.0-W1.3-H1.3",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 409.693,
+        "maxX": 570.307,
+        "minY": -628.575,
+        "maxY": -551.425
+      },
+      "fullBBox": {
+        "minX": 409.693,
+        "maxX": 570.307,
+        "minY": -628.575,
+        "maxY": -551.425
+      },
+      "frameClearanceMil": {
+        "left": 409.693,
+        "right": 429.693,
+        "bottom": 171.42499999999995,
+        "top": 751.425
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "C2",
+      "supplierId": "C15850",
+      "footprint": "C0805",
+      "footprintUuid": "d25be09e23038aca",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 670,
+        "y": -500,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "1ba041120af144c991958decab20d241",
+        "name": "C0805_L2.0-W1.3-H1.3",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 589.693,
+        "maxX": 750.307,
+        "minY": -538.575,
+        "maxY": -461.425
+      },
+      "fullBBox": {
+        "minX": 589.693,
+        "maxX": 750.307,
+        "minY": -538.575,
+        "maxY": -461.425
+      },
+      "frameClearanceMil": {
+        "left": 589.693,
+        "right": 249.69299999999998,
+        "bottom": 261.42499999999995,
+        "top": 661.425
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "D1",
+      "supplierId": "C2286",
+      "footprint": "LED-SMD_L1.6-W0.8-R-RD",
+      "footprintUuid": "7596448b22536f22",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 800,
+        "y": -630,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "866a33bb88064d05820867a448e6f5fc",
+        "name": "LED0603_L1.6-W0.8-H0.6",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 728.071,
+        "maxX": 862.901,
+        "minY": -662.601,
+        "maxY": -597.401
+      },
+      "fullBBox": {
+        "minX": 728.071,
+        "maxX": 862.901,
+        "minY": -662.601,
+        "maxY": -597.401
+      },
+      "frameClearanceMil": {
+        "left": 728.071,
+        "right": 137.09900000000005,
+        "bottom": 137.399,
+        "top": 797.401
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "J1",
+      "supplierId": "C55111723",
+      "footprint": "USB-C-TH_LAIL-TYPE-C-16PIN-02Y-ZC",
+      "footprintUuid": "40928e8f338b391b",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 500,
+        "y": -180,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": null,
+        "name": null,
+        "assigned": false
+      },
+      "bodyBBox": {
+        "minX": 307.993,
+        "maxX": 692.008,
+        "minY": -261.006,
+        "maxY": -97.813
+      },
+      "fullBBox": {
+        "minX": 307.993,
+        "maxX": 692.008,
+        "minY": -273.7015,
+        "maxY": -86.29849999999999
+      },
+      "frameClearanceMil": {
+        "left": 307.993,
+        "right": 307.99199999999996,
+        "bottom": 526.2985,
+        "top": 286.2985
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "R1",
+      "supplierId": "C21190",
+      "footprint": "R0603",
+      "footprintUuid": "83f84e8edc08cbf4",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 680,
+        "y": -630,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "fc143cca1e79419f9cd78b61e9279f08",
+        "name": "R0603",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 622.469,
+        "maxX": 737.531,
+        "minY": -659.008,
+        "maxY": -600.992
+      },
+      "fullBBox": {
+        "minX": 622.469,
+        "maxX": 737.531,
+        "minY": -659.008,
+        "maxY": -600.992
+      },
+      "frameClearanceMil": {
+        "left": 622.469,
+        "right": 262.46900000000005,
+        "bottom": 140.99199999999996,
+        "top": 800.992
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "R2",
+      "supplierId": "C25905",
+      "footprint": "R0402",
+      "footprintUuid": "31518e7cff6915c5",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 360,
+        "y": -340,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "98c88bc2b9094f218f3a3e30a7012738",
+        "name": "R0402_L1.0-W0.5-H0.4",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 319.825,
+        "maxX": 400.175,
+        "minY": -362.63,
+        "maxY": -317.37
+      },
+      "fullBBox": {
+        "minX": 319.825,
+        "maxX": 400.175,
+        "minY": -362.63,
+        "maxY": -317.37
+      },
+      "frameClearanceMil": {
+        "left": 319.825,
+        "right": 599.825,
+        "bottom": 437.37,
+        "top": 517.37
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "R3",
+      "supplierId": "C25905",
+      "footprint": "R0402",
+      "footprintUuid": "31518e7cff6915c5",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 640,
+        "y": -340,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "98c88bc2b9094f218f3a3e30a7012738",
+        "name": "R0402_L1.0-W0.5-H0.4",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 599.825,
+        "maxX": 680.175,
+        "minY": -362.63,
+        "maxY": -317.37
+      },
+      "fullBBox": {
+        "minX": 599.825,
+        "maxX": 680.175,
+        "minY": -362.63,
+        "maxY": -317.37
+      },
+      "frameClearanceMil": {
+        "left": 599.825,
+        "right": 319.82500000000005,
+        "bottom": 437.37,
+        "top": 517.37
+      },
+      "fullyInside": true
+    },
+    {
+      "ref": "U1",
+      "supplierId": "C404027",
+      "footprint": "SOT-23-5_L3.0-W1.7-P0.95-LS2.8-BR",
+      "footprintUuid": "feba172df909e3a9",
+      "libraryUuid": "428dffc97d9740a5bf231c1316a5a94b",
+      "anchor": {
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "model3d": {
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "uuid": "0a2a1b8f50944f73965918ad6e5fe167",
+        "name": "SOT-23-5_L2.9-W1.6-H1.1-LS2.8-P0.95",
+        "assigned": true
+      },
+      "bodyBBox": {
+        "minX": 444.782,
+        "maxX": 570.749,
+        "minY": -562.9945,
+        "maxY": -437.0095
+      },
+      "fullBBox": {
+        "minX": 427.1615,
+        "maxX": 572.8385000000001,
+        "minY": -562.9945,
+        "maxY": -437.0095
+      },
+      "frameClearanceMil": {
+        "left": 427.1615,
+        "right": 427.16149999999993,
+        "bottom": 237.00549999999998,
+        "top": 637.0095
+      },
+      "fullyInside": true
+    }
+  ],
+  "minimumFullBBoxClearanceMil": {
+    "left": 307.993,
+    "right": 137.09900000000005,
+    "bottom": 137.399,
+    "top": 286.2985
+  },
+  "limitations": [
+    "Bounding-box containment is a coarse geometry check and not a connector mating/edge-fit or enclosure analysis.",
+    "Rotations are handled as multiples of 90 degrees; all current placements have 0 degree rotation.",
+    "Copper/keepout and component-body zones must still be checked for fabrication and assembly."
+  ],
+  "cli": {
+    "distribution": "lceda-pro",
+    "version": "4.1.126.e878aa07",
+    "executable": "D:/lceda-pro/lceda-pro.exe",
+    "mode": "ONLINE",
+    "endpoint": "JLCEDAPro76ce44e0",
+    "sessionId": "5b808b9d-db08-4481-b354-8413035d5ed1"
+  }
+}

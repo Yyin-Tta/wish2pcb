@@ -1,0 +1,100 @@
+{
+  "date": "2026-12-08",
+  "edaVersion": "4.1.126",
+  "projectId": "428dffc97d9740a5bf231c1316a5a94b",
+  "schematicUuid": "a6886891c3c67c8e",
+  "pageUuid": "298f0734391108a0",
+  "tabId": "298f0734391108a0@428dffc97d9740a5bf231c1316a5a94b",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796719039576,
+    "endTime": 1796719039720
+  },
+  "componentDesignators": [
+    "U1",
+    "C1",
+    "C2",
+    "R1",
+    "D1",
+    "R2",
+    "R3",
+    "J1"
+  ],
+  "connectionChecks": {
+    "total": 37,
+    "passed": 37,
+    "failed": []
+  },
+  "failures": [],
+  "nets": {
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "A1": "GND",
+      "A4": "VBUS",
+      "A5": "CC1",
+      "A6": "",
+      "A7": "",
+      "A8": "",
+      "A9": "VBUS",
+      "A12": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS",
+      "B12": "GND"
+    },
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "+3V3"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "+3V3",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "+3V3",
+      "2": "LED_A"
+    },
+    "D1": {
+      "1": "LED_A",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R3": {
+      "1": "CC2",
+      "2": "GND"
+    }
+  },
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

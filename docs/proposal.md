@@ -13,7 +13,7 @@
 
 链路：需求解析 -> 器件选型（`LIB_Device.batchSearchDevices`）-> 建工程和板子 -> 放器件、连网络（`SCH_Source*`）-> 原理图 DRC -> 导入 PCB（`importChanges`）-> 自动布局 -> 自动布线 -> PCB DRC -> 导出 Gerber / BOM / 坐标文件。
 
-已在 `spike/` 中用 7 个器件的电源小板实际跑通（PCB DRC 0 违规，Gerber 21 KB）。
+已在 `spike/` 中用 7 个器件跑通 CLI/API 工程处理链（PCB DRC 0 违规，Gerber 21 KB）。该试验并非 USB-C 案例 A，且其器件/电气设计未完整签核；详见 [`case-a-design-review.md`](case-a-design-review.md)。
 
 ## 3. 核心目标（按权重）
 
@@ -45,3 +45,15 @@
 - 自动布局布线在器件多、空间紧的板子上的效果未测。
 - 模糊搜索排序不可靠（例如搜 1x2P 排针第一条是 4 针），需要自行校验。
 - 原理图 DRC 会有“器件在图框外”警告，需调整摆放坐标。
+
+## 7. 赛事交付与验收管理
+
+项目参加 AI Agent 赛道，模型负责自然语言需求解析、澄清和流程编排；器件与电路的安全边界由规格规则和经过验证的模板约束，实际 EDA 修改由嘉立创 EDA CLI/官方 API 完成。不可把离线推演或预制结果表述成真实工程运行。
+
+验收目标、A-F 固定案例、证据清单和内部里程碑统一维护在 [`acceptance.md`](acceptance.md)。该表是项目自己的质量基线，不预设赛事尚未公布的评分权重。当前 `spike/` 只证明部分 CLI/API 链路真实可用：不代表自然语言 Agent、器件可靠筛选、通用 DRC 修复、增量改版或 A-F 案例已经完成。
+
+所有运行记录应注明日期、EasyEDA Pro/CLI/模型版本（如适用）、输入、命令、工程与文档标识、结构化回读、导出产物和限制。至少 3 个测试案例最终应能通过 README 给出的命令运行；依赖现场 EDA 的案例要明确说明前置条件。演示视频使用真实输入，并展示正常流程和变更或异常处理；README 与视频简介包含 `#嘉立创EDA AI生态热身赛`。
+
+当前已增加模型/EDA 适配器边界和写入前的确定性校验闸门，契约见 [agent-contract.md](agent-contract.md)。这只是离线接口与测试替身，尚未接入真实模型或 EDA 执行器。
+
+本机 JLCEDA Pro 4.1.126 在线只读探测已确认 LIB_Device.batchSearchDevices 的结果字段，并复现 1x2P 模糊搜索只返回 C2887121（标题/符号/封装均指向 1x4P）的误命中；证据和复现命令见 [device-catalog-probe.md](device-catalog-probe.md)。当前器件 API 回读未提供库存或额定电气参数，相关筛选保持 fail-closed。

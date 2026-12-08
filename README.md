@@ -2,9 +2,51 @@
 
 #嘉立创EDA AI生态热身赛
 
-从一句产品构想出发，自动拆解功能指标、器件选型、成本与结构约束，在嘉立创EDA专业版中端到端生成可编辑的原理图、PCB、BOM 与全套制造文件；用户追加或变更需求后，在原工程上增量改版，保留已锁定的设计约束，并闭环复验电气规则、可制造性与受影响的关键指标。
+wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话硬件需求转成可检查的规格、器件候选和 BOM，并通过嘉立创 EDA 专业版 CLI 与官方编辑器 API 生成可编辑工程；对改版需求尽量在原工程上做受控增量修改。
 
-- 赛道：AI Agent 赛道
-- 接入方式：嘉立创EDA专业版 CLI（`lceda-pro` / `easyeda-pro`）+ 编辑器 API
+本项目报名 **AI Agent 赛道**，目标不是用模型直接“画电路”，而是让模型负责需求澄清、规格约束和流程编排，由经过验证的电路模板、器件规则及 EDA 工具执行设计，并以网表、DRC 和制造文件回读作为证据。
 
-> 项目处于立项阶段，目标验收表、安装步骤与测试案例将随开发补充。
+## 当前状态（2026-12-08）
+
+- 通用 CLI/API 工程处理链曾由 [`spike/README.md`](spike/README.md) 验证，但它不是案例 A 的电气设计。
+- 2026-12-08 已通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日继续通过官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。封装与莱联供应商推荐焊盘尺寸核对 30/30 通过；证据索引见 `docs/case-a-pcb-cli.md`。
+- 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品，也不等于下面所有验收案例通过。现已增加离线需求校验和器件硬约束筛选核心，尚未接入自然语言模型或通用 EDA 自动建板。
+- 项目开发窗口：2026-12-03 至 2027-02-12。按约 9 周推进；每个功能以可重复运行的案例和可留存的 EDA 回读证据验收。
+
+## 立项目标与验收
+
+验收案例、当前状态、证据要求和阶段优先级见 [`docs/acceptance.md`](docs/acceptance.md)；立项背景与范围见 [`docs/proposal.md`](docs/proposal.md)。本地 EDA 实测器件搜索字段及误命中记录见 [`docs/device-catalog-probe.md`](docs/device-catalog-probe.md)。未运行或未回读验证的能力标为“未实现/未验证”，不以计划、截图或预设结果冒充通过。
+
+## 本地运行当前测试
+
+需要 Node.js 20 或更高版本；无需安装第三方依赖。
+
+```powershell
+npm test
+```
+
+项目包含 3 个可单独运行的离线案例入口（Node.js 20+，无需依赖或 EDA）：
+
+```powershell
+npm run case -- A  # 预期 ready：A 的结构化需求通过（不是电路设计通过）
+npm run case -- D  # 预期 needs_clarification：缺输出电压，不进入执行
+npm run case -- E  # 预期 no_match：记录中的 1x4P 候选被 2 针约束拒绝
+```
+
+A/D 是确定性结构化输入；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 16 项 `npm test` 覆盖需求校验、执行闸门、器件数据映射/冲突、模型元数据、案例 A USB-C 封装尺寸审计，以及已留档 Gerber/BOM/坐标导出的哈希和结构核验。以上仍不是 3 个完整 EDA 案例：离线测试不调用真实模型、不写入 EDA；制造文件是已生成的临时证据而非由测试生成，且不可投板。完整案例状态仍以验收表为准。
+
+## 现场只读器件筛选（需要已连接的 EDA）
+
+先从 `lceda-pro session list` 获取 `status=alive` 的用户会话 ID（PowerShell 可用 `lceda-pro session list | Out-String`），再执行：
+
+```powershell
+npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.54mm 1x2P 直插"
+```
+
+该命令只查询器件库，不写工程。退出码 `0` 表示所有指定硬约束及必需数据均满足；`2` 表示没有匹配项；`3` 表示存在候选但库存/规格数据尚待核实；`1` 表示参数或 CLI/连接错误。器件搜索 API 当前未返回库存，所以仅有结构匹配仍会返回 `needs_verification`，不会选中。
+
+## 计划交付方式
+
+CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；目前只有离线规则测试入口，Agent 的统一运行命令与真实 EDA 集成安装步骤仍待实现。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
+
+欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛

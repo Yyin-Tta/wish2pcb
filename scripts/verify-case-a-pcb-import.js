@@ -1,0 +1,13 @@
+const projectId='428dffc97d9740a5bf231c1316a5a94b', pcbUuid='b3ef3aa6bcb58b13', boardName='Board1_1';
+const p=await eda.dmt_Project.getCurrentProjectInfo();
+if(p?.uuid!==projectId) throw new Error('wrong project');
+const tab=await eda.dmt_EditorControl.openDocument(pcbUuid);
+if(!tab||!(await eda.dmt_EditorControl.waitForDocumentReady(tab,60000))) throw new Error('PCB not ready');
+const bi=await eda.dmt_Board.getBoardInfo(boardName);
+if(bi?.pcb?.uuid!==pcbUuid) throw new Error('wrong Board association');
+const components=await eda.pcb_PrimitiveComponent.getAll();
+const summary=components.map(c=>({primitiveId:c.getState_PrimitiveId(),designator:c.getState_Designator(),supplierId:c.getState_SupplierId(),x:c.getState_X(),y:c.getState_Y(),rotation:c.getState_Rotation(),footprint:c.getState_Footprint()?.name,pads:(c.getState_Pads()??[]).map(p=>({number:p.padNumber,net:p.net}))})).sort((a,b)=>a.designator.localeCompare(b.designator));
+const drc=await eda.pcb_Drc.checkDetailed({includeGroups:true});
+const saved=await eda.pcb_Document.save();
+if(!saved) throw new Error('save failed');
+return {date:'2026-12-08',edaVersion:eda.sys_Environment.getEditorCurrentVersion(),projectId,boardName,schematicUuid:bi.schematic.uuid,pcbUuid,components:summary,drc,saved,scope:{schematicToPcbImport:true,boardOutlineDefined:false,layoutComplete:false,routingComplete:false,manufacturingExports:false,productionReady:false}};

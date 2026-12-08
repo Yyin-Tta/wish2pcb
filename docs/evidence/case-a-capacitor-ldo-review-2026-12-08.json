@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-08",
+  "projectId": "428dffc97d9740a5bf231c1316a5a94b",
+  "schematicUuid": "a6886891c3c67c8e",
+  "components": {
+    "C1": {
+      "supplierPart": "C15850",
+      "manufacturerPart": "CL21A106KAYNNNE",
+      "role": "TLV755 IN/VBUS input capacitor",
+      "nominal_uF": 10,
+      "tolerance_percent": 10,
+      "ratedVoltage_V": 25,
+      "dielectric": "X5R",
+      "case": "0805"
+    },
+    "C2": {
+      "supplierPart": "C15850",
+      "manufacturerPart": "CL21A106KAYNNNE",
+      "role": "TLV755 +3V3 output capacitor",
+      "nominal_uF": 10,
+      "tolerance_percent": 10,
+      "ratedVoltage_V": 25,
+      "dielectric": "X5R",
+      "case": "0805"
+    },
+    "U1": {
+      "supplierPart": "C404027",
+      "manufacturerPart": "TLV75533PDBVR",
+      "role": "3.3V LDO",
+      "package": "DBV/SOT-23-5"
+    }
+  },
+  "datasheetChecks": [
+    {
+      "source": "https://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+      "document": "TI TLV755P datasheet SBVS320D, revised September 2024",
+      "facts": [
+        "Recommended operating input range is 1.45-5.5V; nominal 5V is inside the range, but system transients are a separate unresolved issue.",
+        "For DBV, datasheet pin table requires 1uF or larger from IN to GND and OUT to GND; note says nominal input/output capacitance >0.47uF with nominal 50% derating and effective pin capacitance >0.47uF.",
+        "Application section requires output capacitance >=0.47uF for stability, recommends X5R/X7R, says consider DC-bias and generally derate ceramics by 50%; input pin should have >=1uF."
+      ],
+      "assessment": "C1/C2 are 10uF ±10% nominal. Using TI generic 50% nominal derating on the tolerance minimum (9uF) gives a screening estimate of 4.5uF, above 0.47uF effective threshold. This is a conservative generic estimate only, not Samsung guaranteed cap at operating DC bias/temp/aging; exact numerical curve and board-level validation remain pending."
+    },
+    {
+      "source": "https://product.samsungsem.com/mlcc/CL21A106KAYNNN.do",
+      "document": "Samsung Electro-Mechanics CL21A106KAYNNN family specification",
+      "facts": [
+        "Samsung official family page confirms CL21A106KAYNNN# variants include CL21A106KAYNNNE; 0805 (2012), 10uF, ±10%, 25Vdc, X5R (-55 to +85C).",
+        "Official page exposes separate DC Bias, Temperature Characteristic (TCC), and Bias-TCC graph sections, but fetched page text does not provide numerical curve points.",
+        "Samsung labels page values typical design-reference data, subject to change."
+      ],
+      "assessment": "Exact family ratings corroborate catalog data. The numeric graph is available through the official product page, but no 5V/3.3V curve values have been transcribed/verified; keep effective-capacitance margin as screening-only."
+    }
+  ],
+  "designStatus": {
+    "nominalCapacitanceScreen": "screening pass: 9uF tolerance-min nominal × generic 50% derating = 4.5uF, >0.47uF effective threshold; not a vendor guaranteed effective value",
+    "manufacturerSpecificDcBiasAndTemperatureMargin": "pending numerical curve extraction at 5V and 3.3V plus temperature/aging/tolerance considerations",
+    "LdoInputRangeScreen": "5V nominal lies within 1.45-5.5V; system-level transient/overvoltage protection not assessed",
+    "loadAndThermal": "not signed off; exact total load and thermal conditions still need specification",
+    "esdAndUsbVbusProtection": "not present in current schematic / review required",
+    "caseAProductionReady": false
+  },
+  "limitations": [
+    "This is datasheet screening, not laboratory validation.",
+    "The exact 5V 0805 DC-bias curve point and effective output capacitance at 3.3V were not transcribed from a primary numerical dataset.",
+    "USB-C sink electrical compliance, VBUS transients, ESD, enclosure/connector fit, and manufacturing remain unverified."
+  ]
+}
