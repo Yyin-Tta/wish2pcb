@@ -4,12 +4,14 @@
 
 wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话硬件需求转成可检查的规格、器件候选和 BOM，并通过嘉立创 EDA 专业版 CLI 与官方编辑器 API 生成可编辑工程；对改版需求尽量在原工程上做受控增量修改。
 
+**项目交付目标是开发 wish2pcb 独立 Agent：由 Agent 解析需求、规划并校验设计，再由 Agent 调用官方 CLI/API 完成原理图、PCB、验证和导出闭环。开发者或本对话助手直接操作 CLI 做出的工程，只能作为调试/参考材料，不能算作 Agent 的端到端能力或验收成果；端到端证据必须由仓库中的 Agent 入口发起，并记录 Agent 运行、CLI 动作和 EDA 回读。**
+
 本项目报名 **AI Agent 赛道**，目标不是用模型直接“画电路”，而是让模型负责需求澄清、规格约束和流程编排，由经过验证的电路模板、器件规则及 EDA 工具执行设计，并以网表、DRC 和制造文件回读作为证据。
 
 ## 当前状态（2026-12-09）
 
 - 通用 CLI/API 工程处理链曾由 [`spike/README.md`](spike/README.md) 验证，但它不是案例 A 的电气设计。
-- 2026-12-08 已通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日继续通过官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。连接器封装与莱联推荐焊盘尺寸核对 30/30 通过；保护器件候选 TPD6S300 的实时库封装则发现与 TI land pattern 尺寸不一致，未放行。保护筛选及官方 CLI 回读见 `docs/case-a-protection-screening.md`。
+- 开发期人工 CLI/API 验证（非 wish2pcb Agent 执行）：2026-12-08 通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日由开发者直接调用官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。连接器封装与莱联推荐焊盘尺寸核对 30/30 通过；保护器件候选 TPD6S300 的实时库封装则发现与 TI land pattern 尺寸不一致，未放行。保护筛选及官方 CLI 回读见 `docs/case-a-protection-screening.md`。
 - 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品。已实现离线需求校验、器件硬约束筛选、Responses API 解析适配器，以及案例 A 的受限 EDA 执行器。2026-12-09 已真实调用 DeepSeek 解析需求，并将该结构化结果交给受限 Agent 执行器；执行器通过官方 lceda-pro CLI 完成 scratch 原理图、关联 PCB、候选布局、自动布线和 Gerber/BOM/坐标导出：8 个器件，37/37 个 pin→net/NC 对账，原理图与 PCB fresh DRC 均为 0。Gerber、BOM、坐标文件及运行证据见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)。板框和整板尚未完成生产签核，输出不可直接投板。
 - 项目开发窗口：2026-12-03 至 2027-02-12。按约 9 周推进；每个功能以可重复运行的案例和可留存的 EDA 回读证据验收。
 
@@ -66,7 +68,7 @@ npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.
 npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
-当前执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例；只验证过 2 层板，不支持额外接口或 USB 编程要求。超出这些边界会返回 `unsupported`，且不会进入 EDA 写入。它会在指定会话中新建 scratch 工程，通过官方 CLI 写入原理图并生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；实际运行曾完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。
+当前仓库 Agent 执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例；只验证过 2 层板，不支持额外接口或 USB 编程要求。超出这些边界会返回 `unsupported`，且不会进入 EDA 写入。Agent 会在指定会话中新建 scratch 工程，并由 Agent 自己通过官方 CLI 写入原理图、生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；已有一次 Agent 运行完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。开发期间若使用 CLI 做单项只读核查或 API 调试，结果只作为开发证据，不得冒充 Agent 端到端执行。
 
 执行会切换编辑器当前工程；逐阶段记录写入 `out/agent-runs/<run-id>/`。制造输出仍是候选草稿，电气、热、机械和库存签核未完成，`productionReady=false`，不可直接投板。其他需求返回 `unsupported`，不会进入 EDA 写入。
 

@@ -1,5 +1,11 @@
 # Agent 接口契约
 
+## 项目边界：必须由 wish2pcb Agent 驱动端到端流程
+
+本项目要交付的是能独立运行的 wish2pcb Agent：Agent 负责需求解析、约束/设计计划、工具选择、阶段编排、CLI 调用、结果回读与成功/失败判定。开发者或对话助手不得通过手工串联 CLI 命令来替代该流程，并将结果记作 Agent 能力。开发期的 CLI 只读探测、接口试验和人工工程核查仅用于建立事实与调试适配器，必须明确标注为开发证据。
+
+一项端到端验收只有在仓库 Agent 可运行入口发起，并由运行记录证明“Agent 输入 → 解析/计划 → 确定性闸门 → Agent 调用 CLI/API → EDA 回读 → Agent 终态”的完整链路时才成立。仅有 CLI 命令成功、工程产物或单独规则单测，不足以证明 Agent 完成该任务。
+
 ## 当前可运行边界
 
 终态状态从执行器传播到 Agent：`schematic_verified`、`pcb_verified`、`manufacturing_exported`、`verification_failed`、`failed_partial_write`、`failed`、`unsupported`。执行器若缺少受支持的终态 `status`，Agent 将返回 `failed` 并附契约错误，不会推断为已执行成功。`run.json` 分别记录 `writeAttempted` 与 `wroteToEda`，并保留各阶段状态，避免将部分写入误报为成功或未执行。

@@ -11,6 +11,8 @@
 
 通过嘉立创EDA 专业版 CLI（lceda-pro）和官方 Source API 驱动编辑器，不依赖截图或界面模拟。
 
+**交付对象是 wish2pcb Agent，而不是由开发者手动操作 CLI 得到的设计工程。完整链路必须由 Agent 入口编排并调用官方 CLI/API；开发者直接调用 CLI 仅可用于只读调研、适配器调试或单项验证，其结果不能计为 Agent 的端到端验收。**
+
 链路：需求解析 -> 器件选型（`LIB_Device.batchSearchDevices`）-> 建工程和板子 -> 放器件、连网络（`SCH_Source*`）-> 原理图 DRC -> 导入 PCB（`importChanges`）-> 自动布局 -> 自动布线 -> PCB DRC -> 导出 Gerber / BOM / 坐标文件。
 
 已在 `spike/` 中用 7 个器件跑通 CLI/API 工程处理链（PCB DRC 0 违规，Gerber 21 KB）。该试验并非 USB-C 案例 A，且其器件/电气设计未完整签核；详见 [`case-a-design-review.md`](case-a-design-review.md)。
