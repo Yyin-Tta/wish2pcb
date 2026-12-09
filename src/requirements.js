@@ -50,11 +50,31 @@ function validateRequirements(input) {
   }
 
   for (const [index, fn] of input.functions.entries()) {
-    if (!fn || typeof fn !== 'object' || typeof fn.type !== 'string' || fn.type.trim() === '') {
+    if (!fn || typeof fn !== 'object' || Array.isArray(fn) || typeof fn.type !== 'string' || fn.type.trim() === '') {
       errors.push(`functions[${index}].type 必须是非空字符串。`);
     }
     if (!Number.isInteger(fn?.count) || fn.count < 1) {
       errors.push(`functions[${index}].count 必须是正整数。`);
+    }
+  }
+
+  const constraints = input.constraints ?? {};
+  if (!constraints || typeof constraints !== 'object' || Array.isArray(constraints)) {
+    errors.push('constraints 必须是对象。');
+  } else {
+    const allowedConstraintKeys = new Set(['layers', 'interfaces', 'usbProgramming']);
+    for (const key of Object.keys(constraints)) {
+      if (!allowedConstraintKeys.has(key)) errors.push(`constraints.${key} 不是支持的约束字段。`);
+    }
+    if (constraints.layers != null && (!Number.isInteger(constraints.layers) || constraints.layers < 1)) {
+      errors.push('constraints.layers 必须是正整数或 null。');
+    }
+    if (constraints.interfaces != null && (!Array.isArray(constraints.interfaces) ||
+        constraints.interfaces.some(value => typeof value !== 'string' || value.trim() === ''))) {
+      errors.push('constraints.interfaces 必须是字符串数组或 null。');
+    }
+    if (constraints.usbProgramming != null && typeof constraints.usbProgramming !== 'boolean') {
+      errors.push('constraints.usbProgramming 必须是布尔值或 null。');
     }
   }
   if (errors.length) return { status: 'invalid', errors };
