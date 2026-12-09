@@ -46,7 +46,7 @@ A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策
 npm run agent:case-c -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME>
 ```
 
-入口按阶段运行原理图增量修改、PCB 导入与摆放、布线前 DRC 闸门、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。布线前要求 3 项预期 Connection Error（新增焊盘尚未布线），其他 DRC 分组为 0；若只有 Clearance Error 与该预期连接数，则 runner 会把 R4/D2 回退到已验证坐标，保存后另起 CLI 阶段重新检查，仍不满足条件就停止并保留违规明细。布线后要求 fresh DRC 全部为 0。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。真实冲突注入、摆位恢复、fresh DRC 和后续布线证据见 `docs/evidence/case-c-drc-placement-recovery-2026-12-09/`。该恢复策略只覆盖 Case C 已知 LED 摆位，不是通用 DRC 自动修复，也不代表生产签核通过。
+入口按阶段运行原理图增量修改、PCB 导入与摆放、布线前 DRC 闸门、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。布线前要求 3 项预期 Connection Error（新增焊盘尚未布线），其他 DRC 分组为 0；若只有 Clearance Error 与该预期连接数，则 runner 会把 R4/D2 回退到已验证坐标，保存后另起 CLI 阶段重新检查，仍不满足条件就停止并保留违规明细。布线后要求 fresh DRC 全部为 0。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。真实冲突注入、摆位恢复和后续布线证据见 `docs/evidence/case-c-drc-placement-recovery-2026-12-09/`。另以全新 Case A 工程验证普通分支：恢复阶段未执行，fresh pre-route DRC 为 Clearance Error 0/预期 Connection Error 3，布线后最终 fresh DRC 0，归档及原始 CLI 阶段记录见 `docs/evidence/case-c-normal-path-2026-12-09/`。该恢复策略只覆盖 Case C 已知 LED 摆位，不是通用 DRC 自动修复；两类制造导出均为流程证据，不代表生产签核通过。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 

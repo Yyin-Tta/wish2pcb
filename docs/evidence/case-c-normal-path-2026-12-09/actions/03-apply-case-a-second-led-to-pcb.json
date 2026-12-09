@@ -1,0 +1,665 @@
+{
+  "ok": true,
+  "value": {
+    "projectId": "3ea0274fb2cd41d89f8025532f3097ae",
+    "schematicUuid": "16eb0bae59199db2",
+    "pcbUuid": "d68cbd1a571d921a",
+    "boardName": "Board1_1",
+    "tabId": "d68cbd1a571d921a@3ea0274fb2cd41d89f8025532f3097ae",
+    "importResult": true,
+    "before": {
+      "C1": {
+        "supplierId": "C15850",
+        "x": 490,
+        "y": -590,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "VBUS"
+          }
+        ]
+      },
+      "C2": {
+        "supplierId": "C15850",
+        "x": 670,
+        "y": -500,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "+3V3"
+          }
+        ]
+      },
+      "D1": {
+        "supplierId": "C2286",
+        "x": 800,
+        "y": -630,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "LED_A"
+          }
+        ]
+      },
+      "J1": {
+        "supplierId": "C55111723",
+        "x": 500,
+        "y": -180,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "4",
+            "net": "GND"
+          },
+          {
+            "number": "3",
+            "net": "GND"
+          },
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "GND"
+          },
+          {
+            "number": "B12",
+            "net": "GND"
+          },
+          {
+            "number": "B9",
+            "net": "VBUS"
+          },
+          {
+            "number": "B8",
+            "net": ""
+          },
+          {
+            "number": "B7",
+            "net": ""
+          },
+          {
+            "number": "B6",
+            "net": ""
+          },
+          {
+            "number": "B5",
+            "net": "CC2"
+          },
+          {
+            "number": "B4",
+            "net": "VBUS"
+          },
+          {
+            "number": "B1",
+            "net": "GND"
+          },
+          {
+            "number": "A12",
+            "net": "GND"
+          },
+          {
+            "number": "A9",
+            "net": "VBUS"
+          },
+          {
+            "number": "A8",
+            "net": ""
+          },
+          {
+            "number": "A7",
+            "net": ""
+          },
+          {
+            "number": "A6",
+            "net": ""
+          },
+          {
+            "number": "A5",
+            "net": "CC1"
+          },
+          {
+            "number": "A4",
+            "net": "VBUS"
+          },
+          {
+            "number": "A1",
+            "net": "GND"
+          }
+        ]
+      },
+      "R1": {
+        "supplierId": "C21190",
+        "x": 680,
+        "y": -630,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "LED_A"
+          },
+          {
+            "number": "1",
+            "net": "+3V3"
+          }
+        ]
+      },
+      "R2": {
+        "supplierId": "C25905",
+        "x": 360,
+        "y": -340,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "CC1"
+          }
+        ]
+      },
+      "R3": {
+        "supplierId": "C25905",
+        "x": 640,
+        "y": -340,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "CC2"
+          }
+        ]
+      },
+      "U1": {
+        "supplierId": "C404027",
+        "x": 500,
+        "y": -500,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "5",
+            "net": "+3V3"
+          },
+          {
+            "number": "4",
+            "net": ""
+          },
+          {
+            "number": "3",
+            "net": "VBUS"
+          },
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "VBUS"
+          }
+        ]
+      }
+    },
+    "plan": {
+      "J1": {
+        "x": 500,
+        "y": -180,
+        "rotation": 0
+      },
+      "R2": {
+        "x": 360,
+        "y": -340,
+        "rotation": 0
+      },
+      "R3": {
+        "x": 640,
+        "y": -340,
+        "rotation": 0
+      },
+      "U1": {
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "C1": {
+        "x": 490,
+        "y": -590,
+        "rotation": 0
+      },
+      "C2": {
+        "x": 670,
+        "y": -500,
+        "rotation": 0
+      },
+      "R1": {
+        "x": 680,
+        "y": -630,
+        "rotation": 0
+      },
+      "D1": {
+        "x": 800,
+        "y": -630,
+        "rotation": 0
+      },
+      "R4": {
+        "x": 810,
+        "y": -730,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "after": {
+      "C1": {
+        "supplierId": "C15850",
+        "x": 490,
+        "y": -590,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "VBUS"
+          }
+        ]
+      },
+      "C2": {
+        "supplierId": "C15850",
+        "x": 670,
+        "y": -500,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "+3V3"
+          }
+        ]
+      },
+      "D1": {
+        "supplierId": "C2286",
+        "x": 800,
+        "y": -630,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "LED_A"
+          }
+        ]
+      },
+      "J1": {
+        "supplierId": "C55111723",
+        "x": 500,
+        "y": -180,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "4",
+            "net": "GND"
+          },
+          {
+            "number": "3",
+            "net": "GND"
+          },
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "GND"
+          },
+          {
+            "number": "B12",
+            "net": "GND"
+          },
+          {
+            "number": "B9",
+            "net": "VBUS"
+          },
+          {
+            "number": "B8",
+            "net": ""
+          },
+          {
+            "number": "B7",
+            "net": ""
+          },
+          {
+            "number": "B6",
+            "net": ""
+          },
+          {
+            "number": "B5",
+            "net": "CC2"
+          },
+          {
+            "number": "B4",
+            "net": "VBUS"
+          },
+          {
+            "number": "B1",
+            "net": "GND"
+          },
+          {
+            "number": "A12",
+            "net": "GND"
+          },
+          {
+            "number": "A9",
+            "net": "VBUS"
+          },
+          {
+            "number": "A8",
+            "net": ""
+          },
+          {
+            "number": "A7",
+            "net": ""
+          },
+          {
+            "number": "A6",
+            "net": ""
+          },
+          {
+            "number": "A5",
+            "net": "CC1"
+          },
+          {
+            "number": "A4",
+            "net": "VBUS"
+          },
+          {
+            "number": "A1",
+            "net": "GND"
+          }
+        ]
+      },
+      "R1": {
+        "supplierId": "C21190",
+        "x": 680,
+        "y": -630,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "LED_A"
+          },
+          {
+            "number": "1",
+            "net": "+3V3"
+          }
+        ]
+      },
+      "R2": {
+        "supplierId": "C25905",
+        "x": 360,
+        "y": -340,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "CC1"
+          }
+        ]
+      },
+      "R3": {
+        "supplierId": "C25905",
+        "x": 640,
+        "y": -340,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "CC2"
+          }
+        ]
+      },
+      "U1": {
+        "supplierId": "C404027",
+        "x": 500,
+        "y": -500,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "5",
+            "net": "+3V3"
+          },
+          {
+            "number": "4",
+            "net": ""
+          },
+          {
+            "number": "3",
+            "net": "VBUS"
+          },
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "VBUS"
+          }
+        ]
+      },
+      "D2": {
+        "supplierId": "C2286",
+        "x": 920,
+        "y": -730,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND"
+          },
+          {
+            "number": "1",
+            "net": "LED_B"
+          }
+        ]
+      },
+      "R4": {
+        "supplierId": "C21190",
+        "x": 810,
+        "y": -730,
+        "rotation": 0,
+        "pads": [
+          {
+            "number": "2",
+            "net": "LED_B"
+          },
+          {
+            "number": "1",
+            "net": "+3V3"
+          }
+        ]
+      }
+    },
+    "drc": {
+      "state": "failed",
+      "totalCount": 6,
+      "failedItems": 0,
+      "violations": [
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 890.4719999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "435c6e629547b4ace15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err131"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 770.472,
+            "y": -630.002
+          },
+          "obj1": "d7732678d090f969e15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err132"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 780.34,
+            "y": -730
+          },
+          "obj1": "d1d584ff6bda4b23e8",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err133"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 650.34,
+            "y": -630
+          },
+          "obj1": "15f6118ff70768e9e8",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err134"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 949.5319999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "435c6e629547b4ace16",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err135"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 839.6600000000001,
+            "y": -730
+          },
+          "obj1": "d1d584ff6bda4b23e7",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err136"
+        }
+      ],
+      "checkedAt": 1796795380675,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "saved": true,
+    "scope": {
+      "existingComponentsPreserved": true,
+      "secondLedImported": true,
+      "newPadsMatchedSchematic": true,
+      "routingUpdated": false,
+      "productionReady": false
+    }
+  },
+  "logs": [],
+  "durationMs": 3642
+}
