@@ -65,6 +65,9 @@ function createCaseAExecutor({
         schematicCreated: false,
         schematicVerified: false,
         pcbCreated: false,
+        boardOutlineCreated: false,
+        routingCompleted: false,
+        pcbVerified: false,
         manufacturingExports: false,
         productionReady: false,
       },
@@ -124,6 +127,7 @@ function createCaseAExecutor({
         actionRecord.finishedAt = now().toISOString();
         actionRecord.error = error.message;
         actionRecord.errorDetails = summarizeError(error);
+        if (contract.writesEda) actionRecord.sideEffectMayHaveOccurred = true;
         if (contract.writesEda && hasTimeoutCause(error)) actionRecord.sideEffectMayStillBeRunning = true;
         if (actionRecord.inputValidated && actionRecord.preconditionsMet === undefined) actionRecord.preconditionsMet = false;
         if (contract.surface === 'editor') {
@@ -232,25 +236,93 @@ function createCaseAExecutor({
         saved: verification.saved ?? false,
         persisted: verification.persisted ?? null,
       };
-      record.status = verified ? 'schematic_verified' : 'verification_failed';
+      if (!verified) {
+        record.status = 'verification_failed';
+        record.finishedAt = now().toISOString();
+        persistRecord();
+        return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, scope: record.scope };
+      }
+      actionContext.schematicVerified = true;
+
+      activeStage = 'pcb_import';
+      const pcbImport = runAction('createPcbFromSchematic', { projectId: created.projectUuid, schematicUuid: created.schematicUuid }, 'pcb_import');
+      record.pcb = {
+        boardName: pcbImport.boardName,
+        pcbUuid: pcbImport.pcbUuid,
+        imported: pcbImport.imported,
+        componentCount: pcbImport.componentCount,
+        componentRefs: pcbImport.componentRefs,
+        padSummary: pcbImport.padSummary,
+        importDrc: { state: pcbImport.importDrc?.state ?? null, totalCount: pcbImport.importDrc?.totalCount ?? null, groups: pcbImport.importDrc?.groups ?? null },
+      };
+      record.scope.pcbCreated = true;
+      actionContext.pcbImported = true;
+      persistRecord();
+
+      const pcbIdentity = { projectId: created.projectUuid, pcbUuid: pcbImport.pcbUuid, boardName: pcbImport.boardName };
+      activeStage = 'pcb_placement';
+      const placement = runAction('placePcbComponents', pcbIdentity, 'pcb_placement');
+      record.pcb.placement = { units: placement.plan.units, placements: placement.plan.placements, saved: placement.saved, drcBeforeRouting: { state: placement.drc?.state ?? null, totalCount: placement.drc?.totalCount ?? null, groups: placement.drc?.groups ?? null } };
+      actionContext.pcbPlaced = true;
+      persistRecord();
+
+      activeStage = 'pcb_outline';
+      const outline = runAction('createPcbOutline', pcbIdentity, 'pcb_outline');
+      record.pcb.outline = { layerId: outline.outline.layerId, layerName: outline.outline.layerName, bounds: outline.outline.bounds, units: outline.outline.units, saved: outline.saved, limitations: outline.limitations };
+      record.scope.boardOutlineCreated = true;
+      actionContext.pcbOutlineCreated = true;
+      persistRecord();
+
+      activeStage = 'pcb_route';
+      const routing = runAction('routePcb', pcbIdentity, 'pcb_route');
+      record.pcb.routing = {
+        jobId: routing.jobId ?? null,
+        terminalState: routing.terminalState,
+        elapsedMs: routing.elapsedMs ?? null,
+        routingCompleted: routing.routingCompleted,
+        trackCount: routing.trackCount ?? null,
+        viaCount: routing.viaCount ?? null,
+        requestedNets: routing.requestedNets ?? [],
+        preDrc: { state: routing.preDrc?.state ?? null, totalCount: routing.preDrc?.totalCount ?? null, groups: routing.preDrc?.groups ?? null },
+        postDrc: routing.postDrc ? { state: routing.postDrc.state, totalCount: routing.postDrc.totalCount, groups: routing.postDrc.groups ?? null } : null,
+        saved: routing.saved ?? false,
+      };
+      record.scope.routingCompleted = routing.routingCompleted === true;
+      record.scope.pcbVerified = routing.pcbVerified === true;
+      actionContext.pcbRouted = record.scope.pcbVerified;
+      persistRecord();
+      if (!record.scope.pcbVerified) {
+        record.status = 'verification_failed';
+        record.finishedAt = now().toISOString();
+        persistRecord();
+        return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, scope: record.scope };
+      }
+
+      activeStage = 'manufacturing_export';
+      const exported = runAction('exportManufacturing', pcbIdentity, 'manufacturing_export');
+      const exportDirectory = path.join(runDirectory, 'exports');
+      fs.mkdirSync(exportDirectory, { recursive: true });
+      const exportFiles = {};
+      for (const [key, file] of Object.entries(exported.files)) {
+        const fileName = path.basename(file.name || key);
+        if (!fileName || fileName === '.' || fileName === path.sep) throw new Error(`invalid export file name for ${key}`);
+        const bytes = Buffer.from(file.base64, 'base64');
+        if (bytes.length === 0 || (Number.isInteger(file.size) && bytes.length !== file.size)) throw new Error(`export file size mismatch for ${key}`);
+        const filePath = path.join(exportDirectory, fileName);
+        fs.writeFileSync(filePath, bytes);
+        exportFiles[key] = { name: fileName, type: file.type ?? null, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), artifact: path.relative(runDirectory, filePath).replaceAll(path.sep, '/') };
+      }
+      record.manufacturing = { drc: { state: exported.drc.state, totalCount: exported.drc.totalCount }, files: exportFiles, validatedForManufacture: false };
+      record.scope.manufacturingExports = true;
+      record.status = 'manufacturing_exported';
       record.finishedAt = now().toISOString();
       persistRecord();
-      return {
-        status: record.status,
-        wroteToEda,
-        writeAttempted,
-        runId,
-        runDirectory,
-        project: record.project,
-        verification: record.verification,
-        scope: record.scope,
-      };
+      return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, manufacturing: record.manufacturing, scope: record.scope };
     } catch (error) {
       record.status = writeAttempted ? 'failed_partial_write' : 'failed';
       record.error = error.message;
       record.errorDetails = summarizeError(error);
       record.finishedAt = now().toISOString();
-      record.scope.schematicCreated = wroteToEda;
       if (record.stages.at(-1)?.id !== activeStage || record.stages.at(-1)?.status === 'completed') {
         record.stages.push({ id: activeStage, status: 'failed', finishedAt: now().toISOString(), error: error.message });
       }
@@ -262,6 +334,9 @@ function createCaseAExecutor({
         runId,
         runDirectory,
         project: record.project ?? null,
+        verification: record.verification ?? null,
+        pcb: record.pcb ?? null,
+        manufacturing: record.manufacturing ?? null,
         failedStage: activeStage,
         error: error.message,
         errorDetails: record.errorDetails,

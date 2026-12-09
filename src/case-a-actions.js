@@ -101,7 +101,95 @@ const ACTION_CONTRACTS = Object.freeze({
       }
     },
   }),
+  createPcbFromSchematic: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'create-agent-case-a-pcb.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive', 'schematicVerified'],
+    validateInput(input) {
+      if (!input || typeof input.projectId !== 'string' || !input.projectId || typeof input.schematicUuid !== 'string' || !input.schematicUuid) {
+        throw new TypeError('createPcbFromSchematic requires projectId and schematicUuid.');
+      }
+    },
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || value?.schematicUuid !== input.schematicUuid ||
+          typeof value.boardName !== 'string' || !value.boardName || typeof value.pcbUuid !== 'string' || !value.pcbUuid ||
+          value.imported !== true || value.componentCount !== 8 || value.saved !== true) {
+        throw new Error('createPcbFromSchematic returned incomplete identity, import, component, or save evidence.');
+      }
+    },
+  }),
+  placePcbComponents: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'place-agent-case-a-pcb.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive', 'pcbImported'],
+    validateInput: validatePcbIdentity,
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || value?.pcbUuid !== input.pcbUuid || value?.boardName !== input.boardName ||
+          !value.saved || !value.after || Object.keys(value.after).length !== 8) {
+        throw new Error('placePcbComponents did not confirm all eight placements and save.');
+      }
+    },
+  }),
+  createPcbOutline: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'create-agent-case-a-pcb-outline.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive', 'pcbPlaced'],
+    validateInput: validatePcbIdentity,
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || value?.pcbUuid !== input.pcbUuid || value?.boardName !== input.boardName ||
+          value.outline?.layerId !== 11 || value.outline?.layerName !== 'Board Outline Layer' || value.saved !== true) {
+        throw new Error('createPcbOutline did not confirm the outline geometry and save.');
+      }
+    },
+  }),
+  routePcb: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'route-agent-case-a-pcb.js'),
+    timeoutMs: 180000,
+    invokeTimeoutMs: 165000,
+    preconditions: ['selectedSession.alive', 'pcbOutlineCreated'],
+    validateInput: validatePcbIdentity,
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || value?.pcbUuid !== input.pcbUuid || value?.boardName !== input.boardName ||
+          typeof value.routingCompleted !== 'boolean' || typeof value.terminalState !== 'string') {
+        throw new Error('routePcb returned incomplete job state.');
+      }
+      if (value.routingCompleted && (!value.postDrc || typeof value.pcbVerified !== 'boolean' || typeof value.saved !== 'boolean')) {
+        throw new Error('routePcb omitted post-route DRC or save evidence.');
+      }
+    },
+  }),
+  exportManufacturing: Object.freeze({
+    surface: 'editor',
+    writesEda: false,
+    script: path.join(REPO_ROOT, 'scripts', 'export-agent-case-a-manufacturing.js'),
+    timeoutMs: 150000,
+    invokeTimeoutMs: 120000,
+    preconditions: ['selectedSession.alive', 'pcbRouted'],
+    validateInput: validatePcbIdentity,
+    validateOutput(value, input) {
+      const files = value?.files;
+      if (value?.projectId !== input.projectId || value?.pcbUuid !== input.pcbUuid || value?.boardName !== input.boardName ||
+          value?.drc?.state !== 'passed' || value?.drc?.totalCount !== 0 ||
+          !['gerber', 'bom', 'pickAndPlace'].every(key => typeof files?.[key]?.base64 === 'string' && files[key].base64.length > 0)) {
+        throw new Error('exportManufacturing requires fresh zero-DRC evidence and all three export files.');
+      }
+    },
+  }),
 });
+
+function validatePcbIdentity(input) {
+  if (!input || typeof input.projectId !== 'string' || !input.projectId || typeof input.pcbUuid !== 'string' || !input.pcbUuid || typeof input.boardName !== 'string' || !input.boardName) {
+    throw new TypeError('PCB action requires projectId, pcbUuid, and boardName.');
+  }
+}
 
 function noInput(input) {
   if (input !== undefined) throw new TypeError('This EDA action takes no input.');
@@ -128,7 +216,7 @@ function createCaseAActions({ sessionId, executable = process.env.LCEDA_PRO_BIN 
     } else {
       args = ['invoke', '--session', sessionId, '--code-file', contract.script];
       if (input !== undefined) args.push('--args', JSON.stringify(input));
-      args.push('--timeout', '120000');
+      args.push('--timeout', String(contract.invokeTimeoutMs ?? 120000));
       options = { encoding: null, timeout: contract.timeoutMs, windowsHide: true };
     }
 

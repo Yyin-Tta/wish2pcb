@@ -10,7 +10,7 @@ wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话
 
 - 通用 CLI/API 工程处理链曾由 [`spike/README.md`](spike/README.md) 验证，但它不是案例 A 的电气设计。
 - 2026-12-08 已通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日继续通过官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。连接器封装与莱联推荐焊盘尺寸核对 30/30 通过；保护器件候选 TPD6S300 的实时库封装则发现与 TI land pattern 尺寸不一致，未放行。保护筛选及官方 CLI 回读见 `docs/case-a-protection-screening.md`。
-- 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品。已实现离线需求校验、器件硬约束筛选、Responses API 解析适配器，以及案例 A 的受限 EDA 执行器。2026-12-09 已真实调用 DeepSeek 解析需求，并基于该解析结果通过官方 lceda-pro CLI 新建工程和原理图，8 个器件集合一致、37/37 个 pin→net/NC 对账通过、schematic DRC 0、保存成功。该次 Agent 验收范围仅到原理图；Agent PCB、PCB DRC 和制造文件尚未实现/现场验证。详见 [`docs/acceptance.md`](docs/acceptance.md) 和脱敏运行证据。
+- 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品。已实现离线需求校验、器件硬约束筛选、Responses API 解析适配器，以及案例 A 的受限 EDA 执行器。2026-12-09 已真实调用 DeepSeek 解析需求，并将该结构化结果交给受限 Agent 执行器；执行器通过官方 lceda-pro CLI 完成 scratch 原理图、关联 PCB、候选布局、自动布线和 Gerber/BOM/坐标导出：8 个器件，37/37 个 pin→net/NC 对账，原理图与 PCB fresh DRC 均为 0。Gerber、BOM、坐标文件及运行证据见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)。板框和整板尚未完成生产签核，输出不可直接投板。
 - 项目开发窗口：2026-12-03 至 2027-02-12。按约 9 周推进；每个功能以可重复运行的案例和可留存的 EDA 回读证据验收。
 
 ## 立项目标与验收

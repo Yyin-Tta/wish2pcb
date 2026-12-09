@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "runId": "2026-12-09T04-10-14-678Z-5a6048f0-f046-49ae-bbae-073a8ff3b79b",
+  "method": "Reused the exact structured requirements and model metadata from a real DeepSeek parse, then ran the complete constrained EDA executor through the official lceda-pro CLI.",
+  "requestText": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash"
+  },
+  "eda": {
+    "cli": "lceda-pro",
+    "version": "4.1.126.e878aa07",
+    "mode": "ONLINE"
+  },
+  "project": {
+    "uuid": "3e7a761b8b7a4e8a98b4f506309b2ad3",
+    "name": "wish2pcb Case A Agent mxfm0zde",
+    "friendlyName": "wish2pcb Case A Agent mxfm0zde",
+    "schematicUuid": "c450c342ed76c6e1",
+    "schematicName": "Schematic1",
+    "pageName": "P1",
+    "pageUuid": "6f21e82e99f90e9d"
+  },
+  "schematic": {
+    "componentSetMatched": true,
+    "components": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "connectionChecks": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "schematicDrcCount": 0,
+    "saved": true
+  },
+  "pcb": {
+    "boardName": "Board1_1",
+    "pcbUuid": "887172deb33c9718",
+    "imported": true,
+    "componentCount": 8,
+    "componentRefs": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "padAssignments": [
+      {
+        "designator": "C1",
+        "supplierId": "C15850",
+        "padCount": 2
+      },
+      {
+        "designator": "C2",
+        "supplierId": "C15850",
+        "padCount": 2
+      },
+      {
+        "designator": "D1",
+        "supplierId": "C2286",
+        "padCount": 2
+      },
+      {
+        "designator": "J1",
+        "supplierId": "C55111723",
+        "padCount": 20
+      },
+      {
+        "designator": "R1",
+        "supplierId": "C21190",
+        "padCount": 2
+      },
+      {
+        "designator": "R2",
+        "supplierId": "C25905",
+        "padCount": 2
+      },
+      {
+        "designator": "R3",
+        "supplierId": "C25905",
+        "padCount": 2
+      },
+      {
+        "designator": "U1",
+        "supplierId": "C404027",
+        "padCount": 5
+      }
+    ],
+    "outline": {
+      "layerId": 11,
+      "layerName": "Board Outline Layer",
+      "bounds": {
+        "left": 0,
+        "right": 1000,
+        "bottom": -800,
+        "top": 200
+      },
+      "units": "mil",
+      "saved": true,
+      "limitations": [
+        "Rectangular 25.4 × 25.4 mm outline is provisional.",
+        "Connector shell/body courtyard, receptacle opening-to-edge position, mating clearance and enclosure fit are unverified."
+      ]
+    },
+    "placement": {
+      "J1": {
+        "x": 500,
+        "y": -180,
+        "rotation": 0
+      },
+      "R2": {
+        "x": 360,
+        "y": -340,
+        "rotation": 0
+      },
+      "R3": {
+        "x": 640,
+        "y": -340,
+        "rotation": 0
+      },
+      "U1": {
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "C1": {
+        "x": 490,
+        "y": -590,
+        "rotation": 0
+      },
+      "C2": {
+        "x": 670,
+        "y": -500,
+        "rotation": 0
+      },
+      "R1": {
+        "x": 680,
+        "y": -630,
+        "rotation": 0
+      },
+      "D1": {
+        "x": 800,
+        "y": -630,
+        "rotation": 0
+      }
+    },
+    "routing": {
+      "jobId": "autoroute-1",
+      "terminalState": "completed",
+      "elapsedMs": 7718,
+      "requestedNets": [
+        "GND",
+        "VBUS",
+        "CC1",
+        "CC2",
+        "+3V3",
+        "LED_A"
+      ],
+      "preRouteConnectionErrors": 6,
+      "tracks": 61,
+      "vias": 1,
+      "postRouteDrc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      }
+    }
+  },
+  "manufacturing": {
+    "freshDrc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "artifacts": {
+      "gerber": {
+        "path": "case-a-agent-exports-2026-12-09/case-a-agent-provisional-gerber.zip",
+        "format": "Gerber ZIP",
+        "encoding": "binary/unspecified",
+        "size": 26945,
+        "sha256": "c2ab236638dfc42316650267f12517a0e31b1f364c53bd06fe1907f3f17ec9de"
+      },
+      "bom": {
+        "path": "case-a-agent-exports-2026-12-09/case-a-agent-provisional-bom.csv",
+        "format": "CSV",
+        "encoding": "UTF-16LE",
+        "size": 1152,
+        "sha256": "d8d71881dbf9a247e884e4a3c6fee001ad65a748dc2c53e9def74b9c82ed50ec"
+      },
+      "pickAndPlace": {
+        "path": "case-a-agent-exports-2026-12-09/case-a-agent-provisional-pick-and-place.tsv",
+        "format": "TSV",
+        "encoding": "UTF-16LE",
+        "delimiter": "TAB",
+        "size": 3688,
+        "sha256": "bd06e5b26fe5e38f746215dbd088491adb412a655e414599ab09102709d56071"
+      }
+    },
+    "formatChecks": {
+      "gerberArchiveEntries": 14,
+      "bomDataRows": 6,
+      "pickAndPlaceRows": 8,
+      "filesHashMatchedRunRecord": true
+    }
+  },
+  "result": {
+    "status": "manufacturing_exported",
+    "scope": {
+      "schematicCreated": true,
+      "schematicVerified": true,
+      "pcbCreated": true,
+      "boardOutlineCreated": true,
+      "routingCompleted": true,
+      "pcbVerified": true,
+      "manufacturingExports": true,
+      "productionReady": false
+    },
+    "productionReady": false
+  },
+  "limitations": [
+    "Rectangular 25.4 × 25.4 mm outline is provisional.",
+    "Connector shell/body courtyard, receptacle opening-to-edge position, mating clearance and enclosure fit are unverified.",
+    "Electrical, thermal, stock and production sign-off were not performed. Exports are workflow-validation drafts and must not be used as fabrication-ready data."
+  ]
+}

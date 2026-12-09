@@ -1,0 +1,22 @@
+const args = __CLI__.args ?? {};
+const { projectId, pcbUuid, boardName } = args;
+if (![projectId, pcbUuid, boardName].every(value => typeof value === 'string' && value)) throw new Error('projectId, pcbUuid and boardName are required');
+const project = await eda.dmt_Project.getCurrentProjectInfo();
+if (project?.uuid !== projectId) throw new Error('current project identity mismatch');
+const board = await eda.dmt_Board.getBoardInfo(boardName);
+if (board?.pcb?.uuid !== pcbUuid) throw new Error('PCB/board association mismatch');
+const tabId = await eda.dmt_EditorControl.openDocument(pcbUuid);
+if (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId, 60000))) throw new Error('PCB failed to open');
+const drc = await eda.pcb_Drc.checkDetailed({ includeGroups: true });
+if (drc?.state !== 'passed' || drc?.totalCount !== 0) throw new Error('refusing export: fresh PCB DRC is not clean');
+const encodeFile = async file => {
+  if (!file) throw new Error('manufacturing export returned no file');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, Math.min(index + 0x8000, bytes.length)));
+  return { name: file.name ?? '', type: file.type ?? '', size: file.size, base64: btoa(binary) };
+};
+const gerber = await encodeFile(await eda.pcb_ManufactureData.getGerberFile('wish2pcb-case-a-agent-provisional-gerber', false, ESYS_Unit.MILLIMETER, { integerNumber: 4, decimalNumber: 6 }, { metallicDrillingInformation: true, nonMetallicDrillingInformation: true, drillTable: true, flyingProbeTestingFile: true }));
+const bom = await encodeFile(await eda.pcb_ManufactureData.getBomFile('wish2pcb-case-a-agent-provisional-bom', 'csv'));
+const pickAndPlace = await encodeFile(await eda.pcb_ManufactureData.getPickAndPlaceFile('wish2pcb-case-a-agent-provisional-pnp', 'csv', ESYS_Unit.MILLIMETER));
+return { projectId, pcbUuid, boardName, tabId, edaVersion: eda.sys_Environment.getEditorCurrentVersion(), drc, files: { gerber, bom, pickAndPlace }, scope: { exportsGenerated: true, validatedForManufacture: false, connectorEdgeFitVerified: false, productionReady: false } };
