@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "projectId": "3e7a761b8b7a4e8a98b4f506309b2ad3",
+  "schematicUuid": "c450c342ed76c6e1",
+  "source": {
+    "designIr": "versioned Case A design IR",
+    "pinReadback": "original Agent run populate action",
+    "verification": "original Agent run verify action",
+    "designIrMatchesPinReadback": true
+  },
+  "connectionChecks": {
+    "total": 37,
+    "passed": 37,
+    "failed": 0
+  },
+  "components": {
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "+3V3",
+      "2": "GND"
+    },
+    "D1": {
+      "1": "LED_A",
+      "2": "GND"
+    },
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "A1": "GND",
+      "A12": "GND",
+      "A4": "VBUS",
+      "A5": "CC1",
+      "A6": "",
+      "A7": "",
+      "A8": "",
+      "A9": "VBUS",
+      "B1": "GND",
+      "B12": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS"
+    },
+    "R1": {
+      "1": "+3V3",
+      "2": "LED_A"
+    },
+    "R2": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R3": {
+      "1": "CC2",
+      "2": "GND"
+    },
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "+3V3"
+    }
+  },
+  "nets": {
+    "+3V3": [
+      "C2.1",
+      "R1.1",
+      "U1.5"
+    ],
+    "CC1": [
+      "J1.A5",
+      "R2.1"
+    ],
+    "CC2": [
+      "J1.B5",
+      "R3.1"
+    ],
+    "GND": [
+      "C1.2",
+      "C2.2",
+      "D1.2",
+      "J1.1",
+      "J1.2",
+      "J1.3",
+      "J1.4",
+      "J1.A1",
+      "J1.A12",
+      "J1.B1",
+      "J1.B12",
+      "R2.2",
+      "R3.2",
+      "U1.2"
+    ],
+    "LED_A": [
+      "D1.1",
+      "R1.2"
+    ],
+    "VBUS": [
+      "C1.1",
+      "J1.A4",
+      "J1.A9",
+      "J1.B4",
+      "J1.B9",
+      "U1.1",
+      "U1.3"
+    ]
+  }
+}
