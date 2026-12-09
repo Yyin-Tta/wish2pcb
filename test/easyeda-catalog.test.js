@@ -31,7 +31,9 @@ test('catalog maps explicit Case B supply, interface, temperature and datasheet 
   assert.deepEqual(candidate.interfaces, ['I2C']);
   assert.deepEqual(candidate.supplyVoltageV, { min: 2.15, max: 5.5 });
   assert.deepEqual(candidate.operatingTemperatureC, { min: -40, max: 125 });
-  assert.equal(candidate.temperatureAccuracyC, 0.2);
+  assert.equal(candidate.temperatureAccuracyC, null);
+  assert.equal(candidate.catalogTemperatureToleranceC, 0.2);
+  assert.equal(candidate.temperatureAccuracyRangeC, null);
   assert.equal(candidate.manufacturer, 'Sensirion');
   assert.equal(candidate.datasheet, 'https://example.invalid/datasheet.pdf');
   assert.equal(candidate.inStock, undefined);
@@ -59,11 +61,11 @@ test('Case B hard constraints reject known mismatch but keep stock unknown separ
   const candidate = {
     partNumber: 'C77361', description: 'SHT30-DIS-B2.5KS', interfaces: ['I2C'],
     supplyVoltageV: { min: 2.15, max: 5.5 }, operatingTemperatureC: { min: -40, max: 125 },
-    temperatureAccuracyC: 0.2, datasheet: 'datasheet.pdf', inStock: undefined,
+    temperatureAccuracyC: 0.2, temperatureAccuracyRangeC: { min: -40, max: 85 }, datasheet: 'datasheet.pdf', inStock: undefined,
   };
   const acceptedButPending = selectDevice([candidate], {
     interfaces: ['I2C'], supplyVoltageV: 3.3,
-    operatingTemperatureC: { min: -40, max: 85 }, maxTemperatureAccuracyC: 0.5,
+    operatingTemperatureC: { min: -40, max: 85 }, maxTemperatureAccuracyC: 0.5, temperatureAccuracyRangeC: { min: -40, max: 85 },
     descriptionIncludes: 'SHT30', datasheetRequired: true,
   });
   assert.equal(acceptedButPending.status, 'needs_verification');
@@ -84,4 +86,39 @@ test('known out-of-range voltage and temperature accuracy are rejected', () => {
   assert.equal(result.status, 'no_match');
   assert.ok(result.rejected[0].reasons.some(reason => reason.includes('供电范围')));
   assert.ok(result.rejected[0].reasons.some(reason => reason.includes('精度')));
+});
+
+
+test('an accuracy value without its valid temperature range cannot satisfy a ranged accuracy requirement', () => {
+  const candidate = {
+    partNumber: 'C77361', description: 'SHT30', interfaces: ['I2C'],
+    supplyVoltageV: { min: 2.15, max: 5.5 }, operatingTemperatureC: { min: -40, max: 125 },
+    temperatureAccuracyC: 0.2, temperatureAccuracyRangeC: null, datasheet: 'datasheet.pdf', inStock: true,
+  };
+  const result = selectDevice([candidate], {
+    maxTemperatureAccuracyC: 0.5, temperatureAccuracyRangeC: { min: -40, max: 85 },
+  });
+  assert.equal(result.status, 'needs_verification');
+  assert.ok(result.pending[0].unknowns.includes('温度精度适用范围未知'));
+});
+
+test('a specified accuracy range must cover the whole requested temperature range', () => {
+  const candidate = {
+    partNumber: 'C77361', temperatureAccuracyC: 0.2,
+    temperatureAccuracyRangeC: { min: 0, max: 65 }, inStock: true,
+  };
+  const result = selectDevice([candidate], {
+    maxTemperatureAccuracyC: 0.5, temperatureAccuracyRangeC: { min: -40, max: 85 },
+  });
+  assert.equal(result.status, 'no_match');
+  assert.ok(result.rejected[0].reasons.includes('温度精度适用范围未覆盖要求'));
+});
+
+
+test('a precision threshold without a requested temperature range remains unverified', () => {
+  const result = selectDevice([{
+    partNumber: 'C1', temperatureAccuracyC: 0.2, temperatureAccuracyRangeC: { min: 0, max: 65 }, inStock: true,
+  }], { maxTemperatureAccuracyC: 0.5 });
+  assert.equal(result.status, 'needs_verification');
+  assert.ok(result.pending[0].unknowns.includes('温度精度要求未指定适用温区'));
 });

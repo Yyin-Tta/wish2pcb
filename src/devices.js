@@ -39,7 +39,15 @@ function selectDevice(candidates, requirements) {
     }
     if (requirements.maxTemperatureAccuracyC !== undefined) {
       if (!Number.isFinite(candidate.temperatureAccuracyC)) unknowns.push('温度精度未知');
-      else if (candidate.temperatureAccuracyC > requirements.maxTemperatureAccuracyC) hardReasons.push(`温度精度不满足：误差 ${candidate.temperatureAccuracyC}°C`);
+      else {
+        if (candidate.temperatureAccuracyC > requirements.maxTemperatureAccuracyC) hardReasons.push(`温度精度不满足：误差 ${candidate.temperatureAccuracyC}°C`);
+        if (!requirements.temperatureAccuracyRangeC) unknowns.push('温度精度要求未指定适用温区');
+        if (requirements.temperatureAccuracyRangeC) {
+          const required = requirements.temperatureAccuracyRangeC; const validRange = candidate.temperatureAccuracyRangeC;
+          if (!validRange || !Number.isFinite(validRange.min) || !Number.isFinite(validRange.max)) unknowns.push('温度精度适用范围未知');
+          else if (validRange.min > required.min || validRange.max < required.max) hardReasons.push('温度精度适用范围未覆盖要求');
+        }
+      }
     }
     if (requirements.manufacturer) {
       if (!candidate.manufacturer) unknowns.push('制造商未知');

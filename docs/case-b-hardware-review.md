@@ -1,0 +1,41 @@
+# Case B 硬件资料核查与生成前闸门
+
+## 本轮结论
+
+本文件只记录已核查的数据手册约束和当前设计缺口，不是完整原理图，也不授权自动写入 EDA。器件库字段、官方数据手册、供应商封装几何和库存是不同证据来源，不可相互替代。
+
+## SHT30-DIS（C77361）数据手册要点
+
+来源：Sensirion《Datasheet SHT3x-DIS》，Version 7，December 2022。官方 PDF 地址、复核副本 SHA-256 和结构化要点见 `docs/evidence/case-b-datasheet-review-2026-12-09.json`。
+
+- 器件工作温度范围为 -40°C 至 +125°C；这只是可工作范围，不等于测量精度规格在整个范围成立。
+- SHT30 的温度精度容差列为典型 ±0.2°C，条件为 0°C 至 65°C；规格另有随温度变化的最大值曲线。当前器件库 `Temperature Tolerance: ±0.2℃` 没有适用温区字段，因此必须规范化为**目录容差**，不能当作已验证的 `temperatureAccuracyC`。
+- VDD/VSS 需以 100 nF 去耦，且电容应尽量靠近传感器。
+- ADDR 不可悬空；需明确绑至逻辑高或逻辑低以固定 I2C 地址。
+- pin 7 `R` 无电气功能，数据手册要求接 VSS。
+- ALERT 未使用时可悬空。
+- nRESET 未使用时建议悬空；也可经 R ≥ 2 kΩ 接 VDD。
+- 中央 die pad 内部接 VSS；出于机械考虑建议焊接到 PCB。
+- SDA/SCL 需有上拉（典型应用图标为 Rp），但最终上拉阻值要依据总线电容、频率、电压和 MCU GPIO 条件计算，本项目尚未定值。
+
+因此，当前 Case B 候选字段筛选不再虚构传感器测量精度要求，只检查用户/案例明确提出的接口和供电兼容性；若后续用户要求精度，必须同时给出目标温区并验证数据手册在该温区的精度。
+
+## 当前候选已知字段
+
+| 器件 | C 编号 | 可观测供电 | 接口 | 目录工作范围 | 目录温度容差 | 库存 |
+|---|---|---:|---|---|---|---|
+| ESP32-C3-MINI-1-H4X | C41349510 | 3.0–3.6 V | 含 I2C | -40–105°C | 未提供 | 未知 |
+| SHT30-DIS-B2.5KS | C77361 | 2.15–5.5 V | I2C | -40–125°C | ±0.2°C（未含精度适用范围，不可作完整精度承诺） | 未知 |
+
+实时字段与库内器件几何证据见 `docs/evidence/case-b-device-probe-corrected-tolerance-2026-12-09.json`、`docs/evidence/case-b-library-geometry-2026-12-09.json`。ESP32-C3 模组的供应商硬件设计指南/数据手册尚未完成逐项设计核查；其上电、EN/启动配置、USB 编程、供电峰值、天线 keepout 和外围电路不得凭该候选查询推断。
+
+## 禁止进入工程写入的剩余闸门
+
+1. 核对 ESP32-C3-MINI-1-H4X 对应版本的 Espressif 官方 datasheet 与 hardware design guidelines，并形成每个供电脚、EN/启动、USB D+/D−、GPIO 分配、天线净空和必要外围器件的 pin-to-net 表。
+2. 选择并核验可采购的 5V→3.3V 稳压器：输出容差、连续/瞬态电流、输入范围、热耗散、稳定性及输入/输出电容要求均须满足模组要求；当前无库存证据。
+3. 固化 SHT30 pin-to-net/外围表，至少覆盖 100 nF 去耦、SDA/SCL 上拉计算、ADDR strap、pin 7 接地、ALERT/nRESET 策略及 exposed pad 处理。
+4. 官方器件库 footprint 与官方 datasheet/recommended land pattern 做尺寸与焊盘编号对比；仅编号集合相同不构成封装尺寸验证。
+5. 形成经过审核的原理图模板和网表预期后，才允许在明确的用户 EDA 会话新建 scratch 工程并验证 pin→net/NC、DRC 与保存读回。
+6. 库查询不提供库存/报价；须从可审计采购页面或后续官方库存 API 获得带时间戳的可采购证据，否则 BOM 保持 `needs_verification`。
+
+任何单板 DRC 通过、Gerber 导出或器件库命中都不能单独解除上述闸门，也不能宣称 production-ready。

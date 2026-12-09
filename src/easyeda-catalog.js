@@ -48,7 +48,9 @@ function mapEasyEdaDevice(device) {
   if (distinct.length > 1) warnings.push('针数证据冲突：标题、符号或封装描述不一致');
   const supplyRaw = firstProperty(attrs, ['Voltage - Supply', 'Supply Voltage', 'Voltage']);
   const temperatureRaw = firstProperty(attrs, ['Operating Temperature', 'Operating Temperature Range', 'Temperature Range']);
-  const accuracyRaw = firstProperty(attrs, ['Temperature Accuracy', 'Temperature Error', 'Temperature Tolerance', 'Accuracy']);
+  const accuracyRaw = firstProperty(attrs, ['Temperature Accuracy', 'Temperature Error', 'Accuracy']);
+  const catalogToleranceRaw = firstProperty(attrs, ['Temperature Tolerance']);
+  const accuracyRangeRaw = firstProperty(attrs, ['Temperature Accuracy Range', 'Accuracy Temperature Range', 'Temperature Range for Accuracy']);
   const interfacesRaw = firstProperty(attrs, ['Interface', 'Interface Type', 'Interfaces']);
   const datasheet = firstProperty(attrs, ['Datasheet', 'Data Sheet', 'Datasheet URL']);
   const manufacturer = firstProperty(attrs, ['Manufacturer', 'Mfr.']);
@@ -64,6 +66,8 @@ function mapEasyEdaDevice(device) {
     supplyVoltageV: numericRange(supplyRaw),
     operatingTemperatureC: numericRange(temperatureRaw),
     temperatureAccuracyC: numberValue(accuracyRaw),
+    catalogTemperatureToleranceC: numberValue(catalogToleranceRaw),
+    temperatureAccuracyRangeC: numericRange(accuracyRangeRaw),
     datasheet: typeof datasheet === 'string' ? datasheet : null,
     inStock: typeof device.inStock === 'boolean' ? device.inStock : undefined,
     maxVoltageV: Number.isFinite(device.maxVoltageV) ? device.maxVoltageV : undefined,
@@ -71,7 +75,7 @@ function mapEasyEdaDevice(device) {
       source: 'lceda-pro LIB_Device', uuid: device.uuid ?? null,
       titleCount: oneSignal([title]), symbolCount: oneSignal([symbolLabel]), footprintCount: oneSignal([footprint]),
       rawFootprint: footprint || null,
-      rawProperties: { supplyVoltage: supplyRaw ?? null, operatingTemperature: temperatureRaw ?? null, temperatureAccuracy: accuracyRaw ?? null, interfaces: interfacesRaw ?? null, datasheet: datasheet ?? null },
+      rawProperties: { supplyVoltage: supplyRaw ?? null, operatingTemperature: temperatureRaw ?? null, temperatureAccuracy: accuracyRaw ?? null, catalogTemperatureTolerance: catalogToleranceRaw ?? null, temperatureAccuracyRange: accuracyRangeRaw ?? null, interfaces: interfacesRaw ?? null, datasheet: datasheet ?? null },
       warnings,
     },
   };

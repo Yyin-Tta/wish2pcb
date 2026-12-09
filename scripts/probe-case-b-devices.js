@@ -39,7 +39,7 @@ const options = parseArgs(process.argv.slice(2));
 const exe = process.env.LCEDA_PRO_BIN || 'lceda-pro';
 const queries = [
   { role: 'esp32c3_mcu', query: 'ESP32-C3-MINI-1-H4X', requirements: { interfaces: ['I2C'], supplyVoltageV: 3.3, datasheetRequired: true, descriptionIncludes: 'ESP32-C3' } },
-  { role: 'i2c_temperature_sensor', query: 'SHT30-DIS-B2.5KS', requirements: { interfaces: ['I2C'], supplyVoltageV: 3.3, operatingTemperatureC: { min: -40, max: 85 }, maxTemperatureAccuracyC: 0.5, datasheetRequired: true, descriptionIncludes: 'SHT30' } },
+  { role: 'i2c_temperature_sensor', query: 'SHT30-DIS-B2.5KS', requirements: { interfaces: ['I2C'], supplyVoltageV: 3.3, datasheetRequired: true, descriptionIncludes: 'SHT30' } },
 ];
 const results = [];
 for (const item of queries) {
@@ -55,4 +55,3 @@ const report = {
 const text = `${JSON.stringify(report, null, 2)}\n`;
 if (options.output) require('node:fs').writeFileSync(path.resolve(options.output), text, { flag: 'wx' });
 process.stdout.write(text);
-

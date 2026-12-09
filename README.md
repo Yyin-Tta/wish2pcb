@@ -96,7 +96,7 @@ npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 
 ## Case B 器件候选只读探测
 
-需要官方 JLCEDA Pro 在线会话。脚本查询 ESP32-C3-MINI-1-H4X 与 SHT30-DIS-B2.5KS，并对可观测接口、供电、温度范围、精度和数据手册字段做硬约束筛选；缺失或库存未确认时不选型。输出包含候选属性、过滤理由、CLI 版本与 `writesAttempted=false`。如需归档，追加 `--output` 并指定一个尚不存在的新文件名。
+需要官方 JLCEDA Pro 在线会话。脚本查询 ESP32-C3-MINI-1-H4X 与 SHT30-DIS-B2.5KS，并对可观测接口、供电、温度范围、精度和数据手册字段做硬约束筛选；缺失或库存未确认时不选型；目录中的温度容差不自动视为跨全温区精度指标。输出包含候选属性、过滤理由、CLI 版本与 `writesAttempted=false`。如需归档，追加 `--output` 并指定一个尚不存在的新文件名。
 
 ```powershell
 npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID
@@ -109,3 +109,5 @@ npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID
 ```powershell
 npm run case-b:geometry -- --session YOUR_ALIVE_SESSION_ID --output docs/evidence/case-b-library-geometry-YYYY-MM-DD.json
 ```
+
+Case B 的传感器数据手册核查与生成前缺口见 [`docs/case-b-hardware-review.md`](docs/case-b-hardware-review.md)。
