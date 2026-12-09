@@ -10,6 +10,21 @@ const { buildCaseAIr, validateDesignIr, compilePlacementPlan, compileExpectedNet
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 
+function summarizeError(error, depth = 0) {
+  if (!error || depth > 2) return null;
+  const summary = { name: error.name ?? 'Error', message: error.message ?? String(error) };
+  for (const key of ['code', 'errno', 'syscall', 'status', 'signal', 'exitCode', 'executionState']) {
+    if (error[key] !== undefined && (typeof error[key] === 'string' || typeof error[key] === 'number')) summary[key] = error[key];
+  }
+  if (error.cause) summary.cause = summarizeError(error.cause, depth + 1);
+  return summary;
+}
+
+function hasTimeoutCause(error) {
+  if (!error) return false;
+  return ['ETIMEDOUT', 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'].includes(error.code) || hasTimeoutCause(error.cause);
+}
+
 function stableStringify(value) {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
@@ -108,7 +123,9 @@ function createCaseAExecutor({
         actionRecord.status = 'failed';
         actionRecord.finishedAt = now().toISOString();
         actionRecord.error = error.message;
-        actionRecord.preconditionsMet ??= false;
+        actionRecord.errorDetails = summarizeError(error);
+        if (contract.writesEda && hasTimeoutCause(error)) actionRecord.sideEffectMayStillBeRunning = true;
+        if (actionRecord.inputValidated && actionRecord.preconditionsMet === undefined) actionRecord.preconditionsMet = false;
         if (contract.surface === 'editor') {
           record.stages.push({ id: artifactName, status: 'failed', startedAt, finishedAt: actionRecord.finishedAt, error: error.message });
         }
@@ -230,6 +247,7 @@ function createCaseAExecutor({
     } catch (error) {
       record.status = writeAttempted ? 'failed_partial_write' : 'failed';
       record.error = error.message;
+      record.errorDetails = summarizeError(error);
       record.finishedAt = now().toISOString();
       record.scope.schematicCreated = wroteToEda;
       if (record.stages.at(-1)?.id !== activeStage || record.stages.at(-1)?.status === 'completed') {
@@ -245,6 +263,7 @@ function createCaseAExecutor({
         project: record.project ?? null,
         failedStage: activeStage,
         error: error.message,
+        errorDetails: record.errorDetails,
         scope: record.scope,
       };
     }

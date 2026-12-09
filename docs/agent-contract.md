@@ -10,7 +10,7 @@
 2. 需求进入确定性校验。缺少输出电压时返回澄清问题；结构非法时返回错误，不调用 EDA。
 3. 当前 EDA 执行器只接受案例 A 的严格子集：USB-C/Type-C、5V 输入、3.3V 输出、一个 `indicator_led`。其他需求返回 `unsupported`，不会创建工程。
 4. 执行器通过官方 `lceda-pro invoke` 在明确指定的存活会话中新建 scratch 工程，在任何 EDA 写入前构造并校验 `wish2pcb.design-ir` v1；将 IR 保存为 `design-ir.json` 并在 `run.json` 记录稳定 JSON SHA-256、器件数和预期连接数。放置计划与预期网表由同一 IR 编译，其中聚合符号引脚按其 `netlistPins` 展开；随后写入案例 A 原理图，并从工程回读器件集合、每个 pin→net/NC、DRC、保存和持久化状态。
-5. 官方 CLI 及编辑器调用通过 typed action 合约执行：每个动作声明调用面、写入属性、超时、前置条件和输入/输出校验；前置条件不满足时动作会被阻断。写动作开始前先持久化 `writeAttempted`；动作成功后才确认 `wroteToEda`。每次执行在 `out/agent-runs/<run-id>/` 写入 `design-ir.json`、`actions/` 下的逐动作输入结果证据、阶段记录和 `run.json`。运行状态最多为 `schematic_verified`；此阶段不创建 PCB、不导出制造文件，也不代表电气、机械、热或库存签核。
+5. 官方 CLI 及编辑器调用通过 typed action 合约执行：每个动作声明调用面、写入属性、超时、前置条件和输入/输出校验；前置条件不满足时动作会被阻断。写动作开始前先持久化 `writeAttempted`；动作成功后才确认 `wroteToEda`。每次执行在 `out/agent-runs/<run-id>/` 写入 `design-ir.json`、`actions/` 下的逐动作输入结果证据、阶段记录和 `run.json`；运行失败会保存结构化错误字段，写动作超时时标记副作用状态可能不确定，避免盲目重跑。运行状态最多为 `schematic_verified`；此阶段不创建 PCB、不导出制造文件，也不代表电气、机械、热或库存签核。
 
 ## 运行
 
