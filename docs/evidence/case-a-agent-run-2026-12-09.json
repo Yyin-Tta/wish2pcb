@@ -56,6 +56,16 @@
   "notes": [
     "Session identifier and API credential are intentionally omitted from this published evidence copy.",
     "The ignored local run directory contains the full run record and per-action artifacts; no secret is included in run.json.",
-    "No automatic retry was made because the project creation side effect was not confirmed."
-  ]
+    "The initial run was not retried until a read-only project-tree check found no created project; one controlled follow-up used a unique name and reconciled the project tree before stopping."
+  ],
+  "followUp": {
+    "runId": "2026-12-09T03-32-02-579Z-d6827dcd-2bd5-475c-9da4-2c3c00d7b038",
+    "startedAt": "2026-12-09T03:32:02.580Z",
+    "method": "Reused the previously parsed DeepSeek requirements; reran only the EDA executor through the official lceda-pro CLI.",
+    "bootstrapChange": "Unique project and friendly names, explicit Personal team, then a 1.5-second wait and exact-name project-tree reconciliation if createProject returns undefined.",
+    "result": "createProject returned no project UUID; reconciliation found 0 exact matches. No project, schematic, netlist, or DRC evidence was produced.",
+    "workspaceCheck": "Read-only enumeration found only the two pre-existing matching projects: wish2pcb Case A Draft and wish2pcb-spike; no orphan project from either failed attempt.",
+    "rootCause": "Unresolved. The official API returned undefined without a more specific reason.",
+    "automaticRetry": false
+  }
 }
