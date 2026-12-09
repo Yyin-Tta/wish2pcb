@@ -76,7 +76,7 @@ function main() {
       return value.saved && value.scope.secondLedImported && value.scope.newPadsMatchedSchematic
         && Array.isArray(groups) && groups.every(group => ['Connection Error', 'Clearance Error'].includes(group.name) || group.count === 0)
         && Number.isInteger(groups.find(group => group.name === 'Connection Error')?.count)
-        && groups.find(group => group.name === 'Connection Error').count <= 3;
+        && groups.find(group => group.name === 'Connection Error').count === 3;
     });
     const clearanceCount = pcb.drc.groups.find(group => group.name === 'Clearance Error')?.count || 0;
     const placementRepair = clearanceCount > 0
