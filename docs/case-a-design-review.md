@@ -126,7 +126,7 @@ TI 的 USB Type-C 保护技术说明明确讨论了即使标称只用 5V 的系�
 
 ## 2026-12-09 保护器件候选调查（未写入设计）
 
-官方 CLI 只读搜索在 JLCEDA 器件库找到 TI TPD6S300RUKR（C2649810），类别标为 Extended Part，含 3D 模型字段；其 symbol 有 CC1/CC2、RPD_G1/G2、VPWR、VBIAS 等引脚，符合进一步评估 USB-C sink 端 CC 短路/ESD保护的候选方向。该库回读仅用于发现候选，不是料号批准、可采购库存或电气签核。
+官方 CLI 只读搜索在 JLCEDA 器件库找到 TI TPD6S300RUKR（C2649810），类别标为 Extended Part，含 3D 模型字段；其 symbol 有 CC1/CC2、RPD_G1/G2、VPWR、VBIAS 等引脚，符合进一步评估 USB-C sink 端 CC 短路/ESD保护的候选方向。后续只读几何对比发现其 JLCEDA footprint 与 TI land pattern 有尺寸差异，详情和 pin/pad 回读见 [`case-a-protection-screening.md`](case-a-protection-screening.md) 与 [`case-a-protection-library-readback-2026-12-09.json`](evidence/case-a-protection-library-readback-2026-12-09.json)。该库回读仅用于发现候选，不是料号批准、可采购库存或电气签核。
 
 同时搜索到 TPS259470ARPWR（C3662799）这一 TI eFuse 候选，器件库将其描述为最高 23V 输入系列的过压保护 eFuse。但其实际门限容差、故障持续能力、与 TLV755 输入/USB源组合的协调、启动压降及热性能尚未逐项对账；搜索条目也没有库存回读。未把它们加入原理图，也未修改已布线 PCB，避免把“找到器件”错误地当成“保护设计完成”。下一步需按两份 TI 原厂数据手册的推荐应用电路、阈值 min/max 与故障波形进行电气计算，再在独立候选工程实现并回读 DRC/网表。
 
