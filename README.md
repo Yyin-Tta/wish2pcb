@@ -36,7 +36,7 @@ npm run case -- E  # no_match：4 针候选不满足 2 针约束
 npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 ```
 
-A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。仓库此前有 23 项自动化检查，覆盖需求校验、执行闸门、器件映射、模型元数据、案例 A 封装尺寸审计和临时制造文件结构。本轮新增的 Agent 执行器尚未运行这些检查，也尚无真实模型调用或统一 Agent 现场运行证据。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
+A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。仓库此前有 23 项自动化检查，覆盖需求校验、执行闸门、器件映射、模型元数据、案例 A 封装尺寸审计和临时制造文件结构。本轮将案例 A 的版本化设计 IR 接入受限执行器，但尚未运行自动化检查，也尚无真实模型调用或统一 Agent 现场运行证据。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 
@@ -58,7 +58,7 @@ $env:OPENAI_MODEL = "你有权限使用的模型ID"
 npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
-当前只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的需求。命令会在指定会话中新建并打开独立 scratch 工程，写入案例 A 原理图，回读网表、原理图 DRC 并等待保存持久化；不会修改原工程内容，但会切换编辑器当前工程。逐阶段 JSON 与运行清单写入 `out/agent-runs/<run-id>/`。状态最多为 `schematic_verified`，不表示 PCB、电气/机械/热、库存或可投板签核。其余需求返回 `unsupported`，不会进入 EDA 写入。
+当前只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的需求。命令会在指定会话中新建并打开独立 scratch 工程，写入案例 A 原理图，回读网表、原理图 DRC 并等待保存持久化；不会修改原工程内容，但会切换编辑器当前工程。逐阶段 JSON、版本化 `design-ir.json`（含 SHA-256 摘要）与运行清单写入 `out/agent-runs/<run-id>/`；同一 IR 编译原理图放置计划和预期网表，成功判定要求器件集合、全部 pin→net/NC、DRC、保存和持久化检查均通过。该代码路径尚未做本轮现场运行验证。状态最多为 `schematic_verified`，不表示 PCB、电气/机械/热、库存或可投板签核。其余需求返回 `unsupported`，不会进入 EDA 写入。
 
 详细边界见 [`docs/agent-contract.md`](docs/agent-contract.md)。
 ## 计划交付方式

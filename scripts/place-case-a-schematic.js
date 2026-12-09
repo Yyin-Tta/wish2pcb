@@ -1,23 +1,23 @@
 const args = __CLI__.args ?? {};
-const { projectId, schematicName, pageName } = args;
+const { projectId, schematicName, pageName, design } = args;
 if (![projectId, schematicName, pageName].every(v => typeof v === 'string' && v)) {
   throw new Error('projectId, schematicName and pageName are required');
 }
-
-const design = [
-  { ref: 'J1', part: 'C32713004', x: 100, y: 400, nets: {
-    A1B12: 'GND', A4B9: 'VBUS', A5: 'CC1', A6: null, A7: null, A8: null,
-    B1A12: 'GND', B4A9: 'VBUS', B5: 'CC2', B6: null, B7: null, B8: null,
-    1: 'GND', 2: 'GND', 3: 'GND', 4: 'GND',
-  } },
-  { ref: 'U1', part: 'C404027', x: 450, y: 400, nets: { 1: 'VBUS', 2: 'GND', 3: 'VBUS', 4: null, 5: '+3V3' } },
-  { ref: 'C1', part: 'C15850', x: 300, y: 570, nets: { 1: 'VBUS', 2: 'GND' } },
-  { ref: 'C2', part: 'C15850', x: 620, y: 570, nets: { 1: '+3V3', 2: 'GND' } },
-  { ref: 'R1', part: 'C21190', x: 800, y: 400, nets: { 1: '+3V3', 2: 'LED_A' } },
-  { ref: 'D1', part: 'C2286', x: 960, y: 400, nets: { 1: 'LED_A', 2: 'GND' } },
-  { ref: 'R2', part: 'C25905', x: 140, y: 190, nets: { 1: 'CC1', 2: 'GND' } },
-  { ref: 'R3', part: 'C25905', x: 140, y: 80, nets: { 1: 'CC2', 2: 'GND' } },
-];
+if (!Array.isArray(design) || design.length === 0) throw new Error('design must be a non-empty compiled IR placement plan');
+const refs = new Set();
+for (const item of design) {
+  if (!item || typeof item.ref !== 'string' || typeof item.part !== 'string' ||
+      !Number.isFinite(item.x) || !Number.isFinite(item.y) || !item.nets || typeof item.nets !== 'object') {
+    throw new Error('every design item needs ref, part, finite coordinates and pin connections');
+  }
+  if (refs.has(item.ref)) throw new Error(`duplicate designator ${item.ref}`);
+  refs.add(item.ref);
+  for (const [pin, net] of Object.entries(item.nets)) {
+    if (!pin || !(net === null || (typeof net === 'string' && net.length > 0))) {
+      throw new Error(`invalid connection declaration ${item.ref}.${pin}`);
+    }
+  }
+}
 
 const devices = await eda.lib_Device.getByLcscIds([...new Set(design.map(item => item.part))]);
 const byPart = new Map((devices ?? []).map(device => [device.otherProperty?.['Supplier Part'], device]));

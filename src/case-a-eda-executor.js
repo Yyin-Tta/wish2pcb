@@ -3,9 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, createHash } = require('node:crypto');
 const { parseCliEnvelope } = require('./lceda-cli');
 const { matchCaseA } = require('./case-a-template');
+const { buildCaseAIr, validateDesignIr, compilePlacementPlan, compileExpectedNetlist } = require('./case-a-design-ir');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const STEPS = Object.freeze({
@@ -13,6 +14,14 @@ const STEPS = Object.freeze({
   populate: path.join(REPO_ROOT, 'scripts', 'place-case-a-schematic.js'),
   verify: path.join(REPO_ROOT, 'scripts', 'verify-generated-schematic.js'),
 });
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
 
 function decodeStderr(stderr) {
   if (!stderr?.length) return '';
@@ -90,6 +99,9 @@ function createCaseAExecutor({
       return value;
     };
 
+    let designIr;
+    let placementPlan;
+    let expectedNetlist;
     let wroteToEda = false;
     let writeAttempted = false;
     let activeStage = 'preflight';
@@ -111,6 +123,18 @@ function createCaseAExecutor({
         throw new Error('Selected session must be an alive user-owned lceda-pro session.');
       }
       record.stages.push({ id: 'preflight', status: 'completed', startedAt: preflightStartedAt, finishedAt: now().toISOString() });
+      persistRecord();
+
+      activeStage = 'compile_design';
+      designIr = buildCaseAIr(requirements);
+      const irValidation = validateDesignIr(designIr);
+      if (irValidation.status !== 'ready') throw new Error(`design IR validation failed: ${irValidation.errors.join(' ')}`);
+      placementPlan = compilePlacementPlan(designIr);
+      expectedNetlist = compileExpectedNetlist(designIr);
+      const irJson = `${JSON.stringify(designIr, null, 2)}\n`;
+      fs.writeFileSync(path.join(runDirectory, 'design-ir.json'), irJson, 'utf8');
+      record.design = { schema: designIr.schema, version: designIr.version, designId: designIr.designId, templateId: designIr.templateId, sha256: createHash('sha256').update(stableStringify(designIr)).digest('hex'), componentCount: designIr.components.length, expectedConnectionCount: Object.values(expectedNetlist).reduce((sum, pins) => sum + Object.keys(pins).length, 0), artifact: 'design-ir.json' };
+      record.stages.push({ id: activeStage, status: 'completed', finishedAt: now().toISOString(), artifact: 'design-ir.json' });
       persistRecord();
 
       activeStage = 'bootstrap';
@@ -139,6 +163,7 @@ function createCaseAExecutor({
         projectId: created.projectUuid,
         schematicName: created.schematicName,
         pageName: created.page.name,
+        design: placementPlan,
       });
       if (populated?.projectId !== created.projectUuid || populated?.persisted == null) {
         throw new Error('schematic population did not confirm project identity and persistence.');
@@ -150,16 +175,20 @@ function createCaseAExecutor({
       const verification = callCli('verify', STEPS.verify, {
         projectId: created.projectUuid,
         schematicUuid: created.schematicUuid,
+        expectedNetlist,
       });
       if (verification.projectId !== created.projectUuid || verification.schematicUuid !== created.schematicUuid) {
         throw new Error('verification returned a different project or schematic identity.');
       }
       const checks = verification.connectionChecks;
       const drc = verification.drc;
-      const verified = checks?.failed === 0 && checks?.total > 0 && drc?.count === 0 &&
+      const expectedConnectionCount = record.design.expectedConnectionCount;
+      const verified = verification.componentSetCheck?.ok === true && checks?.failed === 0 &&
+        checks?.total === expectedConnectionCount && checks?.passed === expectedConnectionCount && drc?.count === 0 &&
         verification.saved === true && verification.persisted?.ok === true;
       record.scope.schematicVerified = verified;
       record.verification = {
+        componentSetCheck: verification.componentSetCheck ?? null,
         connectionChecks: checks ?? null,
         schematicDrcCount: drc?.count ?? null,
         saved: verification.saved ?? false,

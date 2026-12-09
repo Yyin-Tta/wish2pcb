@@ -9,8 +9,8 @@
 1. `parseRequest(text)` 返回 `{ model, requirements }`。`model` 必须记录 `provider`、`name`、`version`，Responses API 也记录 `responseId`。
 2. 需求进入确定性校验。缺少输出电压时返回澄清问题；结构非法时返回错误，不调用 EDA。
 3. 当前 EDA 执行器只接受案例 A 的严格子集：USB-C/Type-C、5V 输入、3.3V 输出、一个 `indicator_led`。其他需求返回 `unsupported`，不会创建工程。
-4. 执行器通过官方 `lceda-pro invoke` 在明确指定的存活会话中新建 scratch 工程，写入已固定的案例 A 原理图，然后从工程回读网表、DRC、保存和持久化状态。
-5. 每次执行在 `out/agent-runs/<run-id>/` 写入阶段 JSON 和 `run.json`。运行状态最多为 `schematic_verified`；此阶段不创建 PCB、不导出制造文件，也不代表电气、机械、热或库存签核。
+4. 执行器通过官方 `lceda-pro invoke` 在明确指定的存活会话中新建 scratch 工程，在任何 EDA 写入前构造并校验 `wish2pcb.design-ir` v1；将 IR 保存为 `design-ir.json` 并在 `run.json` 记录稳定 JSON SHA-256、器件数和预期连接数。放置计划与预期网表由同一 IR 编译，其中聚合符号引脚按其 `netlistPins` 展开；随后写入案例 A 原理图，并从工程回读器件集合、每个 pin→net/NC、DRC、保存和持久化状态。
+5. 每次执行在 `out/agent-runs/<run-id>/` 写入 `design-ir.json`、阶段 JSON 和 `run.json`。运行状态最多为 `schematic_verified`；此阶段不创建 PCB、不导出制造文件，也不代表电气、机械、热或库存签核。
 
 ## 运行
 
@@ -27,4 +27,4 @@ npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输�
 
 ## 限制
 
-案例 A 模板的器件与连线仍有未签核的保护、电气、热、机械和库存问题。因此该执行器用于验证“模型解析→需求闸门→官方 CLI 写入→结构回读”链路，不是可投板的设计生成器。制造输出及 PCB 生成不在此执行器范围内。真实模型和 CLI 运行证据须按实际执行结果补入验收表；离线测试不能替代现场 EDA 验收。
+案例 A 模板的器件与连线仍有未签核的保护、电气、热、机械和库存问题。因此该执行器用于验证“模型解析→需求闸门→官方 CLI 写入→结构回读”链路，不是可投板的设计生成器。制造输出及 PCB 生成不在此执行器范围内。IR 与执行器集成目前只有代码实现，尚无本轮语法检查之外的运行证据；真实模型和 CLI 运行证据须按实际执行结果补入验收表。离线测试不能替代现场 EDA 验收。

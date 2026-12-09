@@ -1,9 +1,12 @@
 'use strict';
 
 const args = __CLI__.args ?? {};
-const { projectId, schematicUuid } = args;
+const { projectId, schematicUuid, expectedNetlist } = args;
 if (![projectId, schematicUuid].every(value => typeof value === 'string' && value)) {
   throw new Error('projectId and schematicUuid are required');
+}
+if (!expectedNetlist || typeof expectedNetlist !== 'object' || Object.keys(expectedNetlist).length === 0) {
+  throw new Error('expectedNetlist must be compiled from a validated design IR.');
 }
 
 const info = await eda.dmt_Schematic.getSchematicInfo(schematicUuid);
@@ -21,16 +24,7 @@ const components = Object.values(netlist.components ?? {});
 const byRef = Object.fromEntries(components.map(component => [
   component.props?.Designator ?? component.designator ?? '?', component,
 ]));
-const expected = {
-  J1: { A1: 'GND', A4: 'VBUS', A5: 'CC1', A6: '', A7: '', A8: '', A9: 'VBUS', A12: 'GND', B1: 'GND', B4: 'VBUS', B5: 'CC2', B6: '', B7: '', B8: '', B9: 'VBUS', B12: 'GND', '1': 'GND', '2': 'GND', '3': 'GND', '4': 'GND' },
-  U1: { '1': 'VBUS', '2': 'GND', '3': 'VBUS', '4': '', '5': '+3V3' },
-  C1: { '1': 'VBUS', '2': 'GND' },
-  C2: { '1': '+3V3', '2': 'GND' },
-  R1: { '1': '+3V3', '2': 'LED_A' },
-  D1: { '1': 'LED_A', '2': 'GND' },
-  R2: { '1': 'CC1', '2': 'GND' },
-  R3: { '1': 'CC2', '2': 'GND' },
-};
+const expected = expectedNetlist;
 const checks = [];
 for (const [ref, pins] of Object.entries(expected)) {
   const component = byRef[ref];
@@ -39,6 +33,9 @@ for (const [ref, pins] of Object.entries(expected)) {
     checks.push({ ref, pin, expected: expectedNet, actual: actualNet, ok: actualNet === expectedNet });
   }
 }
+const actualRefs = components.map(component => component.props?.Designator ?? component.designator ?? '?').sort();
+const expectedRefs = Object.keys(expected).sort();
+const componentSetCheck = { expected: expectedRefs, actual: actualRefs, unknownDesignators: actualRefs.filter(ref => ref === '?'), ok: actualRefs.every(ref => ref !== '?') && expectedRefs.length === actualRefs.length && expectedRefs.every((ref, index) => ref === actualRefs[index]) };
 const violations = await eda.sch_Drc.check(true, false, true);
 const saved = await eda.sch_Document.save();
 if (!saved) throw new Error('save returned false');
@@ -52,6 +49,7 @@ return {
   tabId,
   consistency,
   componentDesignators: Object.keys(byRef),
+  componentSetCheck,
   connectionChecks: {
     total: checks.length,
     passed: checks.filter(check => check.ok).length,
@@ -63,4 +61,3 @@ return {
   persisted: { ok: persisted.ok, value: persisted.value },
   scope: { schematicOnly: true, pcbCreated: false, manufacturingExports: false, productionReady: false },
 };
-
