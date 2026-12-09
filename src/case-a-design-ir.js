@@ -108,10 +108,20 @@ function validateDesignIr(ir) {
   }
   if (!Array.isArray(ir.components) || ir.components.length === 0) errors.push('IR components must be a non-empty array.');
   if (!Array.isArray(ir.nets) || ir.nets.length === 0) errors.push('IR nets must be a non-empty array.');
+  if (!Array.isArray(ir.rails) || ir.rails.length === 0) errors.push('IR rails must be a non-empty array.');
+  if (!Array.isArray(ir.blocks) || ir.blocks.length === 0) errors.push('IR blocks must be a non-empty array.');
   if (errors.length) return { status: 'invalid', errors };
 
   const refs = new Set();
-  const netNames = new Set(ir.nets.map(net => net?.name).filter(name => typeof name === 'string'));
+  const netNames = new Set();
+  for (const net of ir.nets) {
+    if (!net || typeof net.name !== 'string' || !net.name.trim()) errors.push('Each net needs a non-empty name.');
+    else if (netNames.has(net.name)) errors.push(`Duplicate net name: ${net.name}.`);
+    else netNames.add(net.name);
+    if (typeof net?.kind !== 'string' || !net.kind) errors.push(`${net?.name ?? '?'} needs a net kind.`);
+    if (Object.hasOwn(net ?? {}, 'nominalVoltageV') && !Number.isFinite(net.nominalVoltageV)) errors.push(`${net?.name ?? '?'} has an invalid nominal voltage.`);
+  }
+
   for (const component of ir.components) {
     if (!component || typeof component.ref !== 'string' || !component.ref.trim()) errors.push('Each component needs a ref.');
     else if (refs.has(component.ref)) errors.push(`Duplicate component ref: ${component.ref}.`);
@@ -139,6 +149,43 @@ function validateDesignIr(ir) {
       }
     }
   }
+
+  const railNames = new Set();
+  for (const rail of ir.rails) {
+    if (!rail || typeof rail.name !== 'string' || !rail.name.trim()) errors.push('Each rail needs a non-empty name.');
+    else if (railNames.has(rail.name)) errors.push(`Duplicate rail name: ${rail.name}.`);
+    else railNames.add(rail.name);
+    if (typeof rail?.kind !== 'string' || !rail.kind) errors.push(`${rail?.name ?? '?'} needs a rail kind.`);
+    if (!Number.isFinite(rail?.nominalVoltageV)) errors.push(`${rail?.name ?? '?'} needs a finite nominal voltage.`);
+    if (typeof rail?.name === 'string' && !netNames.has(rail.name)) errors.push(`Rail ${rail.name} has no matching net.`);
+  }
+
+  const blockIds = new Set();
+  const blockComponents = new Set();
+  for (const block of ir.blocks) {
+    if (!block || typeof block.id !== 'string' || !block.id.trim()) errors.push('Each block needs a non-empty id.');
+    else if (blockIds.has(block.id)) errors.push(`Duplicate block id: ${block.id}.`);
+    else blockIds.add(block.id);
+    if (typeof block?.type !== 'string' || !block.type) errors.push(`${block?.id ?? '?'} needs a block type.`);
+    if (!Array.isArray(block?.componentRefs) || block.componentRefs.length === 0) {
+      errors.push(`${block?.id ?? '?'} needs componentRefs.`);
+    } else {
+      for (const ref of block.componentRefs) {
+        if (!refs.has(ref)) errors.push(`${block.id} references unknown component ${ref}.`);
+        if (blockComponents.has(ref)) errors.push(`Component ${ref} belongs to multiple blocks.`);
+        blockComponents.add(ref);
+      }
+    }
+    if (!block?.ports || typeof block.ports !== 'object' || Array.isArray(block.ports)) {
+      errors.push(`${block?.id ?? '?'} needs a ports object.`);
+    } else {
+      for (const [port, net] of Object.entries(block.ports)) {
+        if (!port || typeof net !== 'string' || !netNames.has(net)) errors.push(`${block.id}.${port} references undeclared net ${net}.`);
+      }
+    }
+  }
+  for (const ref of refs) if (!blockComponents.has(ref)) errors.push(`Component ${ref} is not assigned to a block.`);
+
   return errors.length ? { status: 'invalid', errors } : { status: 'ready', componentCount: ir.components.length, netCount: netNames.size };
 }
 
