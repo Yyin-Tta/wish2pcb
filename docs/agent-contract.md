@@ -2,7 +2,7 @@
 
 ## 当前可运行边界
 
-终态状态从执行器传播到 Agent：`schematic_verified`、`pcb_verified`、`manufacturing_exported`、`verification_failed`、`failed_partial_write`、`failed`、`unsupported`。`run.json` 分别记录 `writeAttempted` 与 `wroteToEda`，并保留各阶段状态，避免将部分写入误报为成功或未执行。
+终态状态从执行器传播到 Agent：`schematic_verified`、`pcb_verified`、`manufacturing_exported`、`verification_failed`、`failed_partial_write`、`failed`、`unsupported`。执行器若缺少受支持的终态 `status`，Agent 将返回 `failed` 并附契约错误，不会推断为已执行成功。`run.json` 分别记录 `writeAttempted` 与 `wroteToEda`，并保留各阶段状态，避免将部分写入误报为成功或未执行。
 
 自然语言解析、需求校验与 EDA 执行分成三个步骤。只有 `validateRequirements` 返回 `ready` 后，Agent 才会进入 EDA 执行器。
 

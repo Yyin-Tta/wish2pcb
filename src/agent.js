@@ -43,8 +43,17 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
   }
 
   const execution = await executeRequirements(validation.requirements, { model, requestText });
-  const status = TERMINAL_EXECUTION_STATUSES.has(execution?.status) ? execution.status : 'executed';
-  return { status, requirements: validation.requirements, model, execution };
+  const executionStatus = execution && typeof execution === 'object' ? execution.status : undefined;
+  if (TERMINAL_EXECUTION_STATUSES.has(executionStatus)) {
+    return { status: executionStatus, requirements: validation.requirements, model, execution };
+  }
+  return {
+    status: 'failed',
+    requirements: validation.requirements,
+    model,
+    execution: execution ?? null,
+    executionContractError: '执行器必须返回受支持的终态 status；未确认的执行结果不能标记为成功。',
+  };
 }
 
 module.exports = { runRequest, TERMINAL_EXECUTION_STATUSES };

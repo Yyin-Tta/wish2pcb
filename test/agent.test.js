@@ -44,9 +44,10 @@ test('valid parsed requirements reach the injected executor only after validatio
       return { adapter: 'test-only', wroteToEda: false };
     },
   });
-  assert.equal(result.status, 'executed');
+  assert.equal(result.status, 'failed');
   assert.equal(received.power.outputVoltageV, 3.3);
   assert.equal(result.execution.wroteToEda, false);
+  assert.match(result.executionContractError, /终态 status/);
 });
 
 test('model provenance is mandatory for auditable runs', async () => {
