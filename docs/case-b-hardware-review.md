@@ -45,3 +45,13 @@
 新增 `src/case-b-sht30-pin-plan.js` 只校验显式声明，不生成或写入 EDA。离线案例 `npm run case -- B` 用固定示例验证：1→SDA、2→VSS（明确 strap）、3→NC、4→SCL、5→VDD、6→NC、7→VSS、8→VSS、9→VSS，以及 C1 100 nF 跨 VDD/VSS 的去耦声明。ADDR 只接受 VDD/VSS；pin 7、VSS 和 EPAD 只接受 VSS；ALERT 可 NC；nRESET 可 NC，或使用 `RESET_PULLUP` 并声明串联至 VDD、阻值 ≥2 kΩ 的电阻。
 
 该夹具中的 ADDR 绑低仅为测试样例，不是项目设计决策。验证器会将未确定的 SDA/SCL 上拉方案留在 reviewItems，且“靠近传感器”仅是计划字段，不能证明实际 PCB 几何距离。`structurally_valid_needs_review` 不等同于电气审核、原理图、DRC 或生产放行。完整规则详见 `src/case-b-sht30-pin-plan.js`；回归测试详见 `test/case-b-sht30-pin-plan.test.js`。
+
+## ESP32-C3-MINI-1-H4X 焊盘结构闸门（非电气签核）
+
+2026-12-09 对照 Espressif 官方《ESP32-C3-MINI-1 & MINI-1U Datasheet》v2.2（2026-05-06）建立了独立的焊盘声明校验器 `src/case-b-esp32c3-pin-plan.js`。它按模块 53 个焊盘的 pin-definition 表固定要求 GND/3V3/NC 声明，并要求 EN(8) 不得为 NC；信号焊盘接受明确网络名。其作用是捕获编号、供电/接地、NC 与遗漏错误，不推断 GPIO 复用，也不代表电气审核。重复物理焊盘/封装尺寸仍须单独对照推荐 land pattern。
+
+官方核查依据：
+- Datasheet v2.2：<https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf>，第 3 章 Table 3-1（pin definitions）、第 4 章（启动 strap）、第 9 章（外围参考电路）、第 11 章（推荐 PCB land pattern）。该版本将 ESP32-C3-MINI-1-H4X 列为推荐型号，模块尺寸 13.2 × 16.6 × 2.4 mm，环境温度范围 -40 至 105°C。
+- 53-pin plan 在启动 strap（GPIO2/8/9）、EN/复位时序、3V3 供电瞬态和去耦、USB/UART 下载、天线 keepout、封装几何方面始终返回 review items；必须继续阅读官方 hardware design guidelines 并结合最终电路与 PCB 回读处理后，才可逐项解除。
+
+离线测试覆盖缺失焊盘、错误 GND/3V3/NC、EN 悬空、错误模组变体和未知焊盘。**此模块校验器当前没有接入 Case B 的模型规划或 EDA 执行器**；不能据此宣称完整 MCU 电路已设计。案例 B 硬件的后续生成闸门仍保持关闭。
