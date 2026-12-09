@@ -5,7 +5,7 @@ const { ESP32C3_MODULE_PINS, validateEsp32C3ModulePlan } = require('../src/case-
 
 function validPlan() {
   const pinToNet = Object.fromEntries(Object.entries(ESP32C3_MODULE_PINS).map(([pin, signal]) => [pin,
-    ['GND', '3V3', 'NC'].includes(signal) ? signal : (signal === 'EN' ? 'EN' : `UNASSIGNED_${signal}`)]));
+    ['GND', '3V3', 'NC'].includes(signal) ? signal : (signal === 'EN' ? 'EN' : 'NC')]));
   return { schemaVersion: 1, part: 'ESP32-C3-MINI-1-H4X', pinToNet };
 }
 
@@ -41,5 +41,8 @@ test('ESP32-C3 module plan rejects wrong variant and unknown pad numbers', () =>
   assert.equal(result.status, 'invalid');
   assert.match(result.errors.join('\n'), /H4X/);
   assert.match(result.errors.join('\n'), /焊盘 54/);
+  const placeholder = validPlan();
+  placeholder.pinToNet['5'] = 'UNASSIGNED_GPIO2';
+  assert.match(validateEsp32C3ModulePlan(placeholder).errors.join('\n'), /占位网络名/);
 });
 

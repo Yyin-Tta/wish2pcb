@@ -23,5 +23,41 @@
     "Case B CLI 执行器未配置；本命令为规划阶段，不创建或修改 EDA 工程。",
     "模型澄清内容是待用户确认的问题，不视为硬件事实或电路签核。",
     "未归档 API 密钥、Authorization 头或完整原始响应。"
-  ]
+  ],
+  "latestRun": {
+    "date": "2026-12-09",
+    "entrypoint": "npm run agent:case-b:env",
+    "plannerSchema": "combined ESP32-C3-MINI-1-H4X + SHT30-DIS plan; canonical missing-field paths",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash"
+    },
+    "status": "needs_clarification",
+    "edaWriteAttempted": false,
+    "executorConfigured": false,
+    "canonicalMissingFields": [
+      "mcu.i2c.sda_gpio",
+      "mcu.i2c.scl_gpio",
+      "mcu.pin_to_net",
+      "sht30.addr_net",
+      "sht30.alert_strategy",
+      "sht30.alert_gpio",
+      "sht30.nreset_strategy",
+      "power.regulator_part",
+      "power.current_budget",
+      "i2c.frequency_hz",
+      "i2c.bus_capacitance",
+      "i2c.pullup",
+      "programming.interface",
+      "pcb.layers",
+      "pcb.outline",
+      "footprint.sht30"
+    ],
+    "notes": [
+      "组合计划结构化输出 schema 已被配置模型实际接受。",
+      "SHT30 SDA/SCL 与 MCU GPIO 网络映射纳入确定性一致性检查。",
+      "未输出完整计划，未调用官方 EDA CLI。"
+    ]
+  }
 }

@@ -54,4 +54,4 @@
 - Datasheet v2.2：<https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf>，第 3 章 Table 3-1（pin definitions）、第 4 章（启动 strap）、第 9 章（外围参考电路）、第 11 章（推荐 PCB land pattern）。该版本将 ESP32-C3-MINI-1-H4X 列为推荐型号，模块尺寸 13.2 × 16.6 × 2.4 mm，环境温度范围 -40 至 105°C。
 - 53-pin plan 在启动 strap（GPIO2/8/9）、EN/复位时序、3V3 供电瞬态和去耦、USB/UART 下载、天线 keepout、封装几何方面始终返回 review items；必须继续阅读官方 hardware design guidelines 并结合最终电路与 PCB 回读处理后，才可逐项解除。
 
-离线测试覆盖缺失焊盘、错误 GND/3V3/NC、EN 悬空、错误模组变体和未知焊盘。**此模块校验器当前没有接入 Case B 的模型规划或 EDA 执行器**；不能据此宣称完整 MCU 电路已设计。案例 B 硬件的后续生成闸门仍保持关闭。
+离线测试覆盖缺失焊盘、错误 GND/3V3/NC、EN 悬空、错误模组变体和未知焊盘。此模块校验器现已接入 Case B 的组合模型计划 schema/确定性闸门，并校验 SHT30 SDA/SCL 确实映射到 ESP32-C3 GPIO。2026-12-09 使用配置模型实跑更新后的组合规划器，返回 `needs_clarification`；没有生成 MCU/SHT30 完整计划，也未调用 EDA 执行器。不能据此宣称完整 MCU 电路已设计，Case B 硬件生成闸门仍保持关闭。

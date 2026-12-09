@@ -6,27 +6,69 @@
     "version": "2.2",
     "documentDate": "2026-05-06",
     "officialPdf": "https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf",
-    "sections": ["3.2 / Table 3-1 Pin Definitions", "4 Boot Configurations", "9 Peripheral Schematics", "11 Recommended PCB Land Pattern"]
+    "sections": [
+      "3.2 / Table 3-1 Pin Definitions",
+      "4 Boot Configurations",
+      "9 Peripheral Schematics",
+      "11 Recommended PCB Land Pattern"
+    ]
   },
   "targetPart": "ESP32-C3-MINI-1-H4X",
   "verifiedFacts": {
     "recommendedVariant": true,
-    "moduleDimensionsMm": [13.2, 16.6, 2.4],
-    "ambientTemperatureC": [-40, 105],
+    "moduleDimensionsMm": [
+      13.2,
+      16.6,
+      2.4
+    ],
+    "ambientTemperatureC": [
+      -40,
+      105
+    ],
     "modulePads": 53,
-    "mandatorySupplyPad": { "3": "3V3" },
-    "mandatoryGroundPads": [1, 2, 11, 14, "36-53"],
-    "mustRemainNC": [4, 7, 9, 10, 15, 17, 24, 25, 28, 29, "32-35"],
+    "mandatorySupplyPad": {
+      "3": "3V3"
+    },
+    "mandatoryGroundPads": [
+      1,
+      2,
+      11,
+      14,
+      "36-53"
+    ],
+    "mustRemainNC": [
+      4,
+      7,
+      9,
+      10,
+      15,
+      17,
+      24,
+      25,
+      28,
+      29,
+      "32-35"
+    ],
     "enablePad": 8,
-    "bootStrapGpios": [2, 8, 9],
-    "usbPads": { "26": "GPIO18/USB_D-", "27": "GPIO19/USB_D+" }
+    "bootStrapGpios": [
+      2,
+      8,
+      9
+    ],
+    "usbPads": {
+      "26": "GPIO18/USB_D-",
+      "27": "GPIO19/USB_D+"
+    }
   },
   "implemented": {
     "validator": "src/case-b-esp32c3-pin-plan.js",
     "tests": "test/case-b-esp32c3-pin-plan.test.js",
     "statusForStructurallyCompletePlan": "structurally_valid_needs_review",
-    "connectedToModelPlanner": false,
-    "connectedToEdaExecutor": false
+    "connectedToModelPlanner": true,
+    "connectedToEdaExecutor": false,
+    "compositePlanValidator": "src/case-b-design-plan.js",
+    "sht30I2cNetsMustConnectToMcuGpio": true,
+    "liveApiSchemaValidationAfterIntegration": true
   },
   "unresolved": [
     "official hardware design guidelines section-by-section review",
@@ -36,5 +78,8 @@
     "antenna keepout, placement and official land-pattern geometry comparison",
     "real EDA-generated pin-to-net readback and DRC"
   ],
-  "notes": ["This is document-derived offline implementation evidence, not an EDA run or electrical approval."]
+  "notes": [
+    "This is document-derived offline implementation evidence, not an EDA run or electrical approval.",
+    "更新的真实模型运行结果为 needs_clarification；模型未输出完整设计计划，且没有调用 EDA。"
+  ]
 }

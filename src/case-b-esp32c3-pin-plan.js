@@ -34,6 +34,8 @@ function validateEsp32C3ModulePlan(plan) {
         errors.push(`ESP32-C3 module pin ${pin} 必须声明为 ${requiredSignal}；当前为 ${net}。`);
       } else if (requiredSignal === 'EN' && net === 'NC') {
         errors.push('ESP32-C3 EN pin 8 不得悬空/声明 NC。');
+      } else if (/^(UNASSIGNED|TBD|UNKNOWN)/i.test(net)) {
+        errors.push(`ESP32-C3 module pin ${pin} 不能使用占位网络名 ${net}。`);
       }
     }
     for (const pin of Object.keys(pinToNet)) {

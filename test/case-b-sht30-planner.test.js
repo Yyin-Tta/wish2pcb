@@ -3,15 +3,21 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createCaseBSht30Planner } = require('../src/case-b-sht30-planner');
 const { runRequest } = require('../src/agent');
-const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
+const { validateCaseBDesignPlan } = require('../src/case-b-design-plan');
+const { ESP32C3_MODULE_PINS } = require('../src/case-b-esp32c3-pin-plan');
 const { CASE_B } = require('../src/cases');
 const model = { provider: 'test', name: 'planner', version: 'planner-v1' };
 
 function responseFor(value) {
   return new Response(JSON.stringify({ id: 'resp_plan', model: 'planner-v1', output_text: JSON.stringify(value) }), { status: 200 });
 }
+const mcuPins = Object.fromEntries(Object.entries(ESP32C3_MODULE_PINS).map(([pin, signal]) => [pin,
+  ['GND', '3V3', 'NC'].includes(signal) ? signal : (signal === 'EN' ? 'EN' : 'NC')]));
+mcuPins['12'] = 'SDA';
+mcuPins['13'] = 'SCL';
 const incompletePlan = {
   schemaVersion: 1,
+  mcu: { part: 'ESP32-C3-MINI-1-H4X', pinToNet: mcuPins },
   sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VDD', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
   components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
   assumptions: [],
@@ -28,10 +34,7 @@ test('Case B model planner sends strict schema request and returns plan for dete
     text: 'ESP32-C3 温湿度传感器板',
     parseRequest: async () => ({ model, requirements: CASE_B }),
     planDesign: planner,
-    validateDesignPlan: plan => {
-      const validation = validateSht30PinPlan(plan);
-      return validation.status === 'structurally_valid' ? { status: 'structurally_valid' } : { status: 'needs_clarification', reviewItems: validation.reviewItems, errors: validation.errors };
-    },
+    validateDesignPlan: validateCaseBDesignPlan,
     executeRequirements: async () => { calls += 1; return { status: 'manufacturing_exported' }; },
   });
   assert.equal(request.model, 'test');
@@ -43,12 +46,20 @@ test('Case B model planner sends strict schema request and returns plan for dete
 });
 
 test('Case B planner forwards explicit model clarification and never executes EDA', async () => {
-  const planner = createCaseBSht30Planner({ apiKey: 'fake', model: 'test', fetchImpl: async () => responseFor({ status: 'needs_clarification', missing: ['i2c.frequencyHz'], questions: ['请确认 I2C 频率。'], designPlan: null }) });
+  const planner = createCaseBSht30Planner({ apiKey: 'fake', model: 'test', fetchImpl: async () => responseFor({ status: 'needs_clarification', missing: ['i2c.frequency_hz'], questions: ['请确认 I2C 频率。'], designPlan: null }) });
   let calls = 0;
-  const result = await runRequest({ text: 'sensor', parseRequest: async () => ({ model, requirements: CASE_B }), planDesign: planner, validateDesignPlan: validateSht30PinPlan, executeRequirements: async () => { calls += 1; } });
+  const result = await runRequest({ text: 'sensor', parseRequest: async () => ({ model, requirements: CASE_B }), planDesign: planner, validateDesignPlan: validateCaseBDesignPlan, executeRequirements: async () => { calls += 1; } });
   assert.equal(result.status, 'needs_clarification');
-  assert.deepEqual(result.missing, ['i2c.frequencyHz']);
+  assert.deepEqual(result.missing, ['i2c.frequency_hz']);
   assert.equal(calls, 0);
+});
+
+
+test('Case B planner cannot mark a plan complete while missing fields remain', async () => {
+  const planner = createCaseBSht30Planner({ apiKey: 'fake', model: 'test', fetchImpl: async () => responseFor({ status: 'planned', missing: ['i2c.frequency_hz'], questions: [], designPlan: incompletePlan }) });
+  const result = await planner(CASE_B);
+  assert.equal(result.status, 'needs_clarification');
+  assert.deepEqual(result.missing, ['designPlan']);
 });
 
 test('Case B planner fails on provider error rather than inventing a plan', async () => {
