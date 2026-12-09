@@ -755,9 +755,69 @@
       "discrepancy": "Live project-library footprint has 0.80 mm signal-pad length versus TI 0.60 mm example, and 3.00 mm perimeter-row centerline span versus TI 2.80 mm example. Do not use without footprint correction or documented approval."
     },
     "TPS259470ARPWR": {
-      "source": "TI TPS25947 datasheet SLVSFC9C revised May 2026, package drawing RPW0010A example board layout, page 73",
+      "source": "TI TPS25947 datasheet SLVSFC9C revised May 2026, RPW0010A example board layout (datasheet page 73; dimensions in parentheses are reference dimensions)",
       "datasheetUrl": "https://www.ti.com/lit/ds/symlink/tps25947.pdf",
-      "status": "geometry_read_back; detailed polygon and land-pattern cross-check still required"
+      "liveLibraryFootprintUuid": "a89252a26c6741fea3298339413ab807",
+      "observedPadsMm": {
+        "centralPins5and6": "0.30 x 2.40",
+        "sidePins2_3_8_9": "0.25 x 0.60",
+        "cornerPinPolygonBoundingBoxes": "0.60 x 0.60",
+        "cornerPinRowCenterSpanY": 1.8,
+        "leftRightSideRowCenterSpanX": 1.81,
+        "sidePinCenterPitch": 0.45
+      },
+      "tiDrawingReferenceMm": {
+        "centralPins5and6": "0.30 x 2.40",
+        "sidePins2_3_8_9": "0.25 x 0.60",
+        "cornerPinPolygonBoundingBoxes": "L-shaped copper; bounding dimensions interpreted from drawing approximately 0.60 x 0.60",
+        "cornerPinRowCenterSpanY": 1.75,
+        "leftRightSideRowCenterSpanX": 1.8,
+        "sidePinCenterPitch": 0.475
+      },
+      "deltasMm": {
+        "cornerPinRowCenterSpanY": 0.05,
+        "leftRightSideRowCenterSpanX": 0.01,
+        "sidePinCenterPitch": -0.025
+      },
+      "status": "majorPadDimensionsCorrespond; placement deltas require review against source drawing and library origin; not signed off",
+      "notes": "Do not treat TI parenthesized example dimensions as production tolerances. Confirm pin-1 orientation, exact copper polygons, solder mask/paste and assembly recommendation before use.",
+      "currentLimitAtMinimumSetting": {
+        "rILM_Ohm": 6650,
+        "minimum_A": 0.425,
+        "typical_A": 0.5,
+        "maximum_A": 0.575,
+        "datasheetTable": "Electrical characteristics, ILIM, TPS259470x"
+      }
     }
+  },
+  "ovloDividerScreen": {
+    "part": "TPS259470ARPWR",
+    "equation": "VIN_OV = (VOV(R) ± IOVLKG * (R1 || R2)) * (R1 + R2) / R2",
+    "limits": {
+      "VOV_R_min_V": 1.183,
+      "VOV_R_max_V": 1.223,
+      "IOVLKG_abs_max_A": 1e-07
+    },
+    "normalInputUpperBoundV": 5.5,
+    "basis": "TLV755 recommended operating VIN upper bound in docs/evidence/case-a-capacitor-ldo-review-2026-12-08.json; confirm final USB source/input spec separately",
+    "initialDivider": {
+      "R1_Ohm": 360000,
+      "R2_Ohm": 100000,
+      "tolerancePercent": 1,
+      "minTripV_includingComparatorAndResistorTolerance": 5.357,
+      "maxTripV_includingComparatorAndResistorTolerance": 5.715,
+      "result": "reject: lower-corner trip is below the 5.5V normal operating ceiling; may nuisance-trip before source reaches its stated operating maximum"
+    },
+    "screeningDividerOnly": {
+      "R1_Ohm": 383000,
+      "R1_tolerancePercent": 0.1,
+      "R2_Ohm": 100000,
+      "R2_tolerancePercent": 0.1,
+      "minTripV_includingComparatorResistorToleranceAndLeakage": 5.667,
+      "maxTripV_includingComparatorResistorToleranceAndLeakage": 5.955,
+      "result": "static threshold screen only; resistor availability unverified; maximum threshold is only 45mV below TLV755 6.0V absolute maximum, and eFuse output overshoot during response is not bounded by this calculation"
+    },
+    "dynamicResult": "not verified; typical OVLO response time is 1.2us and no guaranteed maximum has been established in the datasheet table. This part alone does not demonstrate that the downstream TLV755 VIN remains within 5.5V recommended or 6.0V absolute maximum during a fast VBUS fault.",
+    "status": "not approved for schematic"
   }
 }
