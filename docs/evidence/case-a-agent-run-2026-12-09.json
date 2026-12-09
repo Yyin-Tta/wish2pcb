@@ -1,0 +1,61 @@
+{
+  "recordSchemaVersion": 1,
+  "runId": "2026-12-09T03-21-02-574Z-6ba30b2d-6592-4072-a60b-f3c46e36c6e7",
+  "startedAt": "2026-12-09T03:21:02.576Z",
+  "finishedAt": "2026-12-09T03:21:06.318Z",
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "de314837-501a-4f0a-8d00-a4cc2a6e9d80"
+  },
+  "requestText": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+  "parsedRequirements": {
+    "schemaVersion": 1,
+    "description": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+    "power": {
+      "inputVoltageV": 5,
+      "outputVoltageV": 3.3
+    },
+    "functions": [
+      {
+        "type": "indicator_led",
+        "count": 1
+      }
+    ],
+    "constraints": {
+      "layers": null,
+      "interfaces": [
+        "USB-C"
+      ],
+      "usbProgramming": null
+    }
+  },
+  "eda": {
+    "cli": "lceda-pro",
+    "version": "4.1.126.e878aa07",
+    "mode": "ONLINE",
+    "preflight": "passed",
+    "designIr": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "sha256": "96cae28aa51f5a647ca4674050a47376b724ed4f320a34b58c14a650bc7dc6f3",
+      "componentCount": 8,
+      "expectedConnectionCount": 37
+    }
+  },
+  "result": {
+    "status": "failed_partial_write",
+    "failedStage": "bootstrap",
+    "writeAttempted": true,
+    "wroteToEda": false,
+    "projectIdentityReturned": false,
+    "error": "EXECUTION_ERROR: createProject returned no project UUID",
+    "sideEffectState": "unknown; project creation was attempted but no project UUID was returned"
+  },
+  "notes": [
+    "Session identifier and API credential are intentionally omitted from this published evidence copy.",
+    "The ignored local run directory contains the full run record and per-action artifacts; no secret is included in run.json.",
+    "No automatic retry was made because the project creation side effect was not confirmed."
+  ]
+}
