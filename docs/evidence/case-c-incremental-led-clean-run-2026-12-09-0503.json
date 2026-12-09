@@ -1,0 +1,674 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "case": "C",
+  "project": {
+    "uuid": "78759c52fc8d4df19c4ed10faeb1d453"
+  },
+  "baseline": {
+    "components": {
+      "C1": {
+        "1": "VBUS",
+        "2": "GND"
+      },
+      "C2": {
+        "1": "+3V3",
+        "2": "GND"
+      },
+      "D1": {
+        "1": "LED_A",
+        "2": "GND"
+      },
+      "J1": {
+        "1": "GND",
+        "2": "GND",
+        "3": "GND",
+        "4": "GND",
+        "A1": "GND",
+        "A12": "GND",
+        "A4": "VBUS",
+        "A5": "CC1",
+        "A6": "",
+        "A7": "",
+        "A8": "",
+        "A9": "VBUS",
+        "B1": "GND",
+        "B12": "GND",
+        "B4": "VBUS",
+        "B5": "CC2",
+        "B6": "",
+        "B7": "",
+        "B8": "",
+        "B9": "VBUS"
+      },
+      "R1": {
+        "1": "+3V3",
+        "2": "LED_A"
+      },
+      "R2": {
+        "1": "CC1",
+        "2": "GND"
+      },
+      "R3": {
+        "1": "CC2",
+        "2": "GND"
+      },
+      "U1": {
+        "1": "VBUS",
+        "2": "GND",
+        "3": "VBUS",
+        "4": "",
+        "5": "+3V3"
+      }
+    },
+    "nets": {
+      "+3V3": [
+        "C2.1",
+        "R1.1",
+        "U1.5"
+      ],
+      "CC1": [
+        "J1.A5",
+        "R2.1"
+      ],
+      "CC2": [
+        "J1.B5",
+        "R3.1"
+      ],
+      "GND": [
+        "C1.2",
+        "C2.2",
+        "D1.2",
+        "J1.1",
+        "J1.2",
+        "J1.3",
+        "J1.4",
+        "J1.A1",
+        "J1.A12",
+        "J1.B1",
+        "J1.B12",
+        "R2.2",
+        "R3.2",
+        "U1.2"
+      ],
+      "LED_A": [
+        "D1.1",
+        "R1.2"
+      ],
+      "VBUS": [
+        "C1.1",
+        "J1.A4",
+        "J1.A9",
+        "J1.B4",
+        "J1.B9",
+        "U1.1",
+        "U1.3"
+      ]
+    }
+  },
+  "current": {
+    "components": {
+      "C1": {
+        "1": "VBUS",
+        "2": "GND"
+      },
+      "C2": {
+        "1": "+3V3",
+        "2": "GND"
+      },
+      "D1": {
+        "1": "LED_A",
+        "2": "GND"
+      },
+      "D2": {
+        "1": "LED_B",
+        "2": "GND"
+      },
+      "J1": {
+        "1": "GND",
+        "2": "GND",
+        "3": "GND",
+        "4": "GND",
+        "A1": "GND",
+        "A12": "GND",
+        "A4": "VBUS",
+        "A5": "CC1",
+        "A6": "",
+        "A7": "",
+        "A8": "",
+        "A9": "VBUS",
+        "B1": "GND",
+        "B12": "GND",
+        "B4": "VBUS",
+        "B5": "CC2",
+        "B6": "",
+        "B7": "",
+        "B8": "",
+        "B9": "VBUS"
+      },
+      "R1": {
+        "1": "+3V3",
+        "2": "LED_A"
+      },
+      "R2": {
+        "1": "CC1",
+        "2": "GND"
+      },
+      "R3": {
+        "1": "CC2",
+        "2": "GND"
+      },
+      "R4": {
+        "1": "+3V3",
+        "2": "LED_B"
+      },
+      "U1": {
+        "1": "VBUS",
+        "2": "GND",
+        "3": "VBUS",
+        "4": "",
+        "5": "+3V3"
+      }
+    },
+    "nets": {
+      "+3V3": [
+        "C2.1",
+        "R1.1",
+        "R4.1",
+        "U1.5"
+      ],
+      "CC1": [
+        "J1.A5",
+        "R2.1"
+      ],
+      "CC2": [
+        "J1.B5",
+        "R3.1"
+      ],
+      "GND": [
+        "C1.2",
+        "C2.2",
+        "D1.2",
+        "D2.2",
+        "J1.1",
+        "J1.2",
+        "J1.3",
+        "J1.4",
+        "J1.A1",
+        "J1.A12",
+        "J1.B1",
+        "J1.B12",
+        "R2.2",
+        "R3.2",
+        "U1.2"
+      ],
+      "LED_A": [
+        "D1.1",
+        "R1.2"
+      ],
+      "LED_B": [
+        "D2.1",
+        "R4.2"
+      ],
+      "VBUS": [
+        "C1.1",
+        "J1.A4",
+        "J1.A9",
+        "J1.B4",
+        "J1.B9",
+        "U1.1",
+        "U1.3"
+      ]
+    }
+  },
+  "schematicDrc": 0,
+  "pcb": {
+    "uuid": "d8938bdd734b74a1",
+    "boardName": "Board1_1",
+    "tabId": "d8938bdd734b74a1@78759c52fc8d4df19c4ed10faeb1d453",
+    "componentCount": 10,
+    "positions": {
+      "C1": {
+        "supplierId": "C15850",
+        "x": 490,
+        "y": -590,
+        "rotation": 0
+      },
+      "C2": {
+        "supplierId": "C15850",
+        "x": 670,
+        "y": -500,
+        "rotation": 0
+      },
+      "D1": {
+        "supplierId": "C2286",
+        "x": 800,
+        "y": -630,
+        "rotation": 0
+      },
+      "J1": {
+        "supplierId": "C55111723",
+        "x": 500,
+        "y": -180,
+        "rotation": 0
+      },
+      "R1": {
+        "supplierId": "C21190",
+        "x": 680,
+        "y": -630,
+        "rotation": 0
+      },
+      "R2": {
+        "supplierId": "C25905",
+        "x": 360,
+        "y": -340,
+        "rotation": 0
+      },
+      "R3": {
+        "supplierId": "C25905",
+        "x": 640,
+        "y": -340,
+        "rotation": 0
+      },
+      "U1": {
+        "supplierId": "C404027",
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "D2": {
+        "supplierId": "C2286",
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      },
+      "R4": {
+        "supplierId": "C21190",
+        "x": 810,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "trackCount": 76,
+    "viaCount": 1,
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1796792651549,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 0
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    }
+  },
+  "addResult": {
+    "status": "within_scope",
+    "changedComponents": [
+      {
+        "ref": "D2",
+        "before": null,
+        "after": {
+          "1": "LED_B",
+          "2": "GND"
+        },
+        "allowed": true
+      },
+      {
+        "ref": "R4",
+        "before": null,
+        "after": {
+          "1": "+3V3",
+          "2": "LED_B"
+        },
+        "allowed": true
+      }
+    ],
+    "changedNets": [
+      "+3V3",
+      "GND",
+      "LED_B"
+    ],
+    "disallowedNets": [],
+    "protectedRefChanges": [],
+    "protectedNetChanges": [],
+    "expectedAfterRefs": [
+      "C1",
+      "C2",
+      "D1",
+      "D2",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U1"
+    ],
+    "actualAfterRefs": [
+      "C1",
+      "C2",
+      "D1",
+      "D2",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U1"
+    ],
+    "componentSetMatched": true
+  },
+  "routing": {
+    "requestedNets": [
+      "GND",
+      "+3V3",
+      "LED_B"
+    ],
+    "beforeDrc": {
+      "state": "failed",
+      "totalCount": 6,
+      "failedItems": 0,
+      "violations": [
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 890.4719999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "4ffca767f188d412e15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err137"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 770.472,
+            "y": -630.002
+          },
+          "obj1": "af44b7dd37f93524e15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err138"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 780.34,
+            "y": -730
+          },
+          "obj1": "5b53e2a7c7e2f935e8",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err139"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 650.34,
+            "y": -630
+          },
+          "obj1": "d48bd3d5f54a829de8",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err140"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 949.5319999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "4ffca767f188d412e16",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err141"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 839.6600000000001,
+            "y": -730
+          },
+          "obj1": "5b53e2a7c7e2f935e7",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err142"
+        }
+      ],
+      "checkedAt": 1796792643695,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "afterDrc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1796792648443,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 0
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "trackCount": 76,
+    "viaCount": 1
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0,
+      "failedItems": 0,
+      "violations": [],
+      "checkedAt": 1796792653805,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 0
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "artifacts": [
+      {
+        "type": "gerber",
+        "path": "docs/evidence/case-c-agent-exports-rerun-2026-12-09-0503/case-c-provisional-gerber.zip",
+        "size": 28054,
+        "sha256": "ad2c35d81ee6866cbec1f820efdeefb4339edf71e4f0c0b1f646b9ad45d67a04"
+      },
+      {
+        "type": "bom",
+        "path": "docs/evidence/case-c-agent-exports-rerun-2026-12-09-0503/case-c-provisional-bom.csv",
+        "size": 1164,
+        "sha256": "dc47b43b489669210eb1fde306896f86f0ffcfbf91d3c095ec1b71062d185991"
+      },
+      {
+        "type": "pickAndPlace",
+        "path": "docs/evidence/case-c-agent-exports-rerun-2026-12-09-0503/case-c-provisional-pick-and-place.csv",
+        "size": 4516,
+        "sha256": "1c41e5b9e069e4214389e14b245856bc8936b006216ca0ef4c0468ba9fa002e7"
+      }
+    ]
+  },
+  "productionReady": false,
+  "diff": {
+    "status": "within_scope",
+    "projectId": "78759c52fc8d4df19c4ed10faeb1d453",
+    "changedComponents": [
+      {
+        "ref": "D2",
+        "before": null,
+        "after": {
+          "1": "LED_B",
+          "2": "GND"
+        },
+        "allowed": true
+      },
+      {
+        "ref": "R4",
+        "before": null,
+        "after": {
+          "1": "+3V3",
+          "2": "LED_B"
+        },
+        "allowed": true
+      }
+    ],
+    "changedNets": [
+      "+3V3",
+      "GND",
+      "LED_B"
+    ],
+    "allowedChangedNets": [
+      "GND",
+      "+3V3",
+      "LED_B"
+    ],
+    "protectedComponentChanges": [],
+    "protectedNetChanges": []
+  }
+}

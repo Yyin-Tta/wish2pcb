@@ -44,7 +44,11 @@ function main() {
     const actionFile = String(log.stages.length + 1).padStart(2, '0') + '-' + name + '.json';
     fs.writeFileSync(path.join(outDir, 'actions', actionFile), JSON.stringify(savedEnvelope, null, 2) + '\n');
     if (!envelope.ok) throw new Error(name + ' invocation failed: ' + JSON.stringify(envelope.error));
-    if (!success(envelope.value)) throw new Error(name + ' returned an unsuccessful business result');
+    if (!success(envelope.value)) {
+      const value = envelope.value || {};
+      const diagnostics = Object.fromEntries(['drc', 'beforeDrc', 'afterDrc', 'routingCompleted', 'pcbVerified'].filter(key => value[key] !== undefined).map(key => [key, value[key]]));
+      throw new Error(name + ' returned an unsuccessful business result' + (Object.keys(diagnostics).length ? ': ' + JSON.stringify(diagnostics) : ''));
+    }
     log.stages.push({ name, status: 'passed' }); save();
     return envelope.value;
   };
@@ -67,7 +71,11 @@ function main() {
     const runtimeBaselinePath = path.join(outDir, 'baseline-netlist.json');
     fs.writeFileSync(runtimeBaselinePath, JSON.stringify({ schemaVersion: 1, projectId: options.project, components: initialNetlist.components, nets: initialNetlist.nets }, null, 2) + '\n');
     const added = invoke('add-case-a-second-led', { projectId: options.project, schematicUuid: options.schematic, expectedRefs: Object.keys(baseline.components) }, value => value.diff.status === 'within_scope' && value.drc.count === 0 && value.saved && value.persisted.ok);
-    const pcb = invoke('apply-case-a-second-led-to-pcb', identityArgs, value => value.saved && value.scope.secondLedImported && value.scope.newPadsMatchedSchematic);
+    const pcb = invoke('apply-case-a-second-led-to-pcb', identityArgs, value => {
+      const groups = value.drc && value.drc.groups;
+      const preRouteDrcSafe = Array.isArray(groups) && groups.every(group => group.name === 'Connection Error' || group.count === 0) && groups.find(group => group.name === 'Connection Error')?.count === 3;
+      return value.saved && value.scope.secondLedImported && value.scope.newPadsMatchedSchematic && preRouteDrcSafe;
+    });
     const routing = invoke('route-case-a-second-led-update', { projectId: options.project, pcbUuid: options.pcb, boardName: options.board }, value => value.routingCompleted && value.pcbVerified);
     const current = invoke('readback-case-c-incremental-led', identityArgs, value => value.project.uuid === options.project && value.schematic.drcCount === 0 && value.pcb.drc.state === 'passed' && value.pcb.drc.totalCount === 0);
     const exportResult = invoke('export-agent-case-a-manufacturing', { projectId: options.project, pcbUuid: options.pcb, boardName: options.board }, value => value.drc.state === 'passed' && value.drc.totalCount === 0 && value.scope.exportsGenerated);
