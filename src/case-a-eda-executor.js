@@ -4,16 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { randomUUID, createHash } = require('node:crypto');
-const { parseCliEnvelope } = require('./lceda-cli');
+const { ACTION_CONTRACTS, createCaseAActions } = require('./case-a-actions');
 const { matchCaseA } = require('./case-a-template');
 const { buildCaseAIr, validateDesignIr, compilePlacementPlan, compileExpectedNetlist } = require('./case-a-design-ir');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-const STEPS = Object.freeze({
-  bootstrap: path.join(REPO_ROOT, 'scripts', 'bootstrap-case-a-scratch.js'),
-  populate: path.join(REPO_ROOT, 'scripts', 'place-case-a-schematic.js'),
-  verify: path.join(REPO_ROOT, 'scripts', 'verify-generated-schematic.js'),
-});
 
 function stableStringify(value) {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
@@ -21,12 +16,6 @@ function stableStringify(value) {
     return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
   }
   return JSON.stringify(value);
-}
-
-function decodeStderr(stderr) {
-  if (!stderr?.length) return '';
-  try { return new TextDecoder('utf-8', { fatal: true }).decode(stderr).trim(); }
-  catch { return new TextDecoder('gbk').decode(stderr).trim(); }
 }
 
 function createCaseAExecutor({
@@ -65,38 +54,67 @@ function createCaseAExecutor({
         productionReady: false,
       },
       stages: [],
+      actions: [],
       writeAttempted: false,
       wroteToEda: false,
     };
 
     const persistRecord = () => fs.writeFileSync(
       path.join(runDirectory, 'run.json'),
-      `${JSON.stringify(record, null, 2)}\n`,
+      `${JSON.stringify(record, null, 2)}\r\n`,
       'utf8',
     );
-    const runCommand = (...args) => {
-      const child = invoke(executable, args, { encoding: null, timeout: 30000, windowsHide: true });
-      if (child.error) throw child.error;
-      if (child.status !== 0) {
-        throw new Error(`lceda-pro ${args.join(' ')} exited ${child.status}: ${decodeStderr(child.stderr)}`);
+    fs.mkdirSync(path.join(runDirectory, 'actions'), { recursive: true });
+    const actions = createCaseAActions({ sessionId, executable, invoke });
+    const actionContext = {};
+    const assertActionPreconditions = preconditions => {
+      for (const expression of preconditions) {
+        const [pathExpression, expectedValue] = expression.split('=');
+        const actualValue = pathExpression.split('.').reduce((value, key) => value?.[key], actionContext);
+        const satisfied = expectedValue === undefined ? Boolean(actualValue) : String(actualValue).toLowerCase() === expectedValue.toLowerCase();
+        if (!satisfied) throw new Error(`EDA action precondition not met: ${expression}`);
       }
-      return parseCliEnvelope(child.stdout);
     };
-    const callCli = (stage, scriptPath, args = undefined) => {
+    const runAction = (id, input = undefined, artifactName = id) => {
+      const contract = ACTION_CONTRACTS[id];
       const startedAt = now().toISOString();
-      const cliArgs = ['invoke', '--session', sessionId, '--code-file', scriptPath];
-      if (args !== undefined) cliArgs.push('--args', JSON.stringify(args));
-      cliArgs.push('--timeout', '120000');
-      const child = invoke(executable, cliArgs, { encoding: null, timeout: 135000, windowsHide: true });
-      if (child.error) throw child.error;
-      if (child.status !== 0) {
-        throw new Error(`${stage}: lceda-pro exited ${child.status}: ${decodeStderr(child.stderr)}`);
+      const artifact = `actions/${artifactName}.json`;
+      const actionRecord = { id, surface: contract.surface, writesEda: contract.writesEda, status: 'running', startedAt, preconditions: contract.preconditions, input: input ?? null, artifact };
+      record.actions.push(actionRecord);
+      try {
+        contract.validateInput(input);
+        actionRecord.inputValidated = true;
+        assertActionPreconditions(contract.preconditions);
+        actionRecord.preconditionsMet = true;
+        if (contract.writesEda) {
+          writeAttempted = true;
+          record.writeAttempted = true;
+        }
+        persistRecord();
+        const value = actions.run(id, input);
+        fs.writeFileSync(path.join(runDirectory, artifact), `${JSON.stringify(value, null, 2)}\r\n`, 'utf8');
+        actionRecord.status = 'completed';
+        actionRecord.finishedAt = now().toISOString();
+        if (contract.surface === 'editor') {
+          record.stages.push({ id: artifactName, status: 'completed', startedAt, finishedAt: actionRecord.finishedAt, artifact });
+        }
+        if (contract.writesEda) {
+          wroteToEda = true;
+          record.wroteToEda = true;
+        }
+        persistRecord();
+        return value;
+      } catch (error) {
+        actionRecord.status = 'failed';
+        actionRecord.finishedAt = now().toISOString();
+        actionRecord.error = error.message;
+        actionRecord.preconditionsMet ??= false;
+        if (contract.surface === 'editor') {
+          record.stages.push({ id: artifactName, status: 'failed', startedAt, finishedAt: actionRecord.finishedAt, error: error.message });
+        }
+        persistRecord();
+        throw error;
       }
-      const value = parseCliEnvelope(child.stdout);
-      fs.writeFileSync(path.join(runDirectory, `${stage}.json`), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-      record.stages.push({ id: stage, status: 'completed', startedAt, finishedAt: now().toISOString(), artifact: `${stage}.json` });
-      persistRecord();
-      return value;
     };
 
     let designIr;
@@ -107,22 +125,26 @@ function createCaseAExecutor({
     let activeStage = 'preflight';
     try {
       const preflightStartedAt = now().toISOString();
-      const doctor = runCommand('doctor');
+      const doctor = runAction('doctor');
+      actionContext.doctor = doctor;
       record.versions = { cliBridge: doctor.bridgeVersion ?? null, endpoint: doctor.endpoint ?? null };
       if (doctor.connected !== true || doctor.versionMatch !== true) {
         throw new Error('JLCEDA Pro doctor is not connected with a matching CLI/editor version.');
       }
-      const mode = runCommand('mode', 'query');
+      const mode = runAction('queryMode');
       record.versions.mode = mode?.mode ?? null;
-      if (String(mode?.mode ?? mode).toLowerCase() !== 'online') {
+      const modeName = String(mode?.mode ?? mode).toLowerCase();
+      actionContext.queryMode = { mode: modeName };
+      if (modeName !== 'online') {
         throw new Error('JLCEDA Pro must be in online mode for live library resolution.');
       }
-      const sessions = runCommand('session', 'list');
+      const sessions = runAction('listSessions');
       const selectedSession = (Array.isArray(sessions) ? sessions : []).find(item => item.sessionId === sessionId);
       if (!selectedSession || selectedSession.status !== 'alive' || selectedSession.origin !== 'user') {
         throw new Error('Selected session must be an alive user-owned lceda-pro session.');
       }
-      record.stages.push({ id: 'preflight', status: 'completed', startedAt: preflightStartedAt, finishedAt: now().toISOString() });
+      actionContext.selectedSession = { alive: true, origin: selectedSession.origin };
+      record.stages.push({ id: 'preflight', status: 'completed', startedAt: preflightStartedAt, finishedAt: now().toISOString(), artifacts: ['actions/doctor.json', 'actions/queryMode.json', 'actions/listSessions.json'] });
       persistRecord();
 
       activeStage = 'compile_design';
@@ -131,20 +153,17 @@ function createCaseAExecutor({
       if (irValidation.status !== 'ready') throw new Error(`design IR validation failed: ${irValidation.errors.join(' ')}`);
       placementPlan = compilePlacementPlan(designIr);
       expectedNetlist = compileExpectedNetlist(designIr);
-      const irJson = `${JSON.stringify(designIr, null, 2)}\n`;
+      actionContext.validatedDesignIr = true;
+      const irJson = `${JSON.stringify(designIr, null, 2)}\r\n`;
       fs.writeFileSync(path.join(runDirectory, 'design-ir.json'), irJson, 'utf8');
       record.design = { schema: designIr.schema, version: designIr.version, designId: designIr.designId, templateId: designIr.templateId, sha256: createHash('sha256').update(stableStringify(designIr)).digest('hex'), componentCount: designIr.components.length, expectedConnectionCount: Object.values(expectedNetlist).reduce((sum, pins) => sum + Object.keys(pins).length, 0), artifact: 'design-ir.json' };
       record.stages.push({ id: activeStage, status: 'completed', finishedAt: now().toISOString(), artifact: 'design-ir.json' });
       persistRecord();
 
       activeStage = 'bootstrap';
-      writeAttempted = true;
-      record.writeAttempted = true;
-      persistRecord();
-      const created = callCli('bootstrap', STEPS.bootstrap);
-      wroteToEda = true;
-      record.wroteToEda = true;
+      const created = runAction('createScratchSchematic', undefined, 'bootstrap');
       record.scope.schematicCreated = true;
+      actionContext.schematicCreated = true;
       if (!created?.projectUuid || !created?.schematicUuid || !created?.schematicName || !created?.page?.name) {
         throw new Error('bootstrap returned incomplete project/schematic identity.');
       }
@@ -159,24 +178,25 @@ function createCaseAExecutor({
       persistRecord();
 
       activeStage = 'populate';
-      const populated = callCli('populate', STEPS.populate, {
+      const populated = runAction('populateSchematic', {
         projectId: created.projectUuid,
         schematicName: created.schematicName,
         pageName: created.page.name,
         design: placementPlan,
-      });
+      }, 'populate');
       if (populated?.projectId !== created.projectUuid || populated?.persisted == null) {
         throw new Error('schematic population did not confirm project identity and persistence.');
       }
       record.componentDesignators = Object.keys(populated.placed ?? {});
+      actionContext.schematicPopulated = true;
       persistRecord();
 
       activeStage = 'verify';
-      const verification = callCli('verify', STEPS.verify, {
+      const verification = runAction('verifySchematic', {
         projectId: created.projectUuid,
         schematicUuid: created.schematicUuid,
         expectedNetlist,
-      });
+      }, 'verify');
       if (verification.projectId !== created.projectUuid || verification.schematicUuid !== created.schematicUuid) {
         throw new Error('verification returned a different project or schematic identity.');
       }
