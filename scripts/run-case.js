@@ -4,6 +4,7 @@ const { validateRequirements } = require('../src/requirements');
 const { mapEasyEdaDevice } = require('../src/easyeda-catalog');
 const { selectDevice } = require('../src/devices');
 const { CASE_B, compareNetlists, finishFailedDrc } = require('../src/cases');
+const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
 
 const cases = {
   A() {
@@ -12,9 +13,9 @@ const cases = {
   },
   B() {
     const result = validateRequirements(CASE_B);
-    return { expected: 'ready；供电、MCU、I2C 传感器需求结构完整（不代表器件已选或 EDA 验收）', result, passed: result.status === 'ready' && result.requirements.functions.length === 2 };
-  },
-  C() {
+    const pinPlan = validateSht30PinPlan({ schemaVersion: 1, sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VSS', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } }, components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } } });
+    return { expected: '需求结构通过；SHT30 pin-to-net 与去耦声明结构检查通过，但上拉/布局仍需审查（不代表器件已选或 EDA 验收）', result, pinPlan, passed: result.status === 'ready' && result.requirements.functions.length === 2 && pinPlan.status === 'structurally_valid_needs_review' };
+  },  C() {
     const before = { components: { U1: { value: 'TLV75533' }, D1: { value: 'LED_RED' }, R1: { value: '1k' } }, nets: { '+3V3': ['U1.OUT', 'R1.1'], LED_A: ['R1.2', 'D1.1'] } };
     const after = { components: { U1: { value: 'TLV75533' }, D1: { value: 'LED_RED' }, D2: { value: 'LED_RED' }, R1: { value: '1k' }, R4: { value: '1k' } }, nets: { '+3V3': ['U1.OUT', 'R1.1', 'R4.1'], LED_A: ['R1.2', 'D1.1'], LED_B: ['R4.2', 'D2.1'] } };
     const result = compareNetlists(before, after, ['D2', 'R4'], ['+3V3', 'LED_B']);

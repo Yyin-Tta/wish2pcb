@@ -39,3 +39,9 @@
 6. 库查询不提供库存/报价；须从可审计采购页面或后续官方库存 API 获得带时间戳的可采购证据，否则 BOM 保持 `needs_verification`。
 
 任何单板 DRC 通过、Gerber 导出或器件库命中都不能单独解除上述闸门，也不能宣称 production-ready。
+
+## 可机检的 SHT30 pin-to-net 计划
+
+新增 `src/case-b-sht30-pin-plan.js` 只校验显式声明，不生成或写入 EDA。离线案例 `npm run case -- B` 用固定示例验证：1→SDA、2→VSS（明确 strap）、3→NC、4→SCL、5→VDD、6→NC、7→VSS、8→VSS、9→VSS，以及 C1 100 nF 跨 VDD/VSS 的去耦声明。ADDR 只接受 VDD/VSS；pin 7、VSS 和 EPAD 只接受 VSS；ALERT 可 NC；nRESET 可 NC，或使用 `RESET_PULLUP` 并声明串联至 VDD、阻值 ≥2 kΩ 的电阻。
+
+该夹具中的 ADDR 绑低仅为测试样例，不是项目设计决策。验证器会将未确定的 SDA/SCL 上拉方案留在 reviewItems，且“靠近传感器”仅是计划字段，不能证明实际 PCB 几何距离。`structurally_valid_needs_review` 不等同于电气审核、原理图、DRC 或生产放行。完整规则详见 `src/case-b-sht30-pin-plan.js`；回归测试详见 `test/case-b-sht30-pin-plan.test.js`。

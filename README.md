@@ -29,14 +29,14 @@ npm test
 
 ```powershell
 npm run case -- A  # ready：结构化需求校验，不代表电路通过
-npm run case -- B  # ready：ESP32-C3/I2C 需求结构夹具
+npm run case -- B  # 需求结构通过；SHT30 pin-to-net 声明通过但仍需审查
 npm run case -- C  # within_scope：固定网表增量 allow-list 夹具
 npm run case -- D  # needs_clarification：缺输出电压
 npm run case -- E  # no_match：4 针候选不满足 2 针约束
 npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 ```
 
-A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。仓库此前有 23 项自动化检查，覆盖需求校验、执行闸门、器件映射、模型元数据、案例 A 封装尺寸审计和临时制造文件结构。本轮将案例 A 的版本化设计 IR 接入受限执行器，并完成真实 DeepSeek 解析和统一 Agent 现场运行；本轮未运行自动化检查。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
+A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。B 还校验 SHT30 九个引脚映射、ADDR strap、100 nF 去耦声明和未解决项；它仍是离线计划夹具，不生成原理图。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 `npm test` 共 37 项，全部通过。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
 
 ## 案例 C：真实工程增量改版
 
@@ -92,7 +92,7 @@ npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 
 ## 案例入口边界
 
-`npm run case -- A|B|C|D|E|F` 可运行六个离线回归夹具。B 验需求结构；C 对固定前后网表数据检查器件和网络 allow-list；F 确认固定 DRC 违规会以失败返回。B/C/F 不是实时器件搜索、真实工程增量修改或现场 DRC；真实 EDA 端到端验收状态仍以 `docs/acceptance.md` 为准。
+`npm run case -- A|B|C|D|E|F` 可运行六个离线回归夹具。B 验需求和 SHT30 pin-to-net 结构闸门；C 对固定前后网表数据检查器件和网络 allow-list；F 确认固定 DRC 违规会以失败返回。B/C/F 不是实时器件搜索、真实工程增量修改或现场 DRC；真实 EDA 端到端验收状态仍以 `docs/acceptance.md` 为准。
 
 ## Case B 器件候选只读探测
 
