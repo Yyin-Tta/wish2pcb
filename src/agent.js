@@ -2,11 +2,17 @@
 
 const { validateRequirements } = require('./requirements');
 
-/**
- * Model/EDA-provider-neutral orchestration seam.
- * Validation is a write gate; adapters are injected so offline parsing can never
- * imply EDA access or a successful design.
- */
+const TERMINAL_EXECUTION_STATUSES = new Set([
+  'schematic_verified',
+  'pcb_verified',
+  'manufacturing_exported',
+  'verification_failed',
+  'failed_partial_write',
+  'failed',
+  'unsupported',
+]);
+
+/** Model/EDA-neutral orchestration with deterministic validation as the write gate. */
 async function runRequest({ text, parseRequest, executeRequirements }) {
   if (typeof text !== 'string' || text.trim() === '') {
     return { status: 'invalid', errors: ['text 必须是非空字符串。'] };
@@ -26,9 +32,7 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
   }
 
   const validation = validateRequirements(parsed.requirements);
-  if (validation.status !== 'ready') {
-    return { ...validation, model };
-  }
+  if (validation.status !== 'ready') return { ...validation, model };
   if (typeof executeRequirements !== 'function') {
     return {
       status: 'validated',
@@ -38,15 +42,9 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
     };
   }
 
-  // No model-produced design data reaches the EDA adapter before deterministic validation.
   const execution = await executeRequirements(validation.requirements, { model, requestText });
-  const failed = ['failed', 'unsupported', 'verification_failed'].includes(execution?.status);
-  return {
-    status: failed ? execution.status : 'executed',
-    requirements: validation.requirements,
-    model,
-    execution,
-  };
+  const status = TERMINAL_EXECUTION_STATUSES.has(execution?.status) ? execution.status : 'executed';
+  return { status, requirements: validation.requirements, model, execution };
 }
 
-module.exports = { runRequest };
+module.exports = { runRequest, TERMINAL_EXECUTION_STATUSES };

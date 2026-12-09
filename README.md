@@ -15,7 +15,7 @@ wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话
 
 ## 立项目标与验收
 
-验收案例、当前状态、证据要求和阶段优先级见 [`docs/acceptance.md`](docs/acceptance.md)；立项背景与范围见 [`docs/proposal.md`](docs/proposal.md)。人工实板验证工程的收录边界见 [`docs/reference-case-library.md`](docs/reference-case-library.md)，当前案例注册表为空；本地 EDA 实测器件搜索字段及误命中记录见 [`docs/device-catalog-probe.md`](docs/device-catalog-probe.md)。未运行或未回读验证的能力标为“未实现/未验证”，不以计划、截图或预设结果冒充通过。
+验收案例、当前状态、证据要求和阶段优先级见 [`docs/acceptance.md`](docs/acceptance.md)；立项背景与范围见 [`docs/proposal.md`](docs/proposal.md)，同类 EDA Agent 调研与架构取舍见 [`docs/eda-agent-landscape-2026-12-09.md`](docs/eda-agent-landscape-2026-12-09.md)。人工实板验证工程的收录边界见 [`docs/reference-case-library.md`](docs/reference-case-library.md)，当前案例注册表为空；本地 EDA 实测器件搜索字段及误命中记录见 [`docs/device-catalog-probe.md`](docs/device-catalog-probe.md)。未运行或未回读验证的能力标为“未实现/未验证”，不以计划、截图或预设结果冒充通过。
 
 ## 本地运行当前测试
 

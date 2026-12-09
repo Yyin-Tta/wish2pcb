@@ -56,6 +56,8 @@ function createCaseAExecutor({
         productionReady: false,
       },
       stages: [],
+      writeAttempted: false,
+      wroteToEda: false,
     };
 
     const persistRecord = () => fs.writeFileSync(
@@ -72,6 +74,7 @@ function createCaseAExecutor({
       return parseCliEnvelope(child.stdout);
     };
     const callCli = (stage, scriptPath, args = undefined) => {
+      const startedAt = now().toISOString();
       const cliArgs = ['invoke', '--session', sessionId, '--code-file', scriptPath];
       if (args !== undefined) cliArgs.push('--args', JSON.stringify(args));
       cliArgs.push('--timeout', '120000');
@@ -82,7 +85,7 @@ function createCaseAExecutor({
       }
       const value = parseCliEnvelope(child.stdout);
       fs.writeFileSync(path.join(runDirectory, `${stage}.json`), `${JSON.stringify(value, null, 2)}\n`, 'utf8');
-      record.stages.push({ id: stage, status: 'completed', artifact: `${stage}.json` });
+      record.stages.push({ id: stage, status: 'completed', startedAt, finishedAt: now().toISOString(), artifact: `${stage}.json` });
       persistRecord();
       return value;
     };
@@ -91,11 +94,14 @@ function createCaseAExecutor({
     let writeAttempted = false;
     let activeStage = 'preflight';
     try {
+      const preflightStartedAt = now().toISOString();
       const doctor = runCommand('doctor');
+      record.versions = { cliBridge: doctor.bridgeVersion ?? null, endpoint: doctor.endpoint ?? null };
       if (doctor.connected !== true || doctor.versionMatch !== true) {
         throw new Error('JLCEDA Pro doctor is not connected with a matching CLI/editor version.');
       }
       const mode = runCommand('mode', 'query');
+      record.versions.mode = mode?.mode ?? null;
       if (String(mode?.mode ?? mode).toLowerCase() !== 'online') {
         throw new Error('JLCEDA Pro must be in online mode for live library resolution.');
       }
@@ -104,6 +110,8 @@ function createCaseAExecutor({
       if (!selectedSession || selectedSession.status !== 'alive' || selectedSession.origin !== 'user') {
         throw new Error('Selected session must be an alive user-owned lceda-pro session.');
       }
+      record.stages.push({ id: 'preflight', status: 'completed', startedAt: preflightStartedAt, finishedAt: now().toISOString() });
+      persistRecord();
 
       activeStage = 'bootstrap';
       writeAttempted = true;
@@ -111,6 +119,7 @@ function createCaseAExecutor({
       persistRecord();
       const created = callCli('bootstrap', STEPS.bootstrap);
       wroteToEda = true;
+      record.wroteToEda = true;
       record.scope.schematicCreated = true;
       if (!created?.projectUuid || !created?.schematicUuid || !created?.schematicName || !created?.page?.name) {
         throw new Error('bootstrap returned incomplete project/schematic identity.');
@@ -170,13 +179,16 @@ function createCaseAExecutor({
         scope: record.scope,
       };
     } catch (error) {
-      record.status = 'failed';
+      record.status = writeAttempted ? 'failed_partial_write' : 'failed';
       record.error = error.message;
       record.finishedAt = now().toISOString();
       record.scope.schematicCreated = wroteToEda;
+      if (record.stages.at(-1)?.id !== activeStage || record.stages.at(-1)?.status === 'completed') {
+        record.stages.push({ id: activeStage, status: 'failed', finishedAt: now().toISOString(), error: error.message });
+      }
       persistRecord();
       return {
-        status: 'failed',
+        status: record.status,
         wroteToEda,
         writeAttempted,
         runId,
@@ -191,9 +203,3 @@ function createCaseAExecutor({
 }
 
 module.exports = { createCaseAExecutor };
-
-
-
-
-
-

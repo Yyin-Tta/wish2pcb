@@ -2,6 +2,8 @@
 
 ## 当前可运行边界
 
+终态状态从执行器传播到 Agent：`schematic_verified`、`pcb_verified`、`manufacturing_exported`、`verification_failed`、`failed_partial_write`、`failed`、`unsupported`。`run.json` 分别记录 `writeAttempted` 与 `wroteToEda`，并保留各阶段状态，避免将部分写入误报为成功或未执行。
+
 自然语言解析、需求校验与 EDA 执行分成三个步骤。只有 `validateRequirements` 返回 `ready` 后，Agent 才会进入 EDA 执行器。
 
 1. `parseRequest(text)` 返回 `{ model, requirements }`。`model` 必须记录 `provider`、`name`、`version`，Responses API 也记录 `responseId`。
