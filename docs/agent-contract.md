@@ -10,7 +10,7 @@
 
 终态状态从执行器传播到 Agent：`schematic_verified`、`pcb_verified`、`manufacturing_exported`、`verification_failed`、`failed_partial_write`、`failed`、`unsupported`。执行器若缺少受支持的终态 `status`，Agent 将返回 `failed` 并附契约错误，不会推断为已执行成功。`run.json` 分别记录 `writeAttempted` 与 `wroteToEda`，并保留各阶段状态，避免将部分写入误报为成功或未执行。
 
-自然语言解析、需求校验与 EDA 执行分成三个步骤。只有 `validateRequirements` 返回 `ready` 后，Agent 才会进入 EDA 执行器。
+自然语言解析、需求校验、设计规划/计划校验与 EDA 执行分成阶段。只有需求校验返回 `ready`，且在启用计划闸门时 `planDesign(requirements, context)` 返回 `planned` 并通过 `validateDesignPlan(plan, requirements)` 返回 `ready`/`structurally_valid`，Agent 才会调用执行器。规划器可以返回 `needs_clarification`；无计划、无效计划或仍有 reviewItems 时一律不调用 EDA。Case B 的 SHT30 闸门已接入该通用 orchestration contract 并有无写入单测，但 Case B 的真实模型规划器和 CLI 执行器尚未接线，不能称为端到端能力。
 
 1. `parseRequest(text)` 返回 `{ model, requirements }`。`model` 必须记录 `provider`、`name`、`version`，Responses API 也记录 `responseId`。
 2. 需求进入确定性校验。缺少输出电压时返回澄清问题；结构非法时返回错误，不调用 EDA。

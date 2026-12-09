@@ -13,7 +13,7 @@ const TERMINAL_EXECUTION_STATUSES = new Set([
 ]);
 
 /** Model/EDA-neutral orchestration with deterministic validation as the write gate. */
-async function runRequest({ text, parseRequest, executeRequirements }) {
+async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, executeRequirements }) {
   if (typeof text !== 'string' || text.trim() === '') {
     return { status: 'invalid', errors: ['text 必须是非空字符串。'] };
   }
@@ -33,7 +33,44 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
 
   const validation = validateRequirements(parsed.requirements);
   if (validation.status !== 'ready') return { ...validation, model };
-  if (typeof executeRequirements !== 'function') {
+
+  let designPlan = null;
+  if (typeof validateDesignPlan === 'function') {
+    let planned = parsed.designPlan ? { status: 'planned', designPlan: parsed.designPlan } : null;
+    if (typeof planDesign === 'function') {
+      planned = await planDesign(validation.requirements, { model, requestText });
+    }
+    if (!planned || planned.status === 'needs_clarification') {
+      return {
+        status: 'needs_clarification',
+        model,
+        requirements: validation.requirements,
+        missing: planned?.missing ?? ['designPlan'],
+        questions: planned?.questions ?? ['缺少可机器校验的设计计划；在计划明确前不会调用 EDA。'],
+      };
+    }
+    if (planned.status !== 'planned' || !planned.designPlan || typeof planned.designPlan !== 'object') {
+      return { status: 'design_plan_invalid', model, requirements: validation.requirements, planResult: planned, reason: '设计规划器必须返回 planned 设计计划或 needs_clarification。' };
+    }
+    const planValidation = validateDesignPlan(planned.designPlan, validation.requirements);
+    if (!planValidation || typeof planValidation !== 'object') {
+      return { status: 'failed', model, requirements: validation.requirements, designPlan: planned.designPlan, reason: '设计计划校验器未返回有效结果。' };
+    }
+    if (planValidation.status === 'invalid') {
+      return { status: 'design_plan_invalid', model, requirements: validation.requirements, designPlan: planned.designPlan, planValidation };
+    }
+    if (!['ready', 'structurally_valid'].includes(planValidation.status)) {
+      return {
+        status: 'needs_clarification',
+        model,
+        requirements: validation.requirements,
+        designPlan: planned.designPlan,
+        planValidation,
+        questions: planValidation.reviewItems ?? planValidation.questions ?? ['设计计划仍有未解决的审查项；不会调用 EDA。'],
+      };
+    }
+    designPlan = planned.designPlan;
+  }  if (typeof executeRequirements !== 'function') {
     return {
       status: 'validated',
       requirements: validation.requirements,
@@ -42,7 +79,7 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
     };
   }
 
-  const execution = await executeRequirements(validation.requirements, { model, requestText });
+  const execution = await executeRequirements(validation.requirements, { model, requestText, designPlan });
   const executionStatus = execution && typeof execution === 'object' ? execution.status : undefined;
   if (TERMINAL_EXECUTION_STATUSES.has(executionStatus)) {
     return { status: executionStatus, requirements: validation.requirements, model, execution };

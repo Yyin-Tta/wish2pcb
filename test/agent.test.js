@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { runRequest } = require('../src/agent');
+const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
+const { CASE_B } = require('../src/cases');
 
 const model = { provider: 'fixture', name: 'test-parser', version: '1' };
 
@@ -57,4 +59,57 @@ test('model provenance is mandatory for auditable runs', async () => {
   });
   assert.equal(result.status, 'invalid');
   assert.match(result.errors[0], /provider、name 和 version/);
+});
+
+test('Case B Agent blocks EDA when the SHT30 plan still has unresolved review items', async () => {
+  let executeCalls = 0;
+  const result = await runRequest({
+    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
+    parseRequest: async () => ({ model, requirements: CASE_B, designPlan: {
+      schemaVersion: 1,
+      sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VSS', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
+      components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
+    } }),
+    validateDesignPlan: validateSht30PinPlan,
+    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
+  });
+  assert.equal(result.status, 'needs_clarification');
+  assert.ok(result.questions.some(question => question.includes('上拉')));
+  assert.equal(executeCalls, 0);
+});
+
+test('Case B Agent rejects invalid SHT30 plans before the CLI executor', async () => {
+  let executeCalls = 0;
+  const result = await runRequest({
+    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
+    parseRequest: async () => ({ model, requirements: CASE_B, designPlan: {
+      schemaVersion: 1,
+      sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'NC', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
+      components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
+    } }),
+    validateDesignPlan: validateSht30PinPlan,
+    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
+  });
+  assert.equal(result.status, 'design_plan_invalid');
+  assert.ok(result.planValidation.errors.some(error => error.includes('ADDR')));
+  assert.equal(executeCalls, 0);
+});
+test('Agent planning stage can ask the user before the EDA executor is reachable', async () => {
+  let executeCalls = 0;
+  let plannedRequirements;
+  const result = await runRequest({
+    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
+    parseRequest: async () => ({ model, requirements: CASE_B }),
+    planDesign: async (requirements, context) => {
+      plannedRequirements = { requirements, context };
+      return { status: 'needs_clarification', missing: ['i2c.pullupCalculation'], questions: ['请确认 I2C 频率和总线电容预算。'] };
+    },
+    validateDesignPlan: validateSht30PinPlan,
+    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
+  });
+  assert.equal(result.status, 'needs_clarification');
+  assert.match(result.questions[0], /频率和总线电容/);
+  assert.equal(plannedRequirements.requirements.functions[0].type, 'mcu_esp32c3');
+  assert.equal(plannedRequirements.context.model.name, model.name);
+  assert.equal(executeCalls, 0);
 });
