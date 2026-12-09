@@ -819,5 +819,33 @@
     },
     "dynamicResult": "not verified; typical OVLO response time is 1.2us and no guaranteed maximum has been established in the datasheet table. This part alone does not demonstrate that the downstream TLV755 VIN remains within 5.5V recommended or 6.0V absolute maximum during a fast VBUS fault.",
     "status": "not approved for schematic"
+  },
+  "familyAlternativeScreen": {
+    "deviceVariant": "TPS259472x pin-selectable OVC variant (not the exact stocked candidate)",
+    "thresholdOptionsV": {
+      "pin_tied_GND": 3.8,
+      "pin_open": 5.7,
+      "390k_to_GND": 13.8
+    },
+    "5p7VOption": {
+      "outputClampAt10mA_V": {
+        "min": 5.0,
+        "typ": 5.68,
+        "max": 6.12
+      },
+      "tlv755AbsoluteMaximumVIN_V": 6.0,
+      "result": "not qualified as sole protection for TLV755; datasheet maximum clamp exceeds regulator absolute maximum"
+    },
+    "3p8VOption": {
+      "result": "below normal 5V input requirement; not a usable series pass-through choice for the defined 5V input"
+    },
+    "source": "TI TPS25947 datasheet SLVSFC9C, sections 6.5 and 7.3.4; Table 7-6",
+    "status": "screened out as a simple substitute; transient/load-specific validation still required"
+  },
+  "tps25947TransientGuidance": {
+    "source": "TI TPS25947 datasheet SLVSFC9C, section 8.3.1",
+    "summary": "TI notes input/output inductance can create turn-off spikes; recommends short inductive paths, local low-ESR OUT capacitance >1uF, a low-value 1uF ceramic CIN with voltage rating at least 2x input supply, and a TVS in some applications depending on transient magnitude/energy.",
+    "caseAImplication": "A future eFuse implementation must define capacitors on both sides and the upstream source/cable impedance. Existing Case A capacitor arrangement cannot be assumed to satisfy the proposed eFuse layout; the 25V capacitor rating is not automatically sufficient if its node can see input transients.",
+    "status": "requirements identified; values and protection parts not selected"
   }
 }

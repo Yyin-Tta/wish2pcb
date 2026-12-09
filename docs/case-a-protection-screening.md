@@ -24,9 +24,11 @@ TI 原厂资料列明该器件为 20-pin RUK WQFN，可对 CC1/CC2/SBU1/SBU2 提
 
 初试 R1=360kΩ、R2=100kΩ（均 1%）的比较器/电阻角落为 **5.357–5.715V**，下角低于 TLV755 推荐 VIN 上限 5.5V，因此该组值可能在输入尚处于设计正常上界时误断开，已淘汰。计入比较器门限、电阻容差和 OVLO pin 漏电流 ±0.1µA 后，R1=383kΩ、R2=100kΩ（均 0.1%）的静态筛选范围约 **5.667–5.955V**。它高于 5.5V 正常工作上界，静态上限距离 TLV755 6.0V 绝对最大值仅约 45mV。此组仅用于比较可行窗口；0.1% 电阻库存未确认，且静态分压不包含线路上升速率和 eFuse 断开期间的 OUT 电压过冲。计算数据及前一组淘汰原因已写入现场库回读 JSON 的 `ovloDividerScreen`。
 
-这个算术结果还不足以成为设计结论：TI 标出的 OVLO 响应时间 1.2µs 是典型值；未据此找到能保证全温/全工艺最大响应时间的上限。器件不是输出钳位方案。必须继续核对故障源阻抗、IN/OUT 端瞬态波形、LDO 输入端峰值、输入/输出电容承压、启动浪涌、LED 负载及 eFuse 热耗散；否则不能证明 20V 插入后 TLV755 的输入应力受控。还须核对 JLCEDA 的 C3662799 封装/焊盘与真实采购渠道库存。TLV755 的推荐 VIN 上限 5.5V、绝对最大 6.0V 见 [案例 A 电容/LDO 审查证据](evidence/case-a-capacitor-ldo-review-2026-12-08.json)。
+这个算术结果还不足以成为设计结论：TI 标出的 OVLO 响应时间 1.2µs 是典型值；未据此找到能保证全温/全工艺最大响应时间的上限。器件不是输出钳位方案。必须继续核对故障源阻抗、IN/OUT 端瞬态波形、LDO 输入端峰值、输入/输出电容承压、启动浪涌、LED 负载及 eFuse 热耗散；否则不能证明 20V 插入后 TLV755 的输入应力受控。还须核对 JLCEDA 的 C3662799 封装/焊盘与真实采购渠道库存。
 
-来源： [TPS25947 数据手册 SLVSFC9C（2026 年 5 月修订）](https://www.ti.com/lit/ds/symlink/tps25947.pdf)，章节 4、5、6.5、7.3.3、8.2；[TI 精确料号产品页](https://www.ti.com/product/TPS25947/part-details/TPS259470ARPWR)。TPS 实时 footprint 原始源码同见 [`case-a-protection-footprint-source-2026-12-09.json`](evidence/case-a-protection-footprint-source-2026-12-09.json)。
+TI 同系列 TPS259472x 的 OVC 不能直接替代：3.8V 档低于本项目 5V 输入需求；5.7V 档在 10mA 负载下的输出钳位上限为 6.12V，高于 TLV755 的 6.0V 绝对最大输入。更大的负载还需要按曲线/热条件重新验证。TI 手册 8.3.1 另外要求根据输入/输出电感评估瞬态，给出本地 >1µF OUT 电容、额定电压至少为输入 2 倍的 1µF 陶瓷 CIN，以及必要时 TVS 的指导。保护器件两侧的电容、线路/线缆阻抗和故障能量必须进入下一轮计算；当前方案没有选这些值。详见本文件底部引用的 TI 原厂手册及 `ovloDividerScreen` / `familyAlternativeScreen` / `tps25947TransientGuidance` 证据字段。TLV755 的推荐 VIN 上限 5.5V、绝对最大 6.0V 见 [案例 A 电容/LDO 审查证据](evidence/case-a-capacitor-ldo-review-2026-12-08.json)。
+
+来源： [TPS25947 数据手册 SLVSFC9C（2026 年 5 月修订）](https://www.ti.com/lit/ds/symlink/tps25947.pdf)，章节 4、5、6.5、7.3.3、7.3.4、8.2、8.3.1；[TI 精确料号产品页](https://www.ti.com/product/TPS25947/part-details/TPS259470ARPWR)。TPS 实时 footprint 原始源码同见 [`case-a-protection-footprint-source-2026-12-09.json`](evidence/case-a-protection-footprint-source-2026-12-09.json)。
 
 ## 机械边界与本轮禁止推断
 
@@ -37,7 +39,7 @@ USB-C 连接器莱联供应商图纸及 JLCEDA live footprint 检查已证明焊
 - TPD6S300 的符号、pad mapping 与几何已从 EDA 工程库副本读回；先解决其信号焊盘长度和外围行距与 TI 示例 land pattern 的差异，再做旋转/编号核对。
 - 逐 pin 依数据手册参考电路规划 connector-side/system-side CC，RPD_G1/G2、VBIAS 50V 电容、VPWR 去耦、FLT 和 NC/GND/thermal pad。
 - TPS259470ARPWR 的符号、10 个 pad 与几何已从 EDA 工程库副本读回；主体焊盘尺寸与 TI RPW0010A 示例对应，但位置存在小幅差值且未按 pin-1 方向做独立实物验证。继续核对铜箔多边形、阻焊/钢网及 EN/UVLO、OVLO、AUXOFF、FLT、ILM、ITIMER、dVdT 所有引脚状态。
-- 定义 5V 正常输入上界与器件/电容容差，重算分压角落；通过瞬态分析或实测证明 eFuse OUT 与 TLV755 VIN 峰值不会越界，并验证电流限制和温升。
+- 定义 5V 正常输入上界与器件/电容容差，确定 eFuse 两侧 CIN/COUT、线缆/源阻抗与瞬态模型；通过瞬态分析或实测证明 OUT 与 TLV755 VIN 峰值不会越界，并验证短路重试电流和温升。
 - 两颗保护器件若进入隔离工程，先核验工程 UUID、使用独立 scratch 工程，保存后等待一致性，再回读 pin→net/NC、网表、DRC 与 BOM；没有电气分析闭环前不回写正式候选布局。
 
 ## 状态
