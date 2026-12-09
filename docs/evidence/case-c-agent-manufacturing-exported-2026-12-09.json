@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "projectId": "3e7a761b8b7a4e8a98b4f506309b2ad3",
+  "pcbUuid": "887172deb33c9718",
+  "boardName": "Board1_1",
+  "edaVersion": "4.1.126",
+  "drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": [],
+    "checkedAt": 1796790440076,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "scope": {
+    "exportsGenerated": true,
+    "validatedForManufacture": false,
+    "connectorEdgeFitVerified": false,
+    "productionReady": false
+  },
+  "artifacts": {
+    "gerber": {
+      "path": "docs/evidence/case-c-agent-exports-2026-12-09/case-c-agent-provisional-gerber.zip",
+      "name": "wish2pcb-case-a-agent-provisional-gerber",
+      "size": 28020,
+      "sha256": "e642a5050cc1ba7792e1109c78f2ce8f42049524548a48f278172797ff23a5d1"
+    },
+    "bom": {
+      "path": "docs/evidence/case-c-agent-exports-2026-12-09/case-c-agent-provisional-bom.csv",
+      "name": "wish2pcb-case-a-agent-provisional-bom.csv",
+      "size": 1164,
+      "sha256": "dc47b43b489669210eb1fde306896f86f0ffcfbf91d3c095ec1b71062d185991"
+    },
+    "pickAndPlace": {
+      "path": "docs/evidence/case-c-agent-exports-2026-12-09/case-c-agent-provisional-pick-and-place.csv",
+      "name": "wish2pcb-case-a-agent-provisional-pnp",
+      "size": 4492,
+      "sha256": "fe9091575079ef600a4b55feef1e92ad3dd74c750525b8d00422b431637e4432"
+    }
+  }
+}
