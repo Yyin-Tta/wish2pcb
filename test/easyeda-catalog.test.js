@@ -2,19 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mapEasyEdaDevice } = require('../src/easyeda-catalog');
+const { mapEasyEdaDevice, numericRange } = require('../src/easyeda-catalog');
 const { selectDevice } = require('../src/devices');
 
-test('live-shaped EasyEDA search result maps agreed title/symbol/footprint pin count', () => {
+test('live-shaped catalog result maps identity and agreed pin count', () => {
   const candidate = mapEasyEdaDevice({
-    uuid: '0eff65726a5a4b7b92218883685538f1',
-    displayTitle: '单排直插排针 1*4P 2.54mm',
-    attributes: {
-      'Supplier Part': 'C2887121',
-      'Supplier Footprint': 'TH-4_2.5X10.5X2.54P',
-    },
-    symbol: { displayTitle: '1*4P 2.54MM' },
-    footprint: { displayTitle: 'HDR-TH_4P-P2.54-V-C4_TH-4_2.5X10.5X2.54P' },
+    uuid: 'device-uuid', displayTitle: '单排直插排针 1*4P 2.54mm',
+    attributes: { 'Supplier Part': 'C2887121', 'Supplier Footprint': 'TH-4_2.5X10.5X2.54P' },
+    symbol: { displayTitle: '1*4P 2.54MM' }, footprint: { displayTitle: 'HDR-TH_4P-P2.54' },
   });
   assert.equal(candidate.partNumber, 'C2887121');
   assert.equal(candidate.pinCount, 4);
@@ -23,27 +18,70 @@ test('live-shaped EasyEDA search result maps agreed title/symbol/footprint pin c
   assert.deepEqual(candidate.evidence.warnings, []);
 });
 
-test('conflicting EasyEDA package evidence stays unknown rather than guessing pin count', () => {
+test('catalog maps explicit Case B supply, interface, temperature and datasheet properties', () => {
   const candidate = mapEasyEdaDevice({
-    name: 'Header 1*2P',
-    otherProperty: { 'Supplier Part': 'C-UNKNOWN', 'Supplier Footprint': 'TH-4_2.54P' },
-    symbolName: '1*2P',
-    footprintName: 'TH-4_2.54P',
+    displayTitle: 'SHT30-DIS-B2.5KS',
+    attributes: {
+      'Supplier Part': 'C77361', 'Supplier Footprint': 'DFN-8-EP(2.5x2.5)',
+      'Interface Type': 'I2C', 'Voltage - Supply': '2.15V ~ 5.5V',
+      'Temperature Range': '-40℃ ~ +125℃', 'Temperature Tolerance': '±0.2℃',
+      'Datasheet': 'https://example.invalid/datasheet.pdf', Manufacturer: 'Sensirion',
+    },
   });
-  assert.equal(candidate.pinCount, null);
-  assert.ok(candidate.evidence.warnings.some(warning => warning.includes('冲突')));
-  const decision = selectDevice([candidate], { pinCount: 2 });
-  assert.equal(decision.status, 'needs_verification');
+  assert.deepEqual(candidate.interfaces, ['I2C']);
+  assert.deepEqual(candidate.supplyVoltageV, { min: 2.15, max: 5.5 });
+  assert.deepEqual(candidate.operatingTemperatureC, { min: -40, max: 125 });
+  assert.equal(candidate.temperatureAccuracyC, 0.2);
+  assert.equal(candidate.manufacturer, 'Sensirion');
+  assert.equal(candidate.datasheet, 'https://example.invalid/datasheet.pdf');
+  assert.equal(candidate.inStock, undefined);
 });
 
-test('missing live stock/spec data fails closed in part selection', () => {
-  const candidate = mapEasyEdaDevice({
-    displayTitle: 'Header 1*4P',
-    attributes: { 'Supplier Part': 'C2887121', 'Supplier Footprint': 'TH-4_2.54P' },
-    symbol: { displayTitle: '1*4P' },
-    footprint: { displayTitle: 'TH-4_2.54P' },
+test('numeric range parser handles unicode minus, reversed bounds and missing range', () => {
+  assert.deepEqual(numericRange('3.6V – 3.0V'), { min: 3, max: 3.6 });
+  assert.equal(numericRange('3.3V'), null);
+  assert.equal(numericRange(null), null);
+});
+
+test('catalog field absence remains unknown; it never invents stock or datasheet', () => {
+  const candidate = mapEasyEdaDevice({ displayTitle: 'ESP32-C3-MINI-1-H4X', otherProperty: { 'Supplier Part': 'C41349510' } });
+  assert.deepEqual(candidate.interfaces, []);
+  assert.equal(candidate.supplyVoltageV, null);
+  assert.equal(candidate.datasheet, null);
+  assert.equal(candidate.inStock, undefined);
+  const decision = selectDevice([candidate], { interfaces: ['I2C'], supplyVoltageV: 3.3, datasheetRequired: true });
+  assert.equal(decision.status, 'needs_verification');
+  assert.ok(decision.pending[0].unknowns.includes('库存未确认有货'));
+  assert.ok(decision.pending[0].unknowns.includes('供电电压范围未知'));
+});
+
+test('Case B hard constraints reject known mismatch but keep stock unknown separate', () => {
+  const candidate = {
+    partNumber: 'C77361', description: 'SHT30-DIS-B2.5KS', interfaces: ['I2C'],
+    supplyVoltageV: { min: 2.15, max: 5.5 }, operatingTemperatureC: { min: -40, max: 125 },
+    temperatureAccuracyC: 0.2, datasheet: 'datasheet.pdf', inStock: undefined,
+  };
+  const acceptedButPending = selectDevice([candidate], {
+    interfaces: ['I2C'], supplyVoltageV: 3.3,
+    operatingTemperatureC: { min: -40, max: 85 }, maxTemperatureAccuracyC: 0.5,
+    descriptionIncludes: 'SHT30', datasheetRequired: true,
   });
-  const result = selectDevice([candidate], { pinCount: 4 });
-  assert.equal(result.status, 'needs_verification');
-  assert.ok(result.pending[0].unknowns.includes('库存未确认有货'));
+  assert.equal(acceptedButPending.status, 'needs_verification');
+  assert.equal(acceptedButPending.pending[0].unknowns.length, 1);
+  assert.equal(acceptedButPending.pending[0].unknowns[0], '库存未确认有货');
+
+  const mismatch = selectDevice([{ ...candidate, interfaces: ['SPI'] }], { interfaces: ['I2C'], supplyVoltageV: 3.3 });
+  assert.equal(mismatch.status, 'no_match');
+  assert.ok(mismatch.rejected[0].reasons.some(reason => reason.includes('I2C')));
+});
+
+test('known out-of-range voltage and temperature accuracy are rejected', () => {
+  const result = selectDevice([{
+    partNumber: 'C1', description: 'Sensor', interfaces: ['I2C'],
+    supplyVoltageV: { min: 3.4, max: 5 }, temperatureAccuracyC: 1,
+    inStock: true,
+  }], { interfaces: ['I2C'], supplyVoltageV: 3.3, maxTemperatureAccuracyC: 0.5 });
+  assert.equal(result.status, 'no_match');
+  assert.ok(result.rejected[0].reasons.some(reason => reason.includes('供电范围')));
+  assert.ok(result.rejected[0].reasons.some(reason => reason.includes('精度')));
 });

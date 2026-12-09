@@ -19,7 +19,7 @@
 | ID | 类型 | 固定输入/条件 | 预期结果 | 必留证据 | 状态 |
 |---|---|---|---|---|---|
 | A | 正常 | “USB-C 供电，3.3V，一个 LED” | 澄清/规格确认后选择匹配模板与器件；生成真实原理图、PCB 和制造文件；PCB DRC 0 违规 | 完整日志、选型规格、网表、DRC、Gerber/BOM/坐标文件 | 结构化需求单测通过；既有真实 EDA 工程已完成 PCB 候选布局和制造文件流程验证。Agent 真实运行达到 `manufacturing_exported`：8 个器件、37/37 pin→net/NC、schematic DRC 0；PCB 导入 8 个器件、布线 61 段线/1 过孔、fresh DRC 0，并输出 Gerber/BOM/坐标文件（工程 `3e7a761b8b7a4e8a98b4f506309b2ad3`；详见 Agent 证据）。Agent 输出仍是临时板框/布线候选，生产签核未完成、不可投板。官方 lceda-pro CLI 已新建关联 PCB 并导入/回读 8 个器件及焊盘网络；C55111723 官方封装与供应商推荐焊盘图 30/30 几何检查通过；8 个器件布局已写入/回读；官方 CLI 创建候选 25.4×25.4mm 板框并自动布线（68 段线、1 个过孔）；保存后 fresh PCB DRC 0 项；Gerber/BOM/坐标文件已导出并保存。J1 插合轴已由 live footprint 判定沿局部 Y，但正负方向、板边 setback、插合净空、全板电气保护/热签核和库存仍未验证；候选筛选发现 TPD6S300 的实时库封装与 TI 推荐焊盘图有尺寸差异，详见 `docs/case-a-protection-screening.md`，保护器件未写入工程；上述制造输出仅为流程验证草稿，不可投板，案例 A 尚非完整验收 |
-| B | 正常 | “ESP32-C3 最小系统加 I2C 温度传感器” | 生成满足接口和供电约束的工程；BOM 中器件可采购，逐项核对 C 编号 | 规格、器件候选与库存回读、网表、DRC、导出 BOM | 离线需求结构夹具通过；已实现官方器件库字段规范化、接口/供电/温度/精度/数据手册硬约束筛选及只读现场探测入口。现场候选字段曾有只读查询记录（ESP32-C3-MINI-1-H4X C41349510、SHT30-DIS-B2.5KS C77361），但库存未由库 API 确认，本轮未重跑现场查询，真实工程和可采购 BOM 未验收。 |
+| B | 正常 | “ESP32-C3 最小系统加 I2C 温度传感器” | 生成满足接口和供电约束的工程；BOM 中器件可采购，逐项核对 C 编号 | 规格、器件候选与库存回读、网表、DRC、导出 BOM | 离线需求结构夹具通过；已实现官方器件库字段规范化、接口/供电/温度/精度/数据手册硬约束筛选及只读现场探测入口。2026-12-09 使用 JLCEDA Pro 4.1.126.e878aa07 对 GUI 用户会话做只读复查：ESP32-C3-MINI-1-H4X（C41349510）返回 3.0–3.6V、I2C；SHT30-DIS-B2.5KS（C77361）返回 I2C、2.15–5.5V、-40–125°C、±0.2°C。两者均因库查询未提供库存而 `needs_verification`、未自动选中。证据：`docs/evidence/case-b-device-probe-field-map-rerun-2026-12-09.json`（初次字段映射记录：`docs/evidence/case-b-device-probe-2026-12-09.json`）。真实工程、库存/可采购 BOM、网表和 DRC 仍未验收。 |
 | C | 增量改版 | 在 A 已生成的工程上“把 LED 换成两个” | 在原工程增量修改；网表差异限于相关器件/网络，其他锁定设计保持不变 | 同一工程标识、改版前后网表 diff、约束快照、DRC | 已验证：真实改版及 PCB 增量布线已执行；改动器件 R4（C21190）/D2（C2286），新增 LED_B，当前 schematic DRC 0、PCB 10 器件/76 段线/1 过孔/fresh DRC 0。`node scripts/compare-case-c-netlists.js` 可独立重算并确认 `within_scope`，没有受保护器件或网络变化。基线、diff、当前 DRC 和双 LED 制造草稿见 `docs/evidence/case-a-baseline-netlist-2026-12-09.json`、`docs/evidence/case-c-incremental-led-2026-12-09.json`、`docs/evidence/case-c-agent-manufacturing-exported-2026-12-09.json`。另有独立干净工程的一键复跑证据及哈希校验导出物：`docs/evidence/case-c-incremental-led-clean-run-2026-12-09.json`、`docs/evidence/case-c-clean-run-baseline-netlist-2026-12-09.json`、`docs/evidence/case-c-agent-exports-rerun-2026-12-09/`；本轮再次以新工程复跑并通过布线前 DRC 闸门，证据见 `docs/evidence/case-c-incremental-led-clean-run-2026-12-09-0503.json`、`docs/evidence/case-c-clean-run-baseline-netlist-2026-12-09-0503.json`、`docs/evidence/case-c-agent-exports-rerun-2026-12-09-0503/`。该干净运行只证明安全状态可放行，不等同于违规修复验收。 |
 | D | 异常输入 | 需求未说明输出电压 | 暂停生成并提出有针对性的澄清问题；不猜测电压 | 原始输入、缺失字段判定、澄清问题、无写入证明/工程状态 | 已用真实 DeepSeek `deepseek-flash` API 验证；随后在存活的用户 GUI 会话运行完整 Agent 入口，均返回 `needs_clarification`，缺失字段为 `power.outputVoltageV`。完整入口在确定性校验阶段结束，未调用 EDA 执行器、未尝试写入。证据见 `docs/evidence/case-d-model-clarification-2026-12-09.json`。模型服务未返回不可变快照版本；单案例验证不代表跨模型兼容性。 |
 | E | 器件不可得 | 指定规格无满足候选，或库存不满足项目定义 | 明确说明未找到匹配器件；给出带规格差异的替代建议，未经确认不静默替换 | 搜索候选、过滤理由、库存状态、替代差异与最终状态 | 离线硬约束过滤单测通过；真实器件库/库存与替代流程未验收 |
@@ -27,7 +27,7 @@
 
 2026-12-09 已用真实 DeepSeek `deepseek-flash` 对完整案例 A 输入验证需求解析，结果准确提取 5V 输入、3.3V 输出和一个 `indicator_led`；独立解析证据见 `docs/evidence/case-a-model-parse-2026-12-09.json`，统一 Agent 的完整成功运行见上述集成复跑证据。Case D 缺项澄清与完整 Agent 无写入闸门也已通过真实模型验证，见对应证据。
 
-仓库此前有 23 项自动化测试，覆盖离线 A-F 规则子集、模型元数据、执行前校验闸门、器件字段映射、案例 A USB-C 封装尺寸对账及临时制造文件结构。本轮将版本化设计 IR 接入案例 A 受限执行器：运行目录保存 IR JSON 和稳定 SHA-256，放置与网表期望共用同一数据源，并把器件集合、全部连接数、DRC、保存及持久化作为成功条件。官方 CLI 和编辑器操作均经动作合约记录输入、输出、前置条件、阶段结果与写入尝试。本轮未运行自动化测试。2026-12-09 已记录真实 DeepSeek 解析和完整受限 EDA 执行；最终运行状态 `manufacturing_exported`，包含 scratch 原理图、PCB 导入、8 器件固定布局、临时板框、自动布线、fresh DRC 及 Gerber/BOM/坐标输出。迭代中曾因 createProject 可选参数失败、旧连接器 grouped pin 不匹配及 5 项图框越界警告而停止；各失败结果均如实记录，后续通过文档规定的最小 createProject 调用、改用已验证的 C55111723 并调整 J1 坐标完成复验。完整最终证据及文件见 `docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json` 和同目录导出物；迭代记录见 `docs/evidence/case-a-agent-run-2026-12-09.json`。当前受限执行器覆盖案例 A 固定流程；案例 C 已完成独立干净工程的一键复跑，基线与差异可由仓库证据独立复算；修改、布线、DRC 和草稿导出证据已归档。通用 PCB 布局优化、DRC 自动修复，以及库存/电气/热/机械签核仍未完成。完整输出标记为 `productionReady=false`。离线测试不能替代真实 EDA 验收。
+仓库当前有 26 项自动化测试，覆盖离线 A-F 规则子集、模型元数据、执行前校验闸门、器件字段映射、案例 A USB-C 封装尺寸对账及临时制造文件结构。本轮将版本化设计 IR 接入案例 A 受限执行器：运行目录保存 IR JSON 和稳定 SHA-256，放置与网表期望共用同一数据源，并把器件集合、全部连接数、DRC、保存及持久化作为成功条件。官方 CLI 和编辑器操作均经动作合约记录输入、输出、前置条件、阶段结果与写入尝试。本轮新增 Case B 六项目录映射/筛选测试，并运行完整 `npm test`：26 项通过、0 失败。2026-12-09 已记录真实 DeepSeek 解析和完整受限 EDA 执行；最终运行状态 `manufacturing_exported`，包含 scratch 原理图、PCB 导入、8 器件固定布局、临时板框、自动布线、fresh DRC 及 Gerber/BOM/坐标输出。迭代中曾因 createProject 可选参数失败、旧连接器 grouped pin 不匹配及 5 项图框越界警告而停止；各失败结果均如实记录，后续通过文档规定的最小 createProject 调用、改用已验证的 C55111723 并调整 J1 坐标完成复验。完整最终证据及文件见 `docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json` 和同目录导出物；迭代记录见 `docs/evidence/case-a-agent-run-2026-12-09.json`。当前受限执行器覆盖案例 A 固定流程；案例 C 已完成独立干净工程的一键复跑，基线与差异可由仓库证据独立复算；修改、布线、DRC 和草稿导出证据已归档。通用 PCB 布局优化、DRC 自动修复，以及库存/电气/热/机械签核仍未完成。完整输出标记为 `productionReady=false`。离线测试不能替代真实 EDA 验收。
 
 另提供 `npm run case -- A|B|C|D|E|F` 六个可单独运行的离线案例入口。E 使用 2026-12-08 现场结果的固定回归夹具而非实时搜索。它们验证规则行为与可复现命令，不改变上表各案例的真实 EDA 验收状态；真实模型、工程写入和制造文件仍未由这些命令验收。
 
@@ -52,10 +52,10 @@
 - 测试记录至少包含日期、软件/CLI/模型版本（适用时）、输入、命令、结果、证据位置和已知限制。演示视频与截图可辅助说明，但不能替代工程和结构化回读。
 
 
-Case B read-only probe command:
+Case B read-only probe command (the `--output` argument is optional; choose a new filename when archiving evidence):
 
 ```powershell
-npm run case-b:probe -- --session <ALIVE_SESSION_ID> --output docs/evidence/case-b-device-probe-YYYY-MM-DD.json
+npm run case-b:probe -- --session <ALIVE_SESSION_ID>
 ```
 
 The probe queries MCU and temperature-sensor candidates, records normalized fields, hard-constraint decisions, and unknown stock. It creates the output file exclusively to protect existing evidence and does not write to EDA. A search hit or datasheet link does not prove current availability.

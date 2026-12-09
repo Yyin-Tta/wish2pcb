@@ -47,8 +47,8 @@ function mapEasyEdaDevice(device) {
   if (counts.length < 2) warnings.push('针数证据不足：至少需要标题/符号/封装中的两个独立字段一致');
   if (distinct.length > 1) warnings.push('针数证据冲突：标题、符号或封装描述不一致');
   const supplyRaw = firstProperty(attrs, ['Voltage - Supply', 'Supply Voltage', 'Voltage']);
-  const temperatureRaw = firstProperty(attrs, ['Operating Temperature', 'Operating Temperature Range']);
-  const accuracyRaw = firstProperty(attrs, ['Temperature Accuracy', 'Temperature Error', 'Accuracy']);
+  const temperatureRaw = firstProperty(attrs, ['Operating Temperature', 'Operating Temperature Range', 'Temperature Range']);
+  const accuracyRaw = firstProperty(attrs, ['Temperature Accuracy', 'Temperature Error', 'Temperature Tolerance', 'Accuracy']);
   const interfacesRaw = firstProperty(attrs, ['Interface', 'Interface Type', 'Interfaces']);
   const datasheet = firstProperty(attrs, ['Datasheet', 'Data Sheet', 'Datasheet URL']);
   const manufacturer = firstProperty(attrs, ['Manufacturer', 'Mfr.']);
