@@ -1,10 +1,10 @@
 'use strict';
 
 const CASE_B_MISSING_FIELDS = [
-  'mcu.i2c.sda_gpio', 'mcu.i2c.scl_gpio', 'mcu.pin_to_net',
-  'sht30.addr_net', 'sht30.alert_strategy', 'sht30.alert_gpio', 'sht30.nreset_strategy',
-  'power.regulator_part', 'power.current_budget', 'i2c.frequency_hz', 'i2c.bus_capacitance', 'i2c.pullup',
-  'programming.interface', 'pcb.layers', 'pcb.outline', 'footprint.sht30',
+  'i2c.sdaGpio', 'i2c.sclGpio', 'i2c.frequencyHz', 'i2c.busCapacitancePF', 'i2c.pullupOhm',
+  'sensor.addrNet', 'sensor.alertStrategy', 'sensor.alertGpio', 'sensor.nresetStrategy',
+  'power.regulatorPart', 'power.currentBudgetMA', 'programming.interface',
+  'pcb.layers', 'pcb.outline', 'pcb.sht30FootprintVerified',
 ];
 
 const CASE_B_PLAN_SCHEMA = {
@@ -16,7 +16,7 @@ const CASE_B_PLAN_SCHEMA = {
     questions: { type: 'array', items: { type: 'string' } },
     designPlan: {
       type: ['object', 'null'], additionalProperties: false,
-      required: ['schemaVersion', 'mcu', 'sensor', 'components', 'assumptions'],
+      required: ['schemaVersion', 'mcu', 'sensor', 'components', 'decisions', 'assumptions'],
       properties: {
         schemaVersion: { type: 'integer', enum: [1] },
         mcu: {
@@ -31,6 +31,17 @@ const CASE_B_PLAN_SCHEMA = {
           },
         },
         components: { type: 'object', additionalProperties: { type: 'object' } },
+        decisions: {
+          type: 'object', additionalProperties: false,
+          required: ['i2c', 'sensor', 'power', 'programming', 'pcb'],
+          properties: {
+            i2c: { type: 'object', additionalProperties: false, required: ['sdaGpio', 'sclGpio', 'frequencyHz', 'busCapacitancePF', 'pullupOhm'], properties: { sdaGpio: { type: ['string', 'null'] }, sclGpio: { type: ['string', 'null'] }, frequencyHz: { type: ['number', 'null'] }, busCapacitancePF: { type: ['number', 'null'] }, pullupOhm: { type: ['number', 'null'] } } },
+            sensor: { type: 'object', additionalProperties: false, required: ['addrNet', 'alertStrategy', 'alertGpio', 'nresetStrategy'], properties: { addrNet: { type: ['string', 'null'], enum: ['VDD', 'VSS', null] }, alertStrategy: { type: ['string', 'null'], enum: ['NC', 'GPIO', null] }, alertGpio: { type: ['string', 'null'] }, nresetStrategy: { type: ['string', 'null'], enum: ['NC', 'RESET_PULLUP', null] } } },
+            power: { type: 'object', additionalProperties: false, required: ['regulatorPart', 'currentBudgetMA'], properties: { regulatorPart: { type: ['string', 'null'] }, currentBudgetMA: { type: ['number', 'null'] } } },
+            programming: { type: 'object', additionalProperties: false, required: ['interface'], properties: { interface: { type: ['string', 'null'], enum: ['USB', 'UART', 'NONE', null] } } },
+            pcb: { type: 'object', additionalProperties: false, required: ['layers', 'outline', 'sht30FootprintVerified'], properties: { layers: { type: ['integer', 'null'] }, outline: { type: ['string', 'null'] }, sht30FootprintVerified: { type: ['boolean', 'null'] } } },
+          },
+        },
         assumptions: { type: 'array', items: { type: 'string' } },
       },
     },
@@ -54,6 +65,7 @@ function createCaseBSht30Planner({ apiKey = process.env.OPENAI_API_KEY, model = 
           'designPlan 必须同时包含 MCU 与 SHT30 两者。MCU 使用 ESP32-C3-MINI-1-H4X，pinToNet 按模块焊盘号给出；只有用户明确指定或澄清确认的 GPIO 用途才映射，未确认信号必须先提问，不得自行分配。' +
           '只填写用户输入或已给定要求能确定的外围元件。不要猜测 MCU GPIO、地址 strap、I2C 频率/总线电容/上拉值、电源拓扑、器件料号或物理布局。未知项放入 missing/questions；无法形成完整计划时 status=needs_clarification 且 designPlan=null。',
           '100nF VDD-VSS 去耦可以声明，但 placement 仅作意图，不能当作实际几何验证。结构化结果不代表电气安全或可制造性签核。',
+          'designPlan.decisions 必须逐项记录设计决策；用户未确认或资料未核实时必须填 null，不能从常见做法推测。只有用户明确给定的 GPIO/电源料号等才填入。若填写 pullupOhm，components 必须分别列出 SDA/SCL 到 VDD 的同阻值 pullup；若填写 regulatorPart，components 必须列出对应 partNumber 的 regulator。' +
           'missing 只能填写 JSON Schema 枚举中的字段路径，不要写自然语言结论或已知事实；自然语言问题只放 questions。计划完整时 missing 和 questions 必须为空。只输出符合 JSON Schema 的对象。',
         ].join('\n'),
         input: JSON.stringify({ userRequest: requestText, requirements }),
@@ -70,8 +82,15 @@ function createCaseBSht30Planner({ apiKey = process.env.OPENAI_API_KEY, model = 
       const questions = Array.isArray(result.questions) && result.questions.length ? result.questions : ['规划器未给出可回答的澄清问题；请补充完整设计约束。'];
       return { status: 'needs_clarification', missing: Array.isArray(result.missing) ? result.missing : [], questions };
     }
-    if (result.status !== 'planned' || !result.designPlan || result.missing?.length || result.questions?.length) {
-      return { status: 'needs_clarification', missing: ['designPlan'], questions: ['模型未能提供完整的 SHT30 设计计划。'] };
+    if (result.status !== 'planned' || !result.designPlan) {
+      return { status: 'needs_clarification', missing: ['designPlan'], questions: ['模型未能提供完整的 MCU + SHT30 设计计划。'] };
+    }
+    if (result.missing?.length || result.questions?.length) {
+      return {
+        status: 'needs_clarification',
+        missing: Array.isArray(result.missing) ? result.missing : [],
+        questions: Array.isArray(result.questions) && result.questions.length ? result.questions : ['计划仍有未关闭字段，请完成澄清后重试。'],
+      };
     }
     return { status: 'planned', designPlan: result.designPlan };
   };

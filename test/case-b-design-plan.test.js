@@ -14,6 +14,13 @@ function plan() {
     mcu: { part: 'ESP32-C3-MINI-1-H4X', pinToNet },
     sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VSS', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
     components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
+    decisions: {
+      i2c: { sdaGpio: null, sclGpio: null, frequencyHz: null, busCapacitancePF: null, pullupOhm: null },
+      sensor: { addrNet: null, alertStrategy: null, alertGpio: null, nresetStrategy: null },
+      power: { regulatorPart: null, currentBudgetMA: null },
+      programming: { interface: null },
+      pcb: { layers: null, outline: null, sht30FootprintVerified: null },
+    },
     assumptions: [],
   };
 }
@@ -39,4 +46,32 @@ test('composite Case B validator rejects I2C nets not connected to MCU GPIO pads
   const result = validateCaseBDesignPlan(candidate);
   assert.equal(result.status, 'invalid');
   assert.equal(result.errors.some(error => /SHT30 SDA.*未连接/.test(error)), true);
+});
+
+
+test('composite Case B validator rejects contradictory sensor control and decision fields', () => {
+  const candidate = plan();
+  candidate.decisions.sensor.addrNet = 'VDD';
+  candidate.decisions.sensor.alertStrategy = 'NC';
+  candidate.sensor.pinToNet['3'] = 'ALERT';
+  candidate.decisions.sensor.nresetStrategy = 'RESET_PULLUP';
+  const result = validateCaseBDesignPlan(candidate);
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.errors.some(error => /ADDR 决策/.test(error)), true);
+  assert.equal(result.errors.some(error => /ALERT 决策为 NC/.test(error)), true);
+  assert.equal(result.errors.some(error => /nRESET 决策/i.test(error)), true);
+});
+
+
+test('composite Case B validator requires declared pullups and a regulator instance to match decisions', () => {
+  const candidate = plan();
+  candidate.decisions.i2c.pullupOhm = 4700;
+  candidate.components.R_SDA = { kind: 'pullup', line: 'SDA', to: 'VDD', resistanceOhm: 4700 };
+  candidate.components.R_SCL = { kind: 'pullup', line: 'SCL', to: 'VDD', resistanceOhm: 10000 };
+  candidate.decisions.power.regulatorPart = 'REG-123';
+  candidate.components.U_REG = { kind: 'regulator', partNumber: 'REG-456' };
+  const result = validateCaseBDesignPlan(candidate);
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.errors.some(error => /SCL.*匹配的上拉/.test(error)), true);
+  assert.equal(result.errors.some(error => /partNumber/.test(error)), true);
 });

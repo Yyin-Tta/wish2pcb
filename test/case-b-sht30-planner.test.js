@@ -20,6 +20,13 @@ const incompletePlan = {
   mcu: { part: 'ESP32-C3-MINI-1-H4X', pinToNet: mcuPins },
   sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VDD', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
   components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
+  decisions: {
+    i2c: { sdaGpio: null, sclGpio: null, frequencyHz: null, busCapacitancePF: null, pullupOhm: null },
+    sensor: { addrNet: null, alertStrategy: null, alertGpio: null, nresetStrategy: null },
+    power: { regulatorPart: null, currentBudgetMA: null },
+    programming: { interface: null },
+    pcb: { layers: null, outline: null, sht30FootprintVerified: null },
+  },
   assumptions: [],
 };
 
@@ -41,6 +48,7 @@ test('Case B model planner sends strict schema request and returns plan for dete
   assert.equal(request.text.format.strict, true);
   assert.equal(request.text.format.schema.properties.status.enum.includes('needs_clarification'), true);
   assert.equal(result.status, 'needs_clarification');
+  assert.equal(result.missing.includes('i2c.frequencyHz'), true);
   assert.equal(calls, 0);
   assert.equal(result.questions.some(question => /上拉/.test(question)), true);
 });
@@ -59,13 +67,10 @@ test('Case B planner cannot mark a plan complete while missing fields remain', a
   const planner = createCaseBSht30Planner({ apiKey: 'fake', model: 'test', fetchImpl: async () => responseFor({ status: 'planned', missing: ['i2c.frequency_hz'], questions: [], designPlan: incompletePlan }) });
   const result = await planner(CASE_B);
   assert.equal(result.status, 'needs_clarification');
-  assert.deepEqual(result.missing, ['designPlan']);
+  assert.deepEqual(result.missing, ['i2c.frequency_hz']);
 });
 
 test('Case B planner fails on provider error rather than inventing a plan', async () => {
   const planner = createCaseBSht30Planner({ apiKey: 'fake', model: 'test', fetchImpl: async () => new Response(JSON.stringify({ error: { message: 'offline' } }), { status: 503 }) });
   await assert.rejects(planner(CASE_B), /HTTP 503: offline/);
 });
-
-
-

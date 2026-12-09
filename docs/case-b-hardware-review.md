@@ -55,3 +55,10 @@
 - 53-pin plan 在启动 strap（GPIO2/8/9）、EN/复位时序、3V3 供电瞬态和去耦、USB/UART 下载、天线 keepout、封装几何方面始终返回 review items；必须继续阅读官方 hardware design guidelines 并结合最终电路与 PCB 回读处理后，才可逐项解除。
 
 离线测试覆盖缺失焊盘、错误 GND/3V3/NC、EN 悬空、错误模组变体和未知焊盘。此模块校验器现已接入 Case B 的组合模型计划 schema/确定性闸门，并校验 SHT30 SDA/SCL 确实映射到 ESP32-C3 GPIO。2026-12-09 使用配置模型实跑更新后的组合规划器，返回 `needs_clarification`；没有生成 MCU/SHT30 完整计划，也未调用 EDA 执行器。不能据此宣称完整 MCU 电路已设计，Case B 硬件生成闸门仍保持关闭。
+
+
+## 2026-12-09 组合设计决策闸门更新
+
+Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/频率/总线电容/上拉，SHT30 ADDR/ALERT/nRESET，稳压器料号/电流预算，编程接口，PCB 层数/板框及 SHT30 footprint 核验状态。未确认值应为 null；确定性校验返回字段路径，不允许模型只靠自然语言声称“已完成”。此外，确定性校验会检查计划中的 SDA/SCL GPIO 与两器件 pin-to-net 一致，ADDR/ALERT/nRESET 决策与传感器引脚映射一致。该逻辑仍是生成前资料完整性闸门，不等于元件参数或电气正确性签核。
+
+本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 55 项，详见 `npm test`。

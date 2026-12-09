@@ -5,32 +5,102 @@ const { validateSht30PinPlan } = require('./case-b-sht30-pin-plan');
 function validateCaseBDesignPlan(plan) {
   const errors = [];
   const reviewItems = [];
+  const missing = [];
   if (!plan || typeof plan !== 'object' || Array.isArray(plan)) {
-    return { status: 'invalid', errors: ['designPlan 必须是对象。'], reviewItems };
+    return { status: 'invalid', errors: ['designPlan 必须是对象。'], reviewItems, missing };
   }
+
   const mcu = validateEsp32C3ModulePlan({ ...plan.mcu, schemaVersion: plan.schemaVersion });
-  const sensor = validateSht30PinPlan({
-    schemaVersion: plan.schemaVersion,
-    sensor: plan.sensor,
-    components: plan.components,
-  });
+  const sensor = validateSht30PinPlan({ schemaVersion: plan.schemaVersion, sensor: plan.sensor, components: plan.components });
   errors.push(...mcu.errors.map(error => `MCU: ${error}`), ...sensor.errors.map(error => `SHT30: ${error}`));
+
   if (plan.mcu?.pinToNet && plan.sensor?.pinToNet) {
     const gpioNets = new Set(Object.entries(ESP32C3_MODULE_PINS)
       .filter(([, signal]) => signal.startsWith('GPIO'))
-      .map(([pin]) => plan.mcu.pinToNet[pin])
+      .map(([pad]) => plan.mcu.pinToNet[pad])
       .filter(net => typeof net === 'string' && net !== 'NC'));
     for (const [sensorPin, label] of [['1', 'SDA'], ['4', 'SCL']]) {
       const net = plan.sensor.pinToNet[sensorPin];
       if (typeof net === 'string' && !gpioNets.has(net)) errors.push(`SHT30 ${label} 网络 ${net} 未连接到任何 ESP32-C3 GPIO 焊盘。`);
     }
   }
-  reviewItems.push(...mcu.reviewItems.map(item => `MCU: ${item}`), ...sensor.reviewItems.map(item => `SHT30: ${item}`));
-  if (errors.length) return { status: 'invalid', errors, reviewItems };
-  if (mcu.status !== 'structurally_valid' || sensor.status !== 'structurally_valid') {
-    return { status: 'structurally_valid_needs_review', errors: [], reviewItems };
+
+  const decisions = plan.decisions;
+  if (!decisions || typeof decisions !== 'object' || Array.isArray(decisions)) {
+    errors.push('decisions 必须提供 i2c/sensor/power/programming/pcb 各子对象。');
   }
-  return { status: 'structurally_valid', errors: [], reviewItems: [] };
+  const required = {
+    'i2c.sdaGpio': decisions?.i2c?.sdaGpio,
+    'i2c.sclGpio': decisions?.i2c?.sclGpio,
+    'i2c.frequencyHz': decisions?.i2c?.frequencyHz,
+    'i2c.busCapacitancePF': decisions?.i2c?.busCapacitancePF,
+    'i2c.pullupOhm': decisions?.i2c?.pullupOhm,
+    'sensor.addrNet': decisions?.sensor?.addrNet,
+    'sensor.alertStrategy': decisions?.sensor?.alertStrategy,
+    'sensor.nresetStrategy': decisions?.sensor?.nresetStrategy,
+    'power.regulatorPart': decisions?.power?.regulatorPart,
+    'power.currentBudgetMA': decisions?.power?.currentBudgetMA,
+    'programming.interface': decisions?.programming?.interface,
+    'pcb.layers': decisions?.pcb?.layers,
+    'pcb.outline': decisions?.pcb?.outline,
+    'pcb.sht30FootprintVerified': decisions?.pcb?.sht30FootprintVerified,
+  };
+  for (const [field, value] of Object.entries(required)) {
+    if (value === null || value === undefined || value === '') missing.push(field);
+  }
+  for (const field of missing) reviewItems.push(`需要用户确认或提供证据：${field}。`);
+
+  const i2c = decisions?.i2c;
+  if (i2c) {
+    for (const field of ['frequencyHz', 'busCapacitancePF', 'pullupOhm']) {
+      if (i2c[field] != null && (!Number.isFinite(i2c[field]) || i2c[field] <= 0)) errors.push(`i2c.${field} 必须为正的有限数值。`);
+    }
+    if (i2c.pullupOhm != null) {
+      for (const line of ['SDA', 'SCL']) {
+        const declared = Object.values(plan.components ?? {}).some(component => component?.kind === 'pullup' && component.line === line && component.to === 'VDD' && component.resistanceOhm === i2c.pullupOhm);
+        if (!declared) errors.push(`i2c.pullupOhm=${i2c.pullupOhm} 未在 components 中为 ${line} 声明匹配的上拉电阻。`);
+      }
+    }
+    for (const [decisionKey, sensorPin, sensorLabel] of [['sdaGpio', '1', 'SDA'], ['sclGpio', '4', 'SCL']]) {
+      const gpio = i2c[decisionKey];
+      if (gpio == null) continue;
+      const pads = Object.entries(ESP32C3_MODULE_PINS).filter(([, signal]) => signal === gpio);
+      if (pads.length !== 1) {
+        errors.push(`i2c.${decisionKey} 必须是唯一有效的 ESP32-C3 GPIO（如 GPIO0）。`);
+        continue;
+      }
+      if (plan.mcu?.pinToNet?.[pads[0][0]] !== plan.sensor?.pinToNet?.[sensorPin]) {
+        errors.push(`i2c.${decisionKey} 与 SHT30 ${sensorLabel} 的 pin-to-net 网络不一致。`);
+      }
+    }
+  }
+  const sensorDecision = decisions?.sensor;
+  if (sensorDecision?.addrNet != null && !['VDD', 'VSS'].includes(sensorDecision.addrNet)) errors.push('sensor.addrNet 只能是 VDD 或 VSS。');
+  if (sensorDecision?.addrNet != null && plan.sensor?.pinToNet?.['2'] !== sensorDecision.addrNet) errors.push('SHT30 ADDR 决策与 pin 2 网络不一致。');
+  if (sensorDecision?.alertStrategy === 'NC' && plan.sensor?.pinToNet?.['3'] !== 'NC') errors.push('ALERT 决策为 NC，但 SHT30 pin 3 未声明 NC。');
+  if (sensorDecision?.alertStrategy === 'GPIO' && plan.sensor?.pinToNet?.['3'] !== 'ALERT') errors.push('ALERT 决策为 GPIO，但 SHT30 pin 3 未连接 ALERT 网络。');
+  if (sensorDecision?.alertStrategy === 'GPIO' && sensorDecision.alertGpio) {
+    const pads = Object.entries(ESP32C3_MODULE_PINS).filter(([, signal]) => signal === sensorDecision.alertGpio);
+    if (pads.length !== 1 || plan.mcu?.pinToNet?.[pads[0]?.[0]] !== 'ALERT') errors.push('sensor.alertGpio 与 MCU ALERT 网络不一致。');
+  }
+  if (sensorDecision?.nresetStrategy === 'NC' && plan.sensor?.pinToNet?.['6'] !== 'NC') errors.push('nRESET 决策为 NC，但 SHT30 pin 6 未声明 NC。');
+  if (sensorDecision?.nresetStrategy === 'RESET_PULLUP' && plan.sensor?.pinToNet?.['6'] !== 'RESET_PULLUP') errors.push('nRESET 决策为 RESET_PULLUP，但 SHT30 pin 6 网络不一致。');
+  if (sensorDecision?.alertStrategy === 'GPIO' && !sensorDecision.alertGpio) missing.push('sensor.alertGpio');
+  if (sensorDecision?.alertStrategy === 'NC' && sensorDecision.alertGpio) errors.push('ALERT 选择 NC 时不得同时指定 alertGpio。');
+  if (sensorDecision?.alertStrategy != null && !['NC', 'GPIO'].includes(sensorDecision.alertStrategy)) errors.push('sensor.alertStrategy 只能是 NC 或 GPIO。');
+  if (sensorDecision?.nresetStrategy != null && !['NC', 'RESET_PULLUP'].includes(sensorDecision.nresetStrategy)) errors.push('sensor.nresetStrategy 只能是 NC 或 RESET_PULLUP。');
+  if (Number.isFinite(decisions?.power?.currentBudgetMA) && decisions.power.currentBudgetMA <= 0) errors.push('power.currentBudgetMA 必须大于 0。');
+  if (decisions?.power?.regulatorPart && !Object.values(plan.components ?? {}).some(component => component?.kind === 'regulator' && component.partNumber === decisions.power.regulatorPart)) errors.push('power.regulatorPart 未对应到 components 中具有相同 partNumber 的稳压器实例。');
+  if (decisions?.programming?.interface != null && !['USB', 'UART', 'NONE'].includes(decisions.programming.interface)) errors.push('programming.interface 必须是 USB、UART 或 NONE。');
+  if (decisions?.pcb?.layers != null && (!Number.isInteger(decisions.pcb.layers) || decisions.pcb.layers < 1)) errors.push('pcb.layers 必须为正整数。');
+  if (typeof decisions?.pcb?.sht30FootprintVerified === 'boolean' && decisions.pcb.sht30FootprintVerified !== true) errors.push('SHT30 封装未核实，不能作为可进入工程写入的决定。');
+
+  reviewItems.push(...mcu.reviewItems.map(item => `MCU: ${item}`), ...sensor.reviewItems.map(item => `SHT30: ${item}`));
+  if (errors.length) return { status: 'invalid', errors, reviewItems, missing: [...new Set(missing)] };
+  if (missing.length || mcu.status !== 'structurally_valid' || sensor.status !== 'structurally_valid') {
+    return { status: 'structurally_valid_needs_review', errors: [], reviewItems, missing: [...new Set(missing)] };
+  }
+  return { status: 'structurally_valid', errors: [], reviewItems: [], missing: [] };
 }
 
 module.exports = { validateCaseBDesignPlan };

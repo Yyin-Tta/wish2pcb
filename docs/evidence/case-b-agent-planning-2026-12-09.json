@@ -27,7 +27,7 @@
   "latestRun": {
     "date": "2026-12-09",
     "entrypoint": "npm run agent:case-b:env",
-    "plannerSchema": "combined ESP32-C3-MINI-1-H4X + SHT30-DIS plan; canonical missing-field paths",
+    "plannerSchema": "combined MCU+SHT30 plan with explicit decisions object; canonical missing-field paths",
     "model": {
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
@@ -37,27 +37,27 @@
     "edaWriteAttempted": false,
     "executorConfigured": false,
     "canonicalMissingFields": [
-      "mcu.i2c.sda_gpio",
-      "mcu.i2c.scl_gpio",
-      "mcu.pin_to_net",
-      "sht30.addr_net",
-      "sht30.alert_strategy",
-      "sht30.alert_gpio",
-      "sht30.nreset_strategy",
-      "power.regulator_part",
-      "power.current_budget",
-      "i2c.frequency_hz",
-      "i2c.bus_capacitance",
-      "i2c.pullup",
+      "i2c.sdaGpio",
+      "i2c.sclGpio",
+      "i2c.frequencyHz",
+      "i2c.busCapacitancePF",
+      "i2c.pullupOhm",
+      "sensor.addrNet",
+      "sensor.alertStrategy",
+      "sensor.alertGpio",
+      "sensor.nresetStrategy",
+      "power.regulatorPart",
+      "power.currentBudgetMA",
       "programming.interface",
       "pcb.layers",
       "pcb.outline",
-      "footprint.sht30"
+      "pcb.sht30FootprintVerified"
     ],
     "notes": [
-      "组合计划结构化输出 schema 已被配置模型实际接受。",
-      "SHT30 SDA/SCL 与 MCU GPIO 网络映射纳入确定性一致性检查。",
-      "未输出完整计划，未调用官方 EDA CLI。"
+      "新版含 decisions 对象的严格结构化输出 schema 已通过配置模型真实 API 验证。",
+      "模型明确提出 GPIO、SHT30 strap、I2C 参数、电源/电流预算、编程接口、层数/板框和 footprint 核验等问题。",
+      "计划校验将决策字段缺失返回为规范路径，并校验 MCU/SHT30 网络决策一致性。",
+      "未输出可执行完整计划，未调用官方 EDA CLI。"
     ]
   }
 }

@@ -68,7 +68,8 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
         requirements: validation.requirements,
         designPlan: planned.designPlan,
         planValidation,
-        questions: planValidation.reviewItems ?? planValidation.questions ?? ['设计计划仍有未解决的审查项；不会调用 EDA。'],
+        missing: planValidation.missing ?? [],
+        questions: planValidation.questions ?? planValidation.reviewItems ?? ['设计计划仍有未解决的审查项；不会调用 EDA。'],
       };
     }
     designPlan = planned.designPlan;
