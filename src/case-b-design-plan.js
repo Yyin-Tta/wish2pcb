@@ -70,7 +70,11 @@ function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   for (const field of missing) reviewItems.push(`需要用户确认或提供证据：${field}。`);
 
   const i2c = decisions?.i2c;
+  if (plan.sensor?.pinToNet?.['1'] === plan.sensor?.pinToNet?.['4']) {
+    errors.push('SHT30 SDA 与 SCL 不得连接到同一网络。');
+  }
   if (i2c) {
+    if (i2c.sdaGpio != null && i2c.sdaGpio === i2c.sclGpio) errors.push('I2C SDA 与 SCL 必须使用不同的 ESP32-C3 GPIO。');
     for (const field of ['frequencyHz', 'busCapacitancePF', 'pullupOhm']) {
       if (i2c[field] != null && (!Number.isFinite(i2c[field]) || i2c[field] <= 0)) errors.push(`i2c.${field} 必须为正的有限数值。`);
     }
@@ -111,6 +115,20 @@ function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   if (Number.isFinite(decisions?.power?.currentBudgetMA) && decisions.power.currentBudgetMA <= 0) errors.push('power.currentBudgetMA 必须大于 0。');
   if (decisions?.power?.regulatorPart && !Object.values(plan.components ?? {}).some(component => component?.kind === 'regulator' && component.partNumber === decisions.power.regulatorPart)) errors.push('power.regulatorPart 未对应到 components 中具有相同 partNumber 的稳压器实例。');
   if (decisions?.programming?.interface != null && !['USB', 'UART', 'NONE'].includes(decisions.programming.interface)) errors.push('programming.interface 必须是 USB、UART 或 NONE。');
+  const reservedProgrammingGpios = {
+    USB: new Set(['GPIO18_USB_D-', 'GPIO19_USB_D+']),
+    UART: new Set(['GPIO20_U0RXD', 'GPIO21_U0TXD']),
+  }[decisions?.programming?.interface];
+  if (reservedProgrammingGpios) {
+    const assigned = [
+      ['i2c.sdaGpio', decisions?.i2c?.sdaGpio],
+      ['i2c.sclGpio', decisions?.i2c?.sclGpio],
+      ['sensor.alertGpio', sensorDecision?.alertGpio],
+    ];
+    for (const [field, gpio] of assigned) {
+      if (reservedProgrammingGpios.has(gpio)) errors.push(`${field}=${gpio} 与 programming.interface=${decisions.programming.interface} 冲突；下载/调试 GPIO 不得复用为该信号。`);
+    }
+  }
   if (decisions?.pcb?.layers != null && (!Number.isInteger(decisions.pcb.layers) || decisions.pcb.layers < 1)) errors.push('pcb.layers 必须为正整数。');
   if (typeof decisions?.pcb?.sht30FootprintVerified === 'boolean' && decisions.pcb.sht30FootprintVerified !== true) errors.push('SHT30 封装未核实，不能作为可进入工程写入的决定。');
 

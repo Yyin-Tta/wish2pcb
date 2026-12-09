@@ -61,4 +61,9 @@
 
 Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/频率/总线电容/上拉，SHT30 ADDR/ALERT/nRESET，稳压器料号/电流预算，编程接口，PCB 层数/板框及 SHT30 footprint 核验状态。未确认值应为 null；确定性校验返回字段路径，不允许模型只靠自然语言声称“已完成”。此外，确定性校验会检查计划中的 SDA/SCL GPIO 与两器件 pin-to-net 一致，ADDR/ALERT/nRESET 决策与传感器引脚映射一致。该逻辑仍是生成前资料完整性闸门，不等于元件参数或电气正确性签核。
 
-本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 55 项，详见 `npm test`。
+本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 60 项，详见 `npm test`。
+
+
+## 2026-12-09 应用 GPIO 冲突硬闸门
+
+组合设计计划校验已拒绝 SHT30 的 SDA/SCL 同网短接、I2C 两线映射同一 GPIO，并按下载接口隔离 ESP32-C3 引脚：USB 编程不可将 GPIO18/19 同时用于传感器信号；UART 编程不可将 GPIO20/21 同时复用。该检查只覆盖已明确的资源冲突，不替代启动 strap、USB/UART 电路、电气参数、PCB 天线净空或信号完整性审核。回归测试在 `test/case-b-design-plan.test.js`；Case B EDA 执行器仍未实现。

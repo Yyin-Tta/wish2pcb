@@ -97,3 +97,36 @@ test('composite Case B validator blocks populated decisions without a matching c
   assert.equal(result.status, 'structurally_valid_needs_review');
   assert.equal(result.missing.includes('confirmation.pcb.outline'), true);
 });
+
+
+test('composite Case B validator rejects shared I2C nets and GPIOs', () => {
+  const candidate = plan();
+  candidate.sensor.pinToNet['4'] = 'SDA';
+  candidate.decisions.i2c.sdaGpio = 'GPIO0';
+  candidate.decisions.i2c.sclGpio = 'GPIO0';
+  const result = validateCaseBDesignPlan(candidate);
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.errors.some(error => /SDA 与 SCL 不得连接到同一网络/.test(error)), true);
+  assert.equal(result.errors.some(error => /必须使用不同的 ESP32-C3 GPIO/.test(error)), true);
+});
+
+test('composite Case B validator protects programming GPIOs from application-signal reuse', () => {
+  const candidate = plan();
+  candidate.decisions.i2c.sdaGpio = 'GPIO18_USB_D-';
+  candidate.decisions.i2c.sclGpio = 'GPIO1';
+  candidate.decisions.programming.interface = 'USB';
+  candidate.mcu.pinToNet['12'] = 'NC';
+  candidate.mcu.pinToNet['26'] = 'SDA';
+  const result = validateCaseBDesignPlan(candidate);
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.errors.some(error => /GPIO18_USB_D-.*与 programming.interface=USB 冲突/.test(error)), true);
+
+  const uartCandidate = plan();
+  uartCandidate.decisions.i2c.sdaGpio = 'GPIO20_U0RXD';
+  uartCandidate.decisions.i2c.sclGpio = 'GPIO1';
+  uartCandidate.decisions.programming.interface = 'UART';
+  uartCandidate.mcu.pinToNet['12'] = 'NC';
+  uartCandidate.mcu.pinToNet['30'] = 'SDA';
+  const uartResult = validateCaseBDesignPlan(uartCandidate);
+  assert.equal(uartResult.errors.some(error => /GPIO20_U0RXD.*与 programming.interface=UART 冲突/.test(error)), true);
+});
