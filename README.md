@@ -46,7 +46,7 @@ A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策
 npm run agent:case-c -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME>
 ```
 
-入口按阶段运行原理图增量修改、PCB 导入与摆放、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。2026-12-09 已在独立新建的 Case A 工程上完成完整复跑。
+入口按阶段运行原理图增量修改、PCB 导入与摆放、布线前 DRC 闸门、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。开始布线前只允许 3 项预期 Connection Error（新增焊盘尚未布线），其他 DRC 分组必须为 0，否则 runner 会停止并保留诊断；布线后要求 fresh DRC 全部为 0。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。2026-12-09 已在独立新建的 Case A 工程上完成完整复跑。真实间距违规与独立新工程复验记录见 `docs/evidence/case-c-drc-clearance-closure-2026-12-09/`；这不构成在原 PCB 上修复或完整 DRC 自动修复验收。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 
