@@ -35,7 +35,7 @@ function main() {
   const runId = new Date().toISOString().replace(/[:.]/g, '-') + '-case-c';
   const outDir = path.resolve('out', 'case-c-runs', runId);
   fs.mkdirSync(path.join(outDir, 'actions'), { recursive: true });
-  const log = { schemaVersion: 1, runId, startedAt: new Date().toISOString(), cli, options: { session: options.session, project: options.project, schematic: options.schematic, pcb: options.pcb, board: options.board }, stages: [], status: 'running' };
+  const log = { schemaVersion: 1, runId, startedAt: new Date().toISOString(), cli, options: { session: '<redacted>', project: options.project, schematic: options.schematic, pcb: options.pcb, board: options.board }, stages: [], status: 'running' };
   const save = () => fs.writeFileSync(path.join(outDir, 'run.json'), JSON.stringify(log, null, 2) + '\n');
   const invoke = (name, args, success) => {
     const envelope = runCli(cli, ['invoke', '--session', options.session, '--code-file', path.resolve('scripts', name + '.js'), '--args', JSON.stringify(args), '--timeout', '240000'], name);
