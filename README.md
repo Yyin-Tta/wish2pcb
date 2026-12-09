@@ -101,3 +101,11 @@ npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 ```powershell
 npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID
 ```
+
+### Case B 符号引脚与封装焊盘编号审计
+
+候选器件编号确认后，可用官方 CLI 只读回读符号引脚和 PCB 焊盘，并按编号集合对账（不是按数量比较）。它会单独记录一个逻辑引脚映射到多个物理焊盘的情况；不能替代供应商数据手册、推荐焊盘图、库存确认或板级验证。`--output` 使用独占创建，避免覆盖已有证据。
+
+```powershell
+npm run case-b:geometry -- --session YOUR_ALIVE_SESSION_ID --output docs/evidence/case-b-library-geometry-YYYY-MM-DD.json
+```
