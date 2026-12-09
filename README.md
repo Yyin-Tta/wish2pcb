@@ -66,7 +66,7 @@ npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.
 npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
-当前执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例。它会在指定会话中新建 scratch 工程，通过官方 CLI 写入原理图并生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；实际运行曾完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。
+当前执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例；只验证过 2 层板，不支持额外接口或 USB 编程要求。超出这些边界会返回 `unsupported`，且不会进入 EDA 写入。它会在指定会话中新建 scratch 工程，通过官方 CLI 写入原理图并生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；实际运行曾完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。
 
 执行会切换编辑器当前工程；逐阶段记录写入 `out/agent-runs/<run-id>/`。制造输出仍是候选草稿，电气、热、机械和库存签核未完成，`productionReady=false`，不可直接投板。其他需求返回 `unsupported`，不会进入 EDA 写入。
 

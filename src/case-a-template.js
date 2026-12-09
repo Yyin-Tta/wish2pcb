@@ -23,6 +23,29 @@ function matchCaseA(requirements) {
       functions[0]?.count !== SUPPORTED_CASE_A.function.count) {
     return { supported: false, reason: '当前模板只支持一个 indicator_led 功能。' };
   }
+
+  const constraints = requirements.constraints ?? {};
+  if (constraints.layers != null && constraints.layers !== 2) {
+    return { supported: false, reason: '当前模板只验证过 2 层板；无法满足其他层数约束。' };
+  }
+  if (constraints.interfaces != null) {
+    if (!Array.isArray(constraints.interfaces)) {
+      return { supported: false, reason: 'interfaces 必须是数组；当前模板无法解释该接口约束。' };
+    }
+    const normalizedInterfaces = constraints.interfaces.map(value =>
+      String(value).toLowerCase().replace(/[\s_-]+/g, ''),
+    );
+    const unsupportedInterfaces = normalizedInterfaces.filter(value =>
+      !['usbc', 'typec'].includes(value),
+    );
+    if (unsupportedInterfaces.length) {
+      return { supported: false, reason: `当前模板未实现这些接口约束：${unsupportedInterfaces.join(', ')}。` };
+    }
+  }
+  if (constraints.usbProgramming === true) {
+    return { supported: false, reason: '当前模板不包含 USB 数据或编程功能。' };
+  }
+
   return {
     supported: true,
     templateId: 'case-a-usbc-5v-3v3-single-led-schematic-v1',
