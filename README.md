@@ -60,15 +60,15 @@ npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.
 
 ## 案例 A Agent 执行入口（实验阶段）
 
-需要 Node.js 20+、已连接的官方 JLCEDA Pro CLI 用户会话，以及 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。先确认 `lceda-pro session list` 中的存活会话 ID，再运行：
+需要 Node.js 20+、已连接的官方 JLCEDA Pro CLI 用户会话，以及 `.env` 中的 `OPENAI_API_KEY`、`OPENAI_MODEL`。模板可用 DeepSeek `deepseek-flash`；先从 `lceda-pro session list` 确认存活会话，再运行：
 
 ```powershell
-$env:OPENAI_API_KEY = "你的密钥"
-$env:OPENAI_MODEL = "你有权限使用的模型ID"
-npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
+npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
-当前只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的需求。命令会在指定会话中新建并打开独立 scratch 工程，写入案例 A 原理图，回读网表、原理图 DRC 并等待保存持久化；不会修改原工程内容，但会切换编辑器当前工程。逐阶段 JSON、版本化 `design-ir.json`（含 SHA-256 摘要）与运行清单写入 `out/agent-runs/<run-id>/`；同一 IR 编译原理图放置计划和预期网表，成功判定要求器件集合、全部 pin→net/NC、DRC、保存和持久化检查均通过。该代码路径尚未做本轮现场运行验证。状态最多为 `schematic_verified`，不表示 PCB、电气/机械/热、库存或可投板签核。其余需求返回 `unsupported`，不会进入 EDA 写入。
+当前执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例。它会在指定会话中新建 scratch 工程，通过官方 CLI 写入原理图并生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；实际运行曾完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。
+
+执行会切换编辑器当前工程；逐阶段记录写入 `out/agent-runs/<run-id>/`。制造输出仍是候选草稿，电气、热、机械和库存签核未完成，`productionReady=false`，不可直接投板。其他需求返回 `unsupported`，不会进入 EDA 写入。
 
 详细边界见 [`docs/agent-contract.md`](docs/agent-contract.md)。
 ## 计划交付方式
@@ -78,13 +78,15 @@ CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方
 欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛
 ## 可配置模型解析（真实 API，需自行配置密钥）
 
-当前提供 OpenAI Responses API 适配器。Node.js 20+ 环境变量：`OPENAI_API_KEY`、`OPENAI_MODEL`；可选 `OPENAI_BASE_URL`（默认 `https://api.openai.com/v1`，自定义地址须兼容 Responses API 的 JSON Schema 输出格式）。运行：
+当前提供 OpenAI Responses API 适配器。Node.js 20+ 环境变量：`OPENAI_API_KEY`、`OPENAI_MODEL`；可选 `OPENAI_BASE_URL`（默认 `https://api.openai.com/v1`，自定义地址须兼容 Responses API 的 JSON Schema 输出格式）。复制 `.env.example` 为根目录 `.env` 并填写密钥（`.env` 已加入 Git 忽略规则）。模板预设 DeepSeek `deepseek-flash`；运行：
 
 ```powershell
-$env:OPENAI_API_KEY = "你的密钥"
-$env:OPENAI_MODEL = "你有权限使用的模型ID"
-npm run agent:parse -- "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
+Copy-Item .env.example .env
+# 在 .env 中填写 OPENAI_API_KEY，模型和地址可按需调整
+npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 ```
+
+也可以继续通过 shell 环境变量运行 `npm run agent:parse`。DeepSeek 的 `https://api.deepseek.com` 地址使用其 Responses API；密钥不会由脚本打印或写入运行证据。
 
 命令只调用模型并对结构化需求做本地确定性校验，当前不执行 EDA 写入。响应会记录 API 返回的 model ID 与 response ID；没有密钥、模型错误、JSON 解析失败均 fail closed。仓库测试使用 mock HTTP 响应，不会访问模型服务。不要提交密钥或把模型解析结果当作电气签核。
 

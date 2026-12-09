@@ -32,7 +32,7 @@ function parseArgs(argv) {
     executeRequirements: createCaseAExecutor({ sessionId }),
   });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  if (['schematic_verified', 'needs_clarification'].includes(result.status)) return;
+  if (['needs_clarification', 'schematic_verified', 'pcb_verified', 'manufacturing_exported'].includes(result.status)) return;
   if (['unsupported', 'verification_failed', 'failed_partial_write', 'failed'].includes(result.status)) process.exitCode = 3;
   else if (result.status !== 'validated') process.exitCode = 2;
 })().catch(error => {

@@ -1,0 +1,63 @@
+{
+  "case": "D",
+  "title": "真实模型缺项澄清",
+  "date": "2026-12-09",
+  "input": "USB-C 5V 输入，驱动一个 LED",
+  "command": "npm run agent:parse:env -- \"USB-C 5V 输入，驱动一个 LED\"",
+  "runtime": {
+    "node": "v24.18.1",
+    "entrypoint": "scripts/parse-request.js"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "versionNote": "API 返回的 model ID；响应未提供可独立固定的权重/快照版本。",
+    "responseId": "f584e60e-9219-41dd-a54f-999641ec277b"
+  },
+  "expected": {
+    "status": "needs_clarification",
+    "missing": [
+      "power.outputVoltageV"
+    ],
+    "question": "请确认需要的输出电压（例如 3.3V 或 5V）。"
+  },
+  "observed": {
+    "status": "needs_clarification",
+    "missing": [
+      "power.outputVoltageV"
+    ],
+    "question": "请确认需要的输出电压（例如 3.3V 或 5V）。"
+  },
+  "result": "passed",
+  "eda": {
+    "sessionInspected": true,
+    "sessionStatus": "alive",
+    "executorConfigured": true,
+    "executorInvoked": false,
+    "writeAttempted": false,
+    "wroteToEda": false
+  },
+  "limits": [
+    "已在存活的用户 GUI 会话上下文运行完整 Agent 入口；缺项校验在执行器之前返回，因此未调用 EDA 写入动作。",
+    "API 返回的模型 ID 为 deepseek-flash；服务端未返回不可变的模型快照版本。",
+    "未验证完整需求下的本次 EDA 执行；该流程另有 Case A 现场证据。"
+  ],
+  "agentRun": {
+    "command": "npm run agent:case-a:env -- --session SESSION_ID \"USB-C 5V 输入，驱动一个 LED\"",
+    "session": {
+      "status": "alive",
+      "origin": "user",
+      "sessionId": "redacted"
+    },
+    "responseId": "ae985afd-e101-4a75-b9dd-66cef594e95c",
+    "observedStatus": "needs_clarification",
+    "observedMissing": [
+      "power.outputVoltageV"
+    ],
+    "executorInvoked": false,
+    "writeAttempted": false,
+    "wroteToEda": false,
+    "result": "passed"
+  }
+}

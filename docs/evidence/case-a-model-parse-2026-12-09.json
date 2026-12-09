@@ -1,0 +1,63 @@
+{
+  "case": "A",
+  "title": "真实模型完整需求解析（不执行EDA）",
+  "date": "2026-12-09",
+  "input": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+  "command": "npm run agent:parse:env -- \"USB-C 5V 输入，输出 3.3V，驱动一个 LED\"",
+  "runtime": {
+    "node": "v24.18.1",
+    "entrypoint": "scripts/parse-request.js"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "versionNote": "API 返回模型 ID；服务端未返回不可变快照版本。",
+    "responseId": "7c166aaf-7bfb-4dd2-856c-ed835175380d"
+  },
+  "expected": {
+    "status": "validated",
+    "inputVoltageV": 5,
+    "outputVoltageV": 3.3,
+    "functions": [
+      {
+        "type": "indicator_led",
+        "count": 1
+      }
+    ]
+  },
+  "observed": {
+    "status": "validated",
+    "requirements": {
+      "schemaVersion": 1,
+      "description": "USB-C 5V 供电输入，转换为 3.3V 输出，并驱动一个 LED 指示灯。",
+      "power": {
+        "inputVoltageV": 5,
+        "outputVoltageV": 3.3
+      },
+      "functions": [
+        {
+          "type": "indicator_led",
+          "count": 1
+        }
+      ],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "execution": "not_configured"
+  },
+  "result": "passed",
+  "eda": {
+    "executorConfigured": false,
+    "writeAttempted": false,
+    "wroteToEda": false
+  },
+  "limits": [
+    "这是解析器与本地确定性需求校验的单次真实模型运行，不验证器件选型或电路正确性。",
+    "未配置执行器，因此没有写入 EDA。",
+    "模型服务未返回不可变快照版本；本记录使用 API 返回的 deepseek-flash 模型 ID。"
+  ]
+}

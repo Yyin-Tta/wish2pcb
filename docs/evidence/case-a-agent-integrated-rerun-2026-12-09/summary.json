@@ -1,0 +1,219 @@
+{
+  "case": "A",
+  "date": "2026-12-09",
+  "title": "真实模型到制造草稿的完整 Agent 复跑",
+  "requestText": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+  "command": "npm run agent:case-a:env -- --session SESSION_ID \"USB-C 5V 输入，输出 3.3V，驱动一个 LED\"",
+  "runtime": {
+    "node": "v24.18.1",
+    "cli": "lceda-pro",
+    "cliBridge": "4.1.126.e878aa07",
+    "mode": "ONLINE"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "d3dbfd4a-5c9f-47d0-87d3-f762d526e384"
+  },
+  "result": "manufacturing_exported",
+  "runId": "2026-12-09T06-37-24-183Z-1f8fd0c7-c867-4896-83f4-47b778adf93a",
+  "times": {
+    "startedAt": "2026-12-09T06:37:24.185Z",
+    "finishedAt": "2026-12-09T06:38:04.337Z"
+  },
+  "project": {
+    "uuid": "07c71c87d4854b5aac41355554805928",
+    "name": "wish2pcb Case A Agent mxfra8a4",
+    "friendlyName": "wish2pcb Case A Agent mxfra8a4",
+    "schematicUuid": "fab02a2ed65cfc66",
+    "schematicName": "Schematic1",
+    "pageName": "P1",
+    "pageUuid": "744d413a7854ffc0"
+  },
+  "schematic": {
+    "expectedAndActualComponents": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "componentSetMatched": true,
+    "connectionChecks": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "schematicDrcCount": 0,
+    "saved": true
+  },
+  "pcb": {
+    "boardName": "Board1_1",
+    "pcbUuid": "49e141f48be73f57",
+    "imported": true,
+    "componentCount": 8,
+    "componentRefs": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "outline": {
+      "layerId": 11,
+      "layerName": "Board Outline Layer",
+      "bounds": {
+        "left": 0,
+        "right": 1000,
+        "bottom": -800,
+        "top": 200
+      },
+      "units": "mil",
+      "saved": true,
+      "limitations": [
+        "Rectangular 25.4 × 25.4 mm outline is provisional.",
+        "Connector shell/body courtyard, receptacle opening-to-edge position, mating clearance and enclosure fit are unverified."
+      ]
+    },
+    "routing": {
+      "terminalState": "completed",
+      "routingCompleted": true,
+      "trackCount": 60,
+      "viaCount": 2,
+      "preRouteDrc": {
+        "state": "failed",
+        "totalCount": 30,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 6
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      },
+      "postRouteDrc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      },
+      "saved": true
+    }
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "artifacts": {
+      "gerber": {
+        "path": "exports/case-a-agent-provisional-gerber.zip",
+        "size": 27063,
+        "sha256": "5c6ffe938d12bf8791250f0b594a9b71dfff58ad7fedb0f2adf14d8546b9954f"
+      },
+      "bom": {
+        "path": "exports/case-a-agent-provisional-bom.csv",
+        "size": 1152,
+        "sha256": "d8d71881dbf9a247e884e4a3c6fee001ad65a748dc2c53e9def74b9c82ed50ec"
+      },
+      "pickAndPlace": {
+        "path": "exports/case-a-agent-provisional-pick-and-place.csv",
+        "size": 3688,
+        "sha256": "bd06e5b26fe5e38f746215dbd088491adb412a655e414599ab09102709d56071"
+      }
+    },
+    "validatedForManufacture": false
+  },
+  "scope": {
+    "schematicCreated": true,
+    "schematicVerified": true,
+    "pcbCreated": true,
+    "boardOutlineCreated": true,
+    "routingCompleted": true,
+    "pcbVerified": true,
+    "manufacturingExports": true,
+    "productionReady": false
+  },
+  "priorFailedAttempt": {
+    "runId": "2026-12-09T06-35-17-052Z-20f5b289-1b3e-4a40-a8cd-b43becf4e006",
+    "result": "failed_partial_write",
+    "projectUuid": "85181159699a4f8e8abcf9caf6d31609",
+    "schematicVerified": true,
+    "error": "createPcbFromSchematic: lceda-pro exited 1: EXECUTION_ERROR: new board association did not read back correctly",
+    "wroteToEda": true,
+    "diagnosis": "PCB and Board1_1 were present in getAllBoardsInfo with the exact schematic and PCB UUIDs after the action had reported failure. getBoardInfo readback was transiently incomplete immediately after creation.",
+    "resolution": "After waitForReady, if getBoardInfo does not return the requested UUID pair, reconcile against getAllBoardsInfo using exact schematicUuid and pcbUuid; fail closed if no exact match exists."
+  },
+  "limitations": [
+    "This verifies one constrained Case A run, not arbitrary circuit synthesis.",
+    "The outline is provisional; USB-C mating clearance and enclosure fit are unverified.",
+    "Electrical, thermal, stock and production sign-off were not performed. Do not fabricate from these draft exports.",
+    "API returned model ID deepseek-flash; no immutable model snapshot version was exposed."
+  ]
+}

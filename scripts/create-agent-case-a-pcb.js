@@ -39,9 +39,20 @@ if (!board) {
     createdBoard = true;
     if (!(await eda.dmt_Project.waitForReady())) throw new Error('project tree did not become ready after board association');
     board = await eda.dmt_Board.getBoardInfo(boardName);
+    if (board?.schematic?.uuid !== schematicUuid || board?.pcb?.uuid !== pcbUuid) {
+      // getBoardInfo may lag the project tree immediately after createBoard.
+      // Reconcile by the exact schematic/PCB UUID pair before failing closed.
+      const reconciledBoards = await eda.dmt_Board.getAllBoardsInfo();
+      board = (reconciledBoards ?? []).find(item =>
+        item.schematic?.uuid === schematicUuid && item.pcb?.uuid === pcbUuid,
+      );
+    }
   }
   if (board?.schematic?.uuid !== schematicUuid || board?.pcb?.uuid !== pcbUuid) {
-    throw new Error('new board association did not read back correctly');
+    throw new Error('new board association did not read back correctly: ' + JSON.stringify({
+      expected: { schematicUuid, pcbUuid },
+      observedBoard: board ?? null,
+    }));
   }
 }
 if (!board?.pcb?.uuid) throw new Error('verified schematic has a board without an associated PCB');
