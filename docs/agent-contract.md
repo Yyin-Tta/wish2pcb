@@ -1,43 +1,28 @@
-# Agent 接口契约（当前阶段）
+# Agent 接口契约
 
-当前实现的是模型和 EDA 适配器之间的**接口边界**，不是已经接入的 LLM 或 EDA 运行器。
+## 当前可运行边界
 
-## 流程
+自然语言解析、需求校验与 EDA 执行分成三个步骤。只有 `validateRequirements` 返回 `ready` 后，Agent 才会进入 EDA 执行器。
 
-1. `parseRequest(text)` 由未来的模型适配器实现，返回 `{ model, requirements }`。
-2. `model` 必须包含 `provider`、`name`、`version`，用于记录每次模型运行的可复现信息。
-3. `requirements` 进入 `validateRequirements`。缺少关键字段时返回澄清问题；非法字段返回错误。
-4. 只有校验结果为 `ready` 时，`runRequest` 才会调用可选的 `executeRequirements(requirements)`。
-5. 未配置模型时返回 `unavailable`；未配置执行器时只返回 `validated`，绝不声称已写入 EDA。
+1. `parseRequest(text)` 返回 `{ model, requirements }`。`model` 必须记录 `provider`、`name`、`version`，Responses API 也记录 `responseId`。
+2. 需求进入确定性校验。缺少输出电压时返回澄清问题；结构非法时返回错误，不调用 EDA。
+3. 当前 EDA 执行器只接受案例 A 的严格子集：USB-C/Type-C、5V 输入、3.3V 输出、一个 `indicator_led`。其他需求返回 `unsupported`，不会创建工程。
+4. 执行器通过官方 `lceda-pro invoke` 在明确指定的存活会话中新建 scratch 工程，写入已固定的案例 A 原理图，然后从工程回读网表、DRC、保存和持久化状态。
+5. 每次执行在 `out/agent-runs/<run-id>/` 写入阶段 JSON 和 `run.json`。运行状态最多为 `schematic_verified`；此阶段不创建 PCB、不导出制造文件，也不代表电气、机械、热或库存签核。
 
-## 当前需求结构示例
+## 运行
 
-```json
-{
-  "schemaVersion": 1,
-  "description": "USB-C 供电，3.3V，一个 LED",
-  "power": {
-    "inputVoltageV": 5,
-    "outputVoltageV": 3.3
-  },
-  "functions": [
-    { "type": "indicator_led", "count": 1 }
-  ],
-  "constraints": { "layers": 2 }
-}
+需要 Node.js 20+、本机官方 JLCEDA Pro CLI 与已连接会话；模型解析还需要 `OPENAI_API_KEY` 和 `OPENAI_MODEL`。
+
+```powershell
+lceda-pro session list
+$env:OPENAI_API_KEY = "..."
+$env:OPENAI_MODEL = "..."
+npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
-这是模型适配器应产生的结构化中间表示，不是自由文本解析能力的证明。真实设计写入执行器尚未实现。已实现只读器件库查询/筛选适配器，但不创建或修改工程；连接器不可用时不能跳过校验，也不能改用 GUI 操作。
-# Agent、模型解析与案例状态补记（2026-12-09）
+运行会在指定编辑器会话中新建并切换到一个 scratch 工程。不会修改当前工程内容，但会改变编辑器当前打开的工程。不要向未确认身份的会话执行。Agent 不会自动关闭会话。
 
-## 模型适配器
+## 限制
 
-实现 `src/openai-responses.js`，使用 Node.js 原生 fetch 请求可配置的 Responses API 地址，要求 `OPENAI_API_KEY` 与 `OPENAI_MODEL`，可用 `OPENAI_BASE_URL` 指向兼容服务。API 使用 JSON Schema 约束输出；成功报告服务返回的模型 ID 和 response ID，再由原有 `runRequest` 执行确定性需求校验。`npm run agent:parse -- "..."` 只解析并校验，不写 EDA。当前无模型密钥的隔离测试覆盖请求构造、模型来源记录、认证配置缺失、HTTP 错误与 JSON 解析；没有进行真实模型调用，因此不能声称模型端到端已跑通。尚未实现真实 EDA 写入执行器。
-
-## 离线案例扩展
-
-- B：固定 ESP32-C3/I2C 温度传感器需求结构通过校验；没有选器件、库存或生成 EDA 工程。
-- C：固定网表前后快照以器件和网络 allow-list 核对增量范围；测试会拒绝触及锁定器件/网络的改动。它不读取真实 A 工程、不执行修改。
-- F：固定不可修复 DRC 违规以失败状态和原始违规内容返回；没有在 EDA 现场制造 DRC 违规。
-
-所以六个命令入口是可复现的离线规则夹具，不等同于六个完整 EDA 案例。
+案例 A 模板的器件与连线仍有未签核的保护、电气、热、机械和库存问题。因此该执行器用于验证“模型解析→需求闸门→官方 CLI 写入→结构回读”链路，不是可投板的设计生成器。制造输出及 PCB 生成不在此执行器范围内。真实模型和 CLI 运行证据须按实际执行结果补入验收表；离线测试不能替代现场 EDA 验收。

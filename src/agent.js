@@ -4,8 +4,8 @@ const { validateRequirements } = require('./requirements');
 
 /**
  * Model/EDA-provider-neutral orchestration seam.
- * `parseRequest` and `executeRequirements` are injected adapters; this module
- * itself performs no network or EDA calls. Validation is always a write gate.
+ * Validation is a write gate; adapters are injected so offline parsing can never
+ * imply EDA access or a successful design.
  */
 async function runRequest({ text, parseRequest, executeRequirements }) {
   if (typeof text !== 'string' || text.trim() === '') {
@@ -15,7 +15,8 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
     return { status: 'unavailable', reason: '尚未配置自然语言解析模型。' };
   }
 
-  const parsed = await parseRequest(text.trim());
+  const requestText = text.trim();
+  const parsed = await parseRequest(requestText);
   if (!parsed || typeof parsed !== 'object') {
     return { status: 'invalid', errors: ['模型适配器必须返回结构化对象。'] };
   }
@@ -37,10 +38,15 @@ async function runRequest({ text, parseRequest, executeRequirements }) {
     };
   }
 
-  // This is the only execution edge. No model-produced data reaches it before
-  // the deterministic requirement gate above succeeds.
-  const execution = await executeRequirements(validation.requirements);
-  return { status: 'executed', requirements: validation.requirements, model, execution };
+  // No model-produced design data reaches the EDA adapter before deterministic validation.
+  const execution = await executeRequirements(validation.requirements, { model, requestText });
+  const failed = ['failed', 'unsupported', 'verification_failed'].includes(execution?.status);
+  return {
+    status: failed ? execution.status : 'executed',
+    requirements: validation.requirements,
+    model,
+    execution,
+  };
 }
 
 module.exports = { runRequest };

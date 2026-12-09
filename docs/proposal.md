@@ -54,6 +54,6 @@
 
 所有运行记录应注明日期、EasyEDA Pro/CLI/模型版本（如适用）、输入、命令、工程与文档标识、结构化回读、导出产物和限制。至少 3 个测试案例最终应能通过 README 给出的命令运行；依赖现场 EDA 的案例要明确说明前置条件。演示视频使用真实输入，并展示正常流程和变更或异常处理；README 与视频简介包含 `#嘉立创EDA AI生态热身赛`。
 
-当前已增加模型/EDA 适配器边界和写入前的确定性校验闸门，契约见 [agent-contract.md](agent-contract.md)。这只是离线接口与测试替身，尚未接入真实模型或 EDA 执行器。
+当前已增加模型/EDA 适配器边界和写入前的确定性校验闸门，并实现案例 A 受限执行器代码，契约见 [agent-contract.md](agent-contract.md)。执行器预期通过 Responses API 与官方 CLI 完成“解析→校验→scratch 原理图写入→网表/DRC/持久化回读”；该统一流程尚未现场运行验收，不能据此声称 Agent 端到端已通过。
 
 本机 JLCEDA Pro 4.1.126 在线只读探测已确认 LIB_Device.batchSearchDevices 的结果字段，并复现 1x2P 模糊搜索只返回 C2887121（标题/符号/封装均指向 1x4P）的误命中；证据和复现命令见 [device-catalog-probe.md](device-catalog-probe.md)。当前器件 API 回读未提供库存或额定电气参数，相关筛选保持 fail-closed。
