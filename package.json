@@ -13,7 +13,9 @@
     "agent:parse:env": "node --env-file=.env scripts/parse-request.js",
     "agent:case-a:env": "node --env-file=.env scripts/run-agent-case-a.js",
     "case-b:probe": "node scripts/probe-case-b-devices.js",
-    "case-b:geometry": "node scripts/audit-case-b-library-geometry.js"
+    "case-b:geometry": "node scripts/audit-case-b-library-geometry.js",
+    "agent:case-b": "node scripts/run-agent-case-b-plan.js",
+    "agent:case-b:env": "node --env-file=.env scripts/run-agent-case-b-plan.js"
   },
   "engines": {
     "node": ">=20"

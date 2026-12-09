@@ -38,7 +38,7 @@ npm run case -- E  # no_match：4 针候选不满足 2 针约束
 npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 ```
 
-A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。B 还校验 SHT30 九个引脚映射、ADDR strap、100 nF 去耦声明和未解决项；它仍是离线计划夹具，不生成原理图。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 `npm test` 共 40 项，全部通过；Agent 核心已增加可选的设计规划/计划校验闸门，测试验证 Case B 缺少计划、计划无效或仍需审查时不会触发执行器，但真实 Case B 模型规划器和 CLI 执行器尚未接线。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
+A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。B 还校验 SHT30 九个引脚映射、ADDR strap、100 nF 去耦声明和未解决项；新增 `npm run agent:case-b -- "需求"` 可调用模型进行独立规划/澄清，但目前不连接 CLI、不写入 EDA。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 `npm test` 共 46 项，全部通过；Agent 核心具有设计规划/计划校验闸门。Case B 已接入 Responses API 规划适配器和独立规划命令，模型可返回计划或澄清；确定性 SHT30 校验仍会阻止未解决的上拉/电气/布局审查项。目前 Case B 没有 CLI 执行器，规划命令不会写入 EDA，也未宣称端到端完成。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
 
 ## 案例 C：真实工程增量改版
 
@@ -103,6 +103,14 @@ npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 ```powershell
 npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID
 ```
+
+### Case B Agent 规划（只规划，不写入 EDA）
+
+```powershell
+npm run agent:case-b:env -- "ESP32-C3 + SHT30 温湿度板，输入 5V 输出 3.3V"
+```
+
+命令调用模型解析需求和生成 SHT30 计划，再由确定性校验器检查。缺少信息或存在未关闭审查项时返回 `needs_clarification`；本命令没有 EDA 执行器，因此不会新建/修改工程。2026-12-09 已用配置模型完成真实 API 规划复跑，模型如实提出澄清并停止；脱敏记录见 `docs/evidence/case-b-agent-planning-2026-12-09.json`。
 
 ### Case B 符号引脚与封装焊盘编号审计
 
