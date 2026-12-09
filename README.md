@@ -6,11 +6,11 @@ wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话
 
 本项目报名 **AI Agent 赛道**，目标不是用模型直接“画电路”，而是让模型负责需求澄清、规格约束和流程编排，由经过验证的电路模板、器件规则及 EDA 工具执行设计，并以网表、DRC 和制造文件回读作为证据。
 
-## 当前状态（2026-12-08）
+## 当前状态（2026-12-09）
 
 - 通用 CLI/API 工程处理链曾由 [`spike/README.md`](spike/README.md) 验证，但它不是案例 A 的电气设计。
 - 2026-12-08 已通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日继续通过官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。封装与莱联供应商推荐焊盘尺寸核对 30/30 通过；证据索引见 `docs/case-a-pcb-cli.md`。
-- 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品，也不等于下面所有验收案例通过。现已增加离线需求校验和器件硬约束筛选核心，尚未接入自然语言模型或通用 EDA 自动建板。
+- 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品，也不等于下面所有验收案例通过。现已增加离线需求校验、器件硬约束筛选和可配置 Responses API 解析适配器；尚未有真实模型调用证据，也未实现通用 EDA 写入执行器。
 - 项目开发窗口：2026-12-03 至 2027-02-12。按约 9 周推进；每个功能以可重复运行的案例和可留存的 EDA 回读证据验收。
 
 ## 立项目标与验收
@@ -25,15 +25,18 @@ wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话
 npm test
 ```
 
-项目包含 3 个可单独运行的离线案例入口（Node.js 20+，无需依赖或 EDA）：
+项目包含 6 个可单独运行的离线案例入口（Node.js 20+，无需依赖或 EDA）：
 
 ```powershell
-npm run case -- A  # 预期 ready：A 的结构化需求通过（不是电路设计通过）
-npm run case -- D  # 预期 needs_clarification：缺输出电压，不进入执行
-npm run case -- E  # 预期 no_match：记录中的 1x4P 候选被 2 针约束拒绝
+npm run case -- A  # ready：结构化需求校验，不代表电路通过
+npm run case -- B  # ready：ESP32-C3/I2C 需求结构夹具
+npm run case -- C  # within_scope：固定网表增量 allow-list 夹具
+npm run case -- D  # needs_clarification：缺输出电压
+npm run case -- E  # no_match：4 针候选不满足 2 针约束
+npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 ```
 
-A/D 是确定性结构化输入；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 16 项 `npm test` 覆盖需求校验、执行闸门、器件数据映射/冲突、模型元数据、案例 A USB-C 封装尺寸审计，以及已留档 Gerber/BOM/坐标导出的哈希和结构核验。以上仍不是 3 个完整 EDA 案例：离线测试不调用真实模型、不写入 EDA；制造文件是已生成的临时证据而非由测试生成，且不可投板。完整案例状态仍以验收表为准。
+A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 23 项 `npm test` 覆盖需求校验、执行闸门、器件数据映射/冲突、模型元数据、案例 A USB-C 封装尺寸审计，以及已留档 Gerber/BOM/坐标导出的哈希和结构核验。这六项仍不是完整 EDA 案例：离线测试不调用真实模型、不写入 EDA；制造文件是已生成的临时证据而非由测试生成，且不可投板。完整案例状态仍以验收表为准。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 
@@ -50,3 +53,18 @@ npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.
 CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；目前只有离线规则测试入口，Agent 的统一运行命令与真实 EDA 集成安装步骤仍待实现。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
 
 欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛
+## 可配置模型解析（真实 API，需自行配置密钥）
+
+当前提供 OpenAI Responses API 适配器。Node.js 20+ 环境变量：`OPENAI_API_KEY`、`OPENAI_MODEL`；可选 `OPENAI_BASE_URL`（默认 `https://api.openai.com/v1`，自定义地址须兼容 Responses API 的 JSON Schema 输出格式）。运行：
+
+```powershell
+$env:OPENAI_API_KEY = "你的密钥"
+$env:OPENAI_MODEL = "你有权限使用的模型ID"
+npm run agent:parse -- "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
+```
+
+命令只调用模型并对结构化需求做本地确定性校验，当前不执行 EDA 写入。响应会记录 API 返回的 model ID 与 response ID；没有密钥、模型错误、JSON 解析失败均 fail closed。仓库测试使用 mock HTTP 响应，不会访问模型服务。不要提交密钥或把模型解析结果当作电气签核。
+
+## 案例入口边界
+
+`npm run case -- A|B|C|D|E|F` 可运行六个离线回归夹具。B 验需求结构；C 对固定前后网表数据检查器件和网络 allow-list；F 确认固定 DRC 违规会以失败返回。B/C/F 不是实时器件搜索、真实工程增量修改或现场 DRC；真实 EDA 端到端验收状态仍以 `docs/acceptance.md` 为准。

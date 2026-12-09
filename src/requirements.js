@@ -41,7 +41,7 @@ function validateRequirements(input) {
   }
 
   const inputVoltageV = input.power.inputVoltageV;
-  if (inputVoltageV !== undefined &&
+  if (inputVoltageV !== undefined && inputVoltageV !== null &&
       (!Number.isFinite(inputVoltageV) || inputVoltageV <= 0)) {
     return {
       status: 'invalid',

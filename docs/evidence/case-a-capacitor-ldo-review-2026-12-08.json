@@ -61,11 +61,13 @@
     "LdoInputRangeScreen": "5V nominal lies within 1.45-5.5V; system-level transient/overvoltage protection not assessed",
     "loadAndThermal": "bounded only for single LED branch: ~0.9-1.5mA first-order nominal estimate, <~1.6mA with output/resistor limits; LDO power <~4mW steady-state at 5.5V, but LED low-current Vf and system transient/load boundary not fully verified",
     "esdAndUsbVbusProtection": "not present in current schematic / review required",
-    "caseAProductionReady": false
+    "caseAProductionReady": false,
+    "usbTypeCProtection": "critical design gap: no VBUS OVP/surge protection and no CC1/CC2 short-to-VBUS/IEC ESD protection in current schematic; do not use with uncontrolled source/cable until protection architecture is reviewed"
   },
   "limitations": [
     "This is datasheet screening, not laboratory validation.",
     "The exact 5V 0805 DC-bias curve point and effective output capacitance at 3.3V were not transcribed from a primary numerical dataset.",
-    "USB-C sink electrical compliance, VBUS transients, ESD, enclosure/connector fit, and manufacturing remain unverified."
+    "USB-C sink electrical compliance, VBUS transients, ESD, enclosure/connector fit, and manufacturing remain unverified.",
+    "TI Type-C protection guidance warns a 20V VBUS-to-CC short can occur even in nominal 5V-only systems; current direct CC-to-Rd and unprotected LDO input have not been qualified for this fault."
   ]
 }

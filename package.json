@@ -6,9 +6,8 @@
   "scripts": {
     "test": "node --test",
     "eda:select": "node scripts/select-device.js",
-    "case": "node scripts/run-case.js"
+    "case": "node scripts/run-case.js",
+    "agent:parse": "node scripts/parse-request.js"
   },
-  "engines": {
-    "node": ">=20"
-  }
+  "engines": { "node": ">=20" }
 }
