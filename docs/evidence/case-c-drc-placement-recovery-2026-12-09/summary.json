@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "case": "C",
+  "purpose": "真实验证 Case C 新增 LED 摆位的有界 DRC 恢复、fresh DRC 闸门和后续布线。冲突坐标仅用于一次性负向注入。",
+  "eda": {
+    "cli": "lceda-pro.exe",
+    "version": "4.1.126.e878aa07"
+  },
+  "run": {
+    "runId": "2026-12-09T05-32-02-356Z-case-c",
+    "projectId": "83d372fc1a1f4fa5bc3cf64802154e52",
+    "status": "manufacturing_exported",
+    "stages": [
+      {
+        "name": "readback-case-c-incremental-led",
+        "status": "passed"
+      },
+      {
+        "name": "add-case-a-second-led",
+        "status": "passed"
+      },
+      {
+        "name": "apply-case-a-second-led-to-pcb",
+        "status": "passed"
+      },
+      {
+        "name": "repair-case-c-pre-route-placement",
+        "status": "passed"
+      },
+      {
+        "name": "verify-case-c-pre-route-drc",
+        "status": "passed"
+      },
+      {
+        "name": "route-case-a-second-led-update",
+        "status": "passed"
+      },
+      {
+        "name": "readback-case-c-incremental-led",
+        "status": "passed"
+      },
+      {
+        "name": "export-agent-case-a-manufacturing",
+        "status": "passed"
+      }
+    ]
+  },
+  "injectedCondition": {
+    "description": "在 disposable Case A 基线上将 R4 临时放到 (500,-500)，形成真实 Safe Spacing 违规；该故障注入只影响该工程。",
+    "initialDrc": {
+      "state": "failed",
+      "totalCount": 9,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 2
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ],
+      "violations": [
+        {
+          "ruleName": "copperThickness1oz",
+          "errorType": "Safe Spacing",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 537.0386,
+            "y": -499.9987
+          },
+          "obj1": "fe94a1d635266c4c",
+          "obj1Type": "Track",
+          "obj2": "c2efeed8a862f2d7e7",
+          "obj2Type": "SMD Pad",
+          "explanation": "copperThickness1oz",
+          "minDistance": 0,
+          "clearance": 0.59843,
+          "globalIndex": "err134"
+        },
+        {
+          "ruleName": "copperThickness1oz",
+          "errorType": "Safe Spacing",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 537.0386,
+            "y": -499.9987
+          },
+          "obj1": "538584e7a0259e6e",
+          "obj1Type": "Track",
+          "obj2": "c2efeed8a862f2d7e7",
+          "obj2Type": "SMD Pad",
+          "explanation": "copperThickness1oz",
+          "minDistance": 0,
+          "clearance": 0.59843,
+          "globalIndex": "err135"
+        },
+        {
+          "ruleName": "copperThickness1oz",
+          "errorType": "Safe Spacing",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 513.7845,
+            "y": -517.008
+          },
+          "obj1": "c2efeed8a862f2d7e7",
+          "obj1Type": "SMD Pad",
+          "obj2": "21fe003745044aa4e17",
+          "obj2Type": "SMD Pad",
+          "explanation": "copperThickness1oz",
+          "minDistance": 0,
+          "clearance": 0.59843,
+          "globalIndex": "err136"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 890.4719999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "20b81e1121bf23d7e15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err137"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 770.472,
+            "y": -630.002
+          },
+          "obj1": "6c96e69aa4398a93e15",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err138"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 470.34,
+            "y": -500
+          },
+          "obj1": "c2efeed8a862f2d7e8",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err139"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 448.8149999999999,
+            "y": -537.4
+          },
+          "obj1": "21fe003745044aa4e14",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err140"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 949.5319999999999,
+            "y": -730.0020000000001
+          },
+          "obj1": "20b81e1121bf23d7e16",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err141"
+        },
+        {
+          "ruleName": "Common",
+          "errorType": "No Connection",
+          "layerIds": [
+            1
+          ],
+          "position": {
+            "x": 529.66,
+            "y": -500
+          },
+          "obj1": "c2efeed8a862f2d7e7",
+          "obj1Type": "SMD Pad",
+          "explanation": "Common",
+          "globalIndex": "err142"
+        }
+      ]
+    }
+  },
+  "recovery": {
+    "strategy": "独立 CLI 阶段将 R4/D2 恢复到此前 DRC=0 的已验证坐标，并保存/回读。",
+    "action": "actions/04-repair-case-c-pre-route-placement.json",
+    "before": {
+      "R4": {
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "after": {
+      "R4": {
+        "x": 810,
+        "y": -730,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "saved": true,
+    "freshPreRouteDrc": {
+      "state": "failed",
+      "totalCount": 6,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ],
+      "classification": "safe_to_route: Clearance Error=0 and Connection Error=3 are expected before routing; totalCount includes only the three unfinished connections."
+    },
+    "preRouteAction": "actions/05-verify-case-c-pre-route-drc.json"
+  },
+  "routing": {
+    "action": "actions/06-route-case-a-second-led-update.json",
+    "beforeDrc": "failed",
+    "afterDrc": "passed",
+    "totalCount": 0,
+    "tracks": 69,
+    "vias": 1
+  },
+  "manufacturing": {
+    "freshDrc": "passed",
+    "totalCount": 0,
+    "artifacts": [
+      {
+        "type": "gerber",
+        "path": "docs/evidence/case-c-drc-placement-recovery-2026-12-09/exports/case-c-provisional-gerber.zip",
+        "size": 27962,
+        "sha256": "7c3f3415620c78715fe053dce03453fd2eb178c8190f1d5af104bf4afb1053e4"
+      },
+      {
+        "type": "bom",
+        "path": "docs/evidence/case-c-drc-placement-recovery-2026-12-09/exports/case-c-provisional-bom.csv",
+        "size": 1164,
+        "sha256": "dc47b43b489669210eb1fde306896f86f0ffcfbf91d3c095ec1b71062d185991"
+      },
+      {
+        "type": "pickAndPlace",
+        "path": "docs/evidence/case-c-drc-placement-recovery-2026-12-09/exports/case-c-provisional-pick-and-place.csv",
+        "size": 4516,
+        "sha256": "1c41e5b9e069e4214389e14b245856bc8936b006216ca0ef4c0468ba9fa002e7"
+      }
+    ]
+  },
+  "productionReady": false,
+  "limitations": [
+    "恢复策略仅适用于 Case C 新增 R4/D2 的已验证摆位回退。",
+    "其他 DRC 类别仍 fail closed；通用布局修复及电气/热/机械生产签核不在本次验收范围。"
+  ]
+}

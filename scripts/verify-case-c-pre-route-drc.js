@@ -1,0 +1,13 @@
+const args = __CLI__.args ?? {};
+const { projectId, schematicUuid, pcbUuid, boardName } = args;
+if (![projectId, schematicUuid, pcbUuid, boardName].every(value => typeof value === 'string' && value)) throw new Error('projectId, schematicUuid, pcbUuid and boardName are required');
+const project = await eda.dmt_Project.getCurrentProjectInfo();
+if (project?.uuid !== projectId) throw new Error('project identity mismatch');
+const board = await eda.dmt_Board.getBoardInfo(boardName);
+if (board?.schematic?.uuid !== schematicUuid || board?.pcb?.uuid !== pcbUuid) throw new Error('board association mismatch');
+const tabId = await eda.dmt_EditorControl.openDocument(pcbUuid);
+if (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId, 60000))) throw new Error('PCB failed to open for fresh pre-route DRC');
+const components = await eda.pcb_PrimitiveComponent.getAll();
+const positions = Object.fromEntries(components.filter(component => ['R4', 'D2'].includes(component.getState_Designator())).map(component => [component.getState_Designator(), { x: component.getState_X(), y: component.getState_Y(), rotation: component.getState_Rotation() }]));
+const drc = await eda.pcb_Drc.checkDetailed({ includeGroups: true });
+return { projectId, schematicUuid, pcbUuid, boardName, tabId, positions, drc, routingStarted: false };

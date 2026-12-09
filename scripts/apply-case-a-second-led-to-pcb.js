@@ -32,7 +32,7 @@ for (const [ref, target] of Object.entries(plan)) {
   if (result === false) throw new Error('PCB placement update returned false for ' + ref);
 }
 const rereadObjects = await eda.pcb_PrimitiveComponent.getAll();
-const after = Object.fromEntries(rereadObjects.map(component => [component.getState_Designator(), {
+let after = Object.fromEntries(rereadObjects.map(component => [component.getState_Designator(), {
   supplierId: component.getState_SupplierId(), x: component.getState_X(), y: component.getState_Y(), rotation: component.getState_Rotation(),
   pads: (component.getState_Pads() ?? []).map(pad => ({ number: pad.padNumber, net: pad.net })),
 }]));

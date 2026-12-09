@@ -46,7 +46,7 @@ function main() {
     if (!envelope.ok) throw new Error(name + ' invocation failed: ' + JSON.stringify(envelope.error));
     if (!success(envelope.value)) {
       const value = envelope.value || {};
-      const diagnostics = Object.fromEntries(['drc', 'beforeDrc', 'afterDrc', 'routingCompleted', 'pcbVerified'].filter(key => value[key] !== undefined).map(key => [key, value[key]]));
+      const diagnostics = Object.fromEntries(['drc', 'placementRepair', 'beforeDrc', 'afterDrc', 'routingCompleted', 'pcbVerified'].filter(key => value[key] !== undefined).map(key => [key, value[key]]));
       throw new Error(name + ' returned an unsuccessful business result' + (Object.keys(diagnostics).length ? ': ' + JSON.stringify(diagnostics) : ''));
     }
     log.stages.push({ name, status: 'passed' }); save();
@@ -72,9 +72,21 @@ function main() {
     fs.writeFileSync(runtimeBaselinePath, JSON.stringify({ schemaVersion: 1, projectId: options.project, components: initialNetlist.components, nets: initialNetlist.nets }, null, 2) + '\n');
     const added = invoke('add-case-a-second-led', { projectId: options.project, schematicUuid: options.schematic, expectedRefs: Object.keys(baseline.components) }, value => value.diff.status === 'within_scope' && value.drc.count === 0 && value.saved && value.persisted.ok);
     const pcb = invoke('apply-case-a-second-led-to-pcb', identityArgs, value => {
-      const groups = value.drc && value.drc.groups;
-      const preRouteDrcSafe = Array.isArray(groups) && groups.every(group => group.name === 'Connection Error' || group.count === 0) && groups.find(group => group.name === 'Connection Error')?.count === 3;
-      return value.saved && value.scope.secondLedImported && value.scope.newPadsMatchedSchematic && preRouteDrcSafe;
+      const groups = value.drc?.groups;
+      return value.saved && value.scope.secondLedImported && value.scope.newPadsMatchedSchematic
+        && Array.isArray(groups) && groups.every(group => ['Connection Error', 'Clearance Error'].includes(group.name) || group.count === 0)
+        && Number.isInteger(groups.find(group => group.name === 'Connection Error')?.count)
+        && groups.find(group => group.name === 'Connection Error').count <= 3;
+    });
+    const clearanceCount = pcb.drc.groups.find(group => group.name === 'Clearance Error')?.count || 0;
+    const placementRepair = clearanceCount > 0
+      ? invoke('repair-case-c-pre-route-placement', identityArgs, value => value.saved && value.freshDrcRequired && value.positions?.R4?.x === 810 && value.positions?.R4?.y === -730 && value.positions?.D2?.x === 920 && value.positions?.D2?.y === -730)
+      : { attempted: false, reason: null };
+    const preRoute = invoke('verify-case-c-pre-route-drc', identityArgs, value => {
+      const groups = value.drc?.groups;
+      return value.positions?.R4?.x === 810 && value.positions?.R4?.y === -730 && value.positions?.D2?.x === 920 && value.positions?.D2?.y === -730
+        && Array.isArray(groups) && groups.every(group => group.name === 'Connection Error' || group.count === 0)
+        && groups.find(group => group.name === 'Connection Error')?.count === 3;
     });
     const routing = invoke('route-case-a-second-led-update', { projectId: options.project, pcbUuid: options.pcb, boardName: options.board }, value => value.routingCompleted && value.pcbVerified);
     const current = invoke('readback-case-c-incremental-led', identityArgs, value => value.project.uuid === options.project && value.schematic.drcCount === 0 && value.pcb.drc.state === 'passed' && value.pcb.drc.totalCount === 0);
@@ -85,7 +97,7 @@ function main() {
       const file = exportResult.files[key], bytes = Buffer.from(file.base64, 'base64'); fs.writeFileSync(path.join(artifactsDir, filename), bytes);
       artifactRecords.push({ type: key, path: path.join(artifactsDir, filename), size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') });
     }
-    const evidence = { schemaVersion: 1, date: new Date().toISOString().slice(0, 10), case: 'C', project: { uuid: options.project }, baseline: { components: baseline.components, nets: baseline.nets }, current: { components: current.schematic.components, nets: current.schematic.nets }, schematicDrc: current.schematic.drcCount, pcb: current.pcb, addResult: added.diff, routing: { requestedNets: routing.requestedNets, beforeDrc: routing.beforeDrc, afterDrc: routing.afterDrc, trackCount: routing.afterTrackCount, viaCount: routing.afterViaCount }, manufacturing: { drc: exportResult.drc, artifacts: artifactRecords }, productionReady: false };
+    const evidence = { schemaVersion: 1, date: new Date().toISOString().slice(0, 10), case: 'C', project: { uuid: options.project }, baseline: { components: baseline.components, nets: baseline.nets }, current: { components: current.schematic.components, nets: current.schematic.nets }, schematicDrc: current.schematic.drcCount, pcb: current.pcb, addResult: added.diff, preRouteDrc: preRoute.drc, placementRepair: { attempted: clearanceCount > 0, initialDrc: pcb.drc, recovery: placementRepair }, routing: { requestedNets: routing.requestedNets, beforeDrc: routing.beforeDrc, afterDrc: routing.afterDrc, trackCount: routing.afterTrackCount, viaCount: routing.afterViaCount }, manufacturing: { drc: exportResult.drc, artifacts: artifactRecords }, productionReady: false };
     const evidencePath = path.join(outDir, 'evidence.json'); fs.writeFileSync(evidencePath, JSON.stringify(evidence, null, 2) + '\n');
     const diffResult = spawnSync(process.execPath, [path.resolve('scripts/compare-case-c-netlists.js'), runtimeBaselinePath, evidencePath], { encoding: 'utf8', windowsHide: true });
     if (diffResult.status !== 0) throw new Error('Netlist allow-list comparison failed: ' + (diffResult.stderr || diffResult.stdout).slice(-3000));

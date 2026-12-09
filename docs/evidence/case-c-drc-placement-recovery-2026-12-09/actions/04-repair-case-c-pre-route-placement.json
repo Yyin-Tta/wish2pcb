@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "value": {
+    "projectId": "83d372fc1a1f4fa5bc3cf64802154e52",
+    "schematicUuid": "33acb4f27d3d074b",
+    "pcbUuid": "3c433e20d5249b40",
+    "boardName": "Board1_1",
+    "tabId": "3c433e20d5249b40@83d372fc1a1f4fa5bc3cf64802154e52",
+    "before": {
+      "R4": {
+        "x": 500,
+        "y": -500,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "positions": {
+      "R4": {
+        "x": 810,
+        "y": -730,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 920,
+        "y": -730,
+        "rotation": 0
+      }
+    },
+    "saved": true,
+    "strategy": "restore previously DRC-clean Case C LED coordinates",
+    "freshDrcRequired": true
+  },
+  "logs": [],
+  "durationMs": 145
+}
