@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const { randomUUID, createHash } = require('node:crypto');
 const { ACTION_CONTRACTS, createCaseAActions } = require('./case-a-actions');
 const { matchCaseA } = require('./case-a-template');
-const { buildCaseAIr, validateDesignIr, compilePlacementPlan, compileExpectedNetlist } = require('./case-a-design-ir');
+const { validateDesignIr, compilePlacementPlan, compileExpectedNetlist } = require('./case-a-design-ir');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 
@@ -50,6 +50,9 @@ function createCaseAExecutor({
       return { status: 'unsupported', wroteToEda: false, reason: match.reason };
     }
 
+    if (!context.designPlan || typeof context.designPlan !== 'object') {
+      return { status: 'failed', wroteToEda: false, writeAttempted: false, reason: 'Agent must provide a validated designPlan before the EDA executor can start.' };
+    }
     const runId = `${now().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}`;
     const runDirectory = path.resolve(outputRoot, runId);
     fs.mkdirSync(runDirectory, { recursive: true });
@@ -169,7 +172,7 @@ function createCaseAExecutor({
       persistRecord();
 
       activeStage = 'compile_design';
-      designIr = buildCaseAIr(requirements);
+      designIr = context.designPlan;
       const irValidation = validateDesignIr(designIr);
       if (irValidation.status !== 'ready') throw new Error(`design IR validation failed: ${irValidation.errors.join(' ')}`);
       placementPlan = compilePlacementPlan(designIr);

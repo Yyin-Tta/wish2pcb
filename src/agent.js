@@ -40,7 +40,9 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     if (typeof planDesign === 'function') {
       planned = await planDesign(validation.requirements, { model, requestText });
     }
-    if (!planned || planned.status === 'needs_clarification') {
+    if (planned?.status === 'unsupported') {
+      return { status: 'unsupported', model, requirements: validation.requirements, reason: planned.reason ?? '当前 Agent 尚无适用的设计规划模板。' };
+    }    if (!planned || planned.status === 'needs_clarification') {
       return {
         status: 'needs_clarification',
         model,

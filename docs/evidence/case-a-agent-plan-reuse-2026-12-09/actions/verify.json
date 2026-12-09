@@ -1,0 +1,70 @@
+{
+  "projectId": "2399479700d84556870e1a5ee93f8965",
+  "schematicUuid": "dfeb703a716b7dce",
+  "pageUuid": "650610fa0025a756",
+  "tabId": "650610fa0025a756@2399479700d84556870e1a5ee93f8965",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796806512284,
+    "endTime": 1796806512718
+  },
+  "componentDesignators": [
+    "J1",
+    "U1",
+    "C1",
+    "C2",
+    "R1",
+    "D1",
+    "R2",
+    "R3"
+  ],
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "D1",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 37,
+    "passed": 37,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

@@ -3,6 +3,8 @@
 const { runRequest } = require('../src/agent');
 const { createResponsesParser } = require('../src/openai-responses');
 const { createCaseAExecutor } = require('../src/case-a-eda-executor');
+const { matchCaseA } = require('../src/case-a-template');
+const { buildCaseAIr, validateDesignIr } = require('../src/case-a-design-ir');
 
 function parseArgs(argv) {
   let sessionId;
@@ -29,9 +31,14 @@ function parseArgs(argv) {
   const result = await runRequest({
     text,
     parseRequest: createResponsesParser(),
+    planDesign: async requirements => {
+      const match = matchCaseA(requirements);
+      if (!match.supported) return { status: 'unsupported', reason: match.reason };
+      return { status: 'planned', designPlan: buildCaseAIr(requirements) };
+    },
+    validateDesignPlan: validateDesignIr,
     executeRequirements: createCaseAExecutor({ sessionId }),
-  });
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  });  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   if (['needs_clarification', 'schematic_verified', 'pcb_verified', 'manufacturing_exported'].includes(result.status)) return;
   if (['unsupported', 'verification_failed', 'failed_partial_write', 'failed'].includes(result.status)) process.exitCode = 3;
   else if (result.status !== 'validated') process.exitCode = 2;

@@ -5,6 +5,9 @@ const assert = require('node:assert/strict');
 const { runRequest } = require('../src/agent');
 const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
 const { CASE_B } = require('../src/cases');
+const { buildCaseAIr, validateDesignIr } = require('../src/case-a-design-ir');
+const { matchCaseA } = require('../src/case-a-template');
+const { createCaseAExecutor } = require('../src/case-a-eda-executor');
 
 const model = { provider: 'fixture', name: 'test-parser', version: '1' };
 
@@ -112,4 +115,59 @@ test('Agent planning stage can ask the user before the EDA executor is reachable
   assert.equal(plannedRequirements.requirements.functions[0].type, 'mcu_esp32c3');
   assert.equal(plannedRequirements.context.model.name, model.name);
   assert.equal(executeCalls, 0);
+});
+test('Case A Agent validates and passes the exact structured plan to its executor', async () => {
+  let executorContext;
+  const result = await runRequest({
+    text: 'USB-C 供电，5V 输入，3.3V 输出，一个 LED',
+    parseRequest: async () => ({ model, requirements: {
+      schemaVersion: 1,
+      description: 'USB-C 供电单 LED',
+      power: { inputVoltageV: 5, outputVoltageV: 3.3 },
+      functions: [{ type: 'indicator_led', count: 1 }],
+      constraints: { layers: 2 },
+    } }),
+    planDesign: async requirements => {
+      assert.equal(matchCaseA(requirements).supported, true);
+      return { status: 'planned', designPlan: buildCaseAIr(requirements) };
+    },
+    validateDesignPlan: validateDesignIr,
+    executeRequirements: async (_requirements, context) => {
+      executorContext = context;
+      return { status: 'schematic_verified', wroteToEda: false, testDouble: true };
+    },
+  });
+  assert.equal(result.status, 'schematic_verified');
+  assert.equal(validateDesignIr(executorContext.designPlan).status, 'ready');
+  assert.equal(executorContext.designPlan.schema, 'wish2pcb.design-ir');
+  assert.equal(executorContext.designPlan.source.requirements.power.outputVoltageV, 3.3);
+});
+
+test('Case A planning returns unsupported without entering the executor for out-of-template requests', async () => {
+  let executeCalls = 0;
+  const result = await runRequest({
+    text: 'USB-C 供电，给 ESP32-C3 供电',
+    parseRequest: async () => ({ model, requirements: CASE_B }),
+    planDesign: async () => ({ status: 'unsupported', reason: '仅支持固定单 LED 模板。' }),
+    validateDesignPlan: validateDesignIr,
+    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
+  });
+  assert.equal(result.status, 'unsupported');
+  assert.match(result.reason, /固定单 LED/);
+  assert.equal(executeCalls, 0);
+});
+test('Case A executor refuses to start CLI unless the Agent provides its validated plan', async () => {
+  let cliInvocations = 0;
+  const executor = createCaseAExecutor({ sessionId: 'test-session', invoke: () => { cliInvocations += 1; } });
+  const result = await executor({
+    schemaVersion: 1,
+    description: 'USB-C 供电单 LED',
+    power: { inputVoltageV: 5, outputVoltageV: 3.3 },
+    functions: [{ type: 'indicator_led', count: 1 }],
+    constraints: { layers: 2 },
+  });
+  assert.equal(result.status, 'failed');
+  assert.equal(result.writeAttempted, false);
+  assert.equal(result.wroteToEda, false);
+  assert.equal(cliInvocations, 0);
 });
