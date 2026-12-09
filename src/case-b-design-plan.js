@@ -2,7 +2,7 @@
 const { ESP32C3_MODULE_PINS, validateEsp32C3ModulePlan } = require('./case-b-esp32c3-pin-plan');
 const { validateSht30PinPlan } = require('./case-b-sht30-pin-plan');
 
-function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
+function validateCaseBDesignPlan(plan, requirements, { requestText } = {}) {
   const errors = [];
   const reviewItems = [];
   const missing = [];
@@ -123,6 +123,15 @@ function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   if (Number.isFinite(decisions?.power?.currentBudgetMA) && decisions.power.currentBudgetMA <= 0) errors.push('power.currentBudgetMA 必须大于 0。');
   if (decisions?.power?.regulatorPart && !Object.values(plan.components ?? {}).some(component => component?.kind === 'regulator' && component.partNumber === decisions.power.regulatorPart)) errors.push('power.regulatorPart 未对应到 components 中具有相同 partNumber 的稳压器实例。');
   if (decisions?.programming?.interface != null && !['USB', 'UART', 'NONE'].includes(decisions.programming.interface)) errors.push('programming.interface 必须是 USB、UART 或 NONE。');
+  const requestedLayers = requirements?.constraints?.layers;
+  if (Number.isInteger(requestedLayers) && Number.isInteger(decisions?.pcb?.layers) && decisions.pcb.layers !== requestedLayers) {
+    errors.push(`pcb.layers=${decisions.pcb.layers} 与用户需求 constraints.layers=${requestedLayers} 不一致。`);
+  }
+  const usbProgramming = requirements?.constraints?.usbProgramming;
+  if (typeof usbProgramming === 'boolean' && decisions?.programming?.interface != null) {
+    if (usbProgramming && decisions.programming.interface !== 'USB') errors.push('用户要求 USB 编程，但 decisions.programming.interface 不是 USB。');
+    if (!usbProgramming && decisions.programming.interface === 'USB') errors.push('用户明确未要求 USB 编程，计划不得擅自选择 USB 接口。');
+  }
   const requiredProgrammingNets = {
     USB: [['26', 'USB_D-'], ['27', 'USB_D+']],
     UART: [['30', 'UART_RX'], ['31', 'UART_TX']],

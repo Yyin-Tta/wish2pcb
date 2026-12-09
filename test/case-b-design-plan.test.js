@@ -158,3 +158,21 @@ test('composite Case B validator names assigned ESP32-C3 strap pins in review ou
   assert.equal(result.status, 'structurally_valid_needs_review');
   assert.equal(result.reviewItems.some(item => /GPIO2 \(pad 5\).*SDA.*复位采样电平/.test(item)), true);
 });
+
+
+test('composite Case B validator enforces explicit layer and USB-programming requirements', () => {
+  const candidate = plan();
+  candidate.decisions.pcb.layers = 2;
+  candidate.decisions.programming.interface = 'UART';
+  const result = validateCaseBDesignPlan(candidate, {
+    constraints: { layers: 4, usbProgramming: true },
+  });
+  assert.equal(result.status, 'invalid');
+  assert.equal(result.errors.some(error => /pcb.layers=2.*constraints.layers=4/.test(error)), true);
+  assert.equal(result.errors.some(error => /用户要求 USB 编程/.test(error)), true);
+
+  const deniedUsb = plan();
+  deniedUsb.decisions.programming.interface = 'USB';
+  const negative = validateCaseBDesignPlan(deniedUsb, { constraints: { usbProgramming: false } });
+  assert.equal(negative.errors.some(error => /未要求 USB 编程/.test(error)), true);
+});

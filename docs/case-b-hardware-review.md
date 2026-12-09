@@ -61,7 +61,7 @@
 
 Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/频率/总线电容/上拉，SHT30 ADDR/ALERT/nRESET，稳压器料号/电流预算，编程接口，PCB 层数/板框及 SHT30 footprint 核验状态。未确认值应为 null；确定性校验返回字段路径，不允许模型只靠自然语言声称“已完成”。此外，确定性校验会检查计划中的 SDA/SCL GPIO 与两器件 pin-to-net 一致，ADDR/ALERT/nRESET 决策与传感器引脚映射一致。该逻辑仍是生成前资料完整性闸门，不等于元件参数或电气正确性签核。
 
-本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 62 项，详见 `npm test`。
+本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 63 项，详见 `npm test`。
 
 
 ## 2026-12-09 应用 GPIO 冲突硬闸门
@@ -75,3 +75,8 @@ Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/�
 
 
 组合校验现在会针对实际已分配的 GPIO2/GPIO8/GPIO9 输出具体 pad、网络及启动采样审查提示，帮助用户把 strap 风险对应到当前计划。该提示仍为待审核项，不会基于默认经验自动判定安全。
+
+
+## 计划与用户约束一致性
+
+组合校验使用 Agent 传入的已校验 requirements：若用户给定 `constraints.layers` 或 `constraints.usbProgramming`，则拒绝不一致的 PCB 层数或编程接口决定，避免规划模型覆盖显式需求。此检查只对已表达约束作一致性对账，不补全未指定的层数/接口，也不替代电路审核。
