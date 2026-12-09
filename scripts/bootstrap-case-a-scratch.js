@@ -1,17 +1,10 @@
 const nonce = Date.now().toString(36);
 const friendlyName = 'wish2pcb Case A Agent ' + nonce;
-const projectName = 'wish2pcb-case-a-agent-' + nonce;
 const teams = await eda.dmt_Team.getAllTeamsInfo();
 const personalTeam = teams.find(team => team.name === 'Personal');
 if (!personalTeam?.uuid) throw new Error('could not resolve the Personal team for scratch project creation');
 
-let projectUuid = await eda.dmt_Project.createProject(
-  friendlyName,
-  projectName,
-  personalTeam.uuid,
-  undefined,
-  'Scratch prototype: USB-C 5V sink, 3.3V low-current red LED. Not production verified.'
-);
+let projectUuid = await eda.dmt_Project.createProject(friendlyName);
 let recoveredFromProjectTree = false;
 if (!projectUuid) {
   await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('wish2pcb-project-reconcile-' + nonce, 1500, resolve));
@@ -22,7 +15,7 @@ if (!projectUuid) {
     if (project?.friendlyName === friendlyName) matches.push(project.uuid);
   }
   if (matches.length !== 1) {
-    throw new Error('createProject returned no project UUID; project tree reconciliation found ' + matches.length + ' exact matches (projectName=' + projectName + ')');
+    throw new Error('createProject returned no project UUID; project tree reconciliation found ' + matches.length + ' exact matches (friendlyName=' + friendlyName + ')');
   }
   projectUuid = matches[0];
   recoveredFromProjectTree = true;
@@ -41,7 +34,6 @@ const schematic = await eda.dmt_Schematic.getSchematicInfo(schematicUuid);
 if (!schematic?.page?.length) throw new Error('new schematic page did not read back');
 return {
   projectUuid,
-  projectName,
   friendlyName,
   recoveredFromProjectTree,
   schematicUuid,

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-09",
+  "runId": "2026-12-09T03-47-27-175Z-f3b7ca7f-2688-4276-8614-992f14f80379",
+  "method": "Real DeepSeek parsing was completed in the earlier recorded run; this recovery execution reused that exact parsed requirement and model metadata, then ran the official lceda-pro EDA executor.",
+  "requestText": "USB-C 5V 输入，输出 3.3V，驱动一个 LED",
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash"
+  },
+  "eda": {
+    "cli": "lceda-pro",
+    "version": "4.1.126.e878aa07",
+    "mode": "ONLINE"
+  },
+  "designIr": {
+    "schema": "wish2pcb.design-ir",
+    "version": 1,
+    "sha256": "28287fa0b848a82fdbfa246415b6ed7ad3ff09903cf034f5ace086a3bdf61da9",
+    "componentCount": 8,
+    "expectedConnectionCount": 37
+  },
+  "project": {
+    "uuid": "3ce105679ff54a8489c1d4701e61903d",
+    "schematicUuid": "f4d8eb6509dca31f",
+    "pageUuid": "b3270d9f616c27ca",
+    "schematicName": "Schematic1",
+    "pageName": "P1"
+  },
+  "result": {
+    "status": "schematic_verified",
+    "componentSet": {
+      "expected": [
+        "C1",
+        "C2",
+        "D1",
+        "J1",
+        "R1",
+        "R2",
+        "R3",
+        "U1"
+      ],
+      "actual": [
+        "C1",
+        "C2",
+        "D1",
+        "J1",
+        "R1",
+        "R2",
+        "R3",
+        "U1"
+      ],
+      "matched": true
+    },
+    "connectionChecks": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "schematicDrc": {
+      "violations": 0
+    },
+    "saved": true,
+    "persistBarrier": {
+      "ok": true,
+      "result": "notApplicable for this cloud project"
+    }
+  },
+  "scope": {
+    "schematicCreated": true,
+    "schematicVerified": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  },
+  "recoveryNotes": [
+    "The minimum documented createProject(friendlyName) call created the project; supplying optional generated projectName/team arguments had returned undefined in earlier attempts.",
+    "The first populated revision used the previously rejected USB-C part C32713004 and failed with an unclassified grouped symbol pin. The IR was corrected to the already verified C55111723 with all 20 physical pin numbers represented individually.",
+    "That revision passed all 37 pin checks but had five OBJECTOUTSIDESHEET warnings caused by J1 wire endpoints at x=10. Moving J1 from x=100 to x=160 removed them; fresh DRC returned zero."
+  ],
+  "limitations": [
+    "This evidence verifies Agent-driven schematic creation only. Agent PCB creation, PCB DRC, and manufacturing exports remain unverified.",
+    "Earlier real PCB and manufacturing draft evidence belongs to the existing Case A engineering workflow and is not evidence that this Agent run produced those artifacts."
+  ]
+}

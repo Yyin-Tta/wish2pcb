@@ -186,7 +186,8 @@ function createCaseAExecutor({
       }
       record.project = {
         uuid: created.projectUuid,
-        name: created.projectName,
+        name: created.projectName ?? created.friendlyName ?? null,
+        friendlyName: created.friendlyName ?? null,
         schematicUuid: created.schematicUuid,
         schematicName: created.schematicName,
         pageName: created.page.name,

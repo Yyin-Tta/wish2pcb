@@ -56,16 +56,30 @@
   "notes": [
     "Session identifier and API credential are intentionally omitted from this published evidence copy.",
     "The ignored local run directory contains the full run record and per-action artifacts; no secret is included in run.json.",
-    "The initial run was not retried until a read-only project-tree check found no created project; one controlled follow-up used a unique name and reconciled the project tree before stopping."
+    "After a read-only project-tree check confirmed no side effect from the first attempt, controlled follow-ups were run and every project-creation outcome was reconciled before proceeding."
   ],
-  "followUp": {
-    "runId": "2026-12-09T03-32-02-579Z-d6827dcd-2bd5-475c-9da4-2c3c00d7b038",
-    "startedAt": "2026-12-09T03:32:02.580Z",
-    "method": "Reused the previously parsed DeepSeek requirements; reran only the EDA executor through the official lceda-pro CLI.",
-    "bootstrapChange": "Unique project and friendly names, explicit Personal team, then a 1.5-second wait and exact-name project-tree reconciliation if createProject returns undefined.",
-    "result": "createProject returned no project UUID; reconciliation found 0 exact matches. No project, schematic, netlist, or DRC evidence was produced.",
-    "workspaceCheck": "Read-only enumeration found only the two pre-existing matching projects: wish2pcb Case A Draft and wish2pcb-spike; no orphan project from either failed attempt.",
-    "rootCause": "Unresolved. The official API returned undefined without a more specific reason.",
-    "automaticRetry": false
+  "recovery": {
+    "firstFollowUp": {
+      "runId": "2026-12-09T03-32-02-579Z-d6827dcd-2bd5-475c-9da4-2c3c00d7b038",
+      "startedAt": "2026-12-09T03:32:02.580Z",
+      "method": "Reused the previously parsed DeepSeek requirements; reran only the EDA executor through the official lceda-pro CLI.",
+      "bootstrapChange": "Unique project and friendly names, explicit Personal team, then a 1.5-second wait and exact-name project-tree reconciliation if createProject returns undefined.",
+      "result": "createProject returned no project UUID; reconciliation found 0 exact matches. No project, schematic, netlist, or DRC evidence was produced.",
+      "workspaceCheck": "Read-only enumeration found only the two pre-existing matching projects: wish2pcb Case A Draft and wish2pcb-spike; no orphan project from either failed attempt.",
+      "rootCause": "Unresolved. The official API returned undefined without a more specific reason.",
+      "automaticRetry": false
+    },
+    "successfulProjectCreation": {
+      "runId": "2026-12-09T03-35-35-311Z-f8f2692b-04f9-403d-a219-56c7f4280146",
+      "result": "The minimum documented createProject(friendlyName) signature created project 57c211046b514e8f8b4c8fe6d6f1ca0b and schematic b2e4a4a4f13b1744; population then stopped at the unsupported C32713004 grouped pin A1B12."
+    },
+    "intermediateVerification": {
+      "runId": "2026-12-09T03-44-22-302Z-eee059ea-3194-4b78-8420-8f3d338a3b3a",
+      "componentCount": 8,
+      "connectionChecks": "37/37 passed",
+      "schematicDrcWarnings": 5,
+      "finding": "All five OBJECTOUTSIDESHEET warnings were caused by five J1 wire endpoints at x=10."
+    },
+    "finalVerifiedRun": "docs/evidence/case-a-agent-schematic-verified-2026-12-09.json"
   }
 }
