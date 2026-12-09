@@ -38,6 +38,16 @@ npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 
 A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。仓库此前有 23 项自动化检查，覆盖需求校验、执行闸门、器件映射、模型元数据、案例 A 封装尺寸审计和临时制造文件结构。本轮将案例 A 的版本化设计 IR 接入受限执行器，并完成真实 DeepSeek 解析和统一 Agent 现场运行；本轮未运行自动化检查。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
 
+## 案例 C：真实工程增量改版
+
+此入口需要 Node.js 20+、已打开的嘉立创 EDA 工程和存活的官方 CLI session。目标工程必须与案例 A 基线网表一致；脚本会先回读器件/网络并确认原理图、PCB DRC 均为 0，再执行改版。基线不匹配时会在任何写入前退出。
+
+```powershell
+npm run agent:case-c -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME>
+```
+
+入口按阶段运行原理图增量修改、PCB 导入与摆放、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。
+
 ## 现场只读器件筛选（需要已连接的 EDA）
 
 先从 `lceda-pro session list` 获取 `status=alive` 的用户会话 ID（PowerShell 可用 `lceda-pro session list | Out-String`），再执行：
@@ -63,7 +73,7 @@ npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输�
 详细边界见 [`docs/agent-contract.md`](docs/agent-contract.md)。
 ## 计划交付方式
 
-CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的真实 EDA 改版脚本与只读回读脚本已归档，但尚未整合为单入口可复现案例。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
+CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的真实 EDA 改版脚本已由 `npm run agent:case-c -- ...` 整合为单入口；完整的第二次运行仍需在独立干净工程上完成。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
 
 欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛
 ## 可配置模型解析（真实 API，需自行配置密钥）

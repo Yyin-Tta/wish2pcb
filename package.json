@@ -8,7 +8,10 @@
     "eda:select": "node scripts/select-device.js",
     "case": "node scripts/run-case.js",
     "agent:parse": "node scripts/parse-request.js",
-    "agent:case-a": "node scripts/run-agent-case-a.js"
+    "agent:case-a": "node scripts/run-agent-case-a.js",
+    "agent:case-c": "node scripts/run-case-c-incremental-led.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
