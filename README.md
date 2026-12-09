@@ -46,7 +46,7 @@ A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策
 npm run agent:case-c -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME>
 ```
 
-入口按阶段运行原理图增量修改、PCB 导入与摆放、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。
+入口按阶段运行原理图增量修改、PCB 导入与摆放、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。2026-12-09 已在独立新建的 Case A 工程上完成完整复跑。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 
@@ -73,7 +73,7 @@ npm run agent:case-a -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输�
 详细边界见 [`docs/agent-contract.md`](docs/agent-contract.md)。
 ## 计划交付方式
 
-CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的真实 EDA 改版脚本已由 `npm run agent:case-c -- ...` 整合为单入口；完整的第二次运行仍需在独立干净工程上完成。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
+CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的真实 EDA 改版脚本已由 `npm run agent:case-c -- ...` 整合为单入口；一键入口已在独立干净工程完整复跑，涵盖 allow-list 对账、fresh DRC 和 Gerber/BOM/坐标草稿导出；证据及哈希校验导出物见验收表。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
 
 欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛
 ## 可配置模型解析（真实 API，需自行配置密钥）

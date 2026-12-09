@@ -48,6 +48,8 @@ for (const [ref, placement] of Object.entries(placements)) {
   if (!primitiveId) throw new Error('adding ' + ref + ' returned no primitive ID');
   added[ref] = primitiveId;
 }
+const componentsSettled = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 120000 });
+if (!componentsSettled?.ok) throw new Error('new components did not settle before wire generation');
 const connections = { R4: { '1': '+3V3', '2': 'LED_B' }, D2: { '1': 'LED_B', '2': 'GND' } };
 const directions = { left: [-1, 0], right: [1, 0], top: [0, 1], bottom: [0, -1] };
 for (const [ref, pinNets] of Object.entries(connections)) {
@@ -62,6 +64,8 @@ for (const [ref, pinNets] of Object.entries(connections)) {
     const wire = await eda.sch_SourcePrimitiveWire.add({ projectId, schematicName: schematic.name, pageName: schematic.page[0].name, line: [pin.x, pin.y, pin.x + dx * 30, pin.y + dy * 30], net: pinNets[number] });
     if (!wire?.ok) throw new Error('wire ' + ref + '.' + number + ' failed: ' + JSON.stringify(wire?.error));
     wireIds.push(wire.value?.primitiveId ?? wire.value?.id ?? null);
+    const wireSettled = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 120000 });
+    if (!wireSettled?.ok) throw new Error('wire ' + ref + '.' + number + ' did not settle');
   }
   for (const number of Object.keys(pinNets)) if (!seen.has(number)) throw new Error('expected pin missing: ' + ref + '.' + number);
 }
@@ -86,13 +90,15 @@ const expectedAfterRefs = [...expectedRefs, 'R4', 'D2'].sort();
 const afterRefs = Object.keys(afterSnapshot.components).sort();
 const componentSetMatched = JSON.stringify(afterRefs) === JSON.stringify(expectedAfterRefs);
 const diffStatus = changedComponents.every(item => item.allowed) && disallowedNets.length === 0 && protectedRefChanges.length === 0 && protectedNetChanges.length === 0 && componentSetMatched ? 'within_scope' : 'constraint_violation';
+const expectedAddedPins = { R4: { '1': '+3V3', '2': 'LED_B' }, D2: { '1': 'LED_B', '2': 'GND' } };
+for (const [ref, pins] of Object.entries(expectedAddedPins)) for (const [pin, net] of Object.entries(pins)) if (afterSnapshot.components[ref]?.[pin] !== net) throw new Error('added pin failed netlist postcondition: ' + ref + '.' + pin + ' expected ' + net + ', got ' + JSON.stringify(afterSnapshot.components[ref]?.[pin]));
 const drc = await eda.sch_Drc.check(true, false, true);
 return {
   projectId, schematicUuid, schematicName: schematic.name, pageUuid: schematic.page[0].uuid, tabId,
   beforeRaw, afterRaw, beforeSnapshot, afterSnapshot,
   constraints: { protectedRefs, protectedNets, allowedNewRefs: ['R4', 'D2'], allowedChangedNets: allowedNets },
   diff: { status: diffStatus, changedComponents, changedNets, disallowedNets, protectedRefChanges, protectedNetChanges, expectedAfterRefs, actualAfterRefs: afterRefs, componentSetMatched },
-  placements, addedPrimitiveIds: added, wireGroupIds: wireIds,
+  placements, addedPrimitiveIds: added, wireGroupIds: wireIds, componentsSettled,
   drc: { count: Array.isArray(drc) ? drc.length : null, violations: Array.isArray(drc) ? drc : null },
   consistencyBefore, consistency, saved, persisted: { ok: persisted.ok, value: persisted.value },
 };

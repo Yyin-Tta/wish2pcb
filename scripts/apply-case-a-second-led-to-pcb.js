@@ -24,7 +24,7 @@ const plan = {
   J1: { x: 500, y: -180, rotation: 0 }, R2: { x: 360, y: -340, rotation: 0 }, R3: { x: 640, y: -340, rotation: 0 },
   U1: { x: 500, y: -500, rotation: 0 }, C1: { x: 490, y: -590, rotation: 0 }, C2: { x: 670, y: -500, rotation: 0 },
   R1: { x: 680, y: -630, rotation: 0 }, D1: { x: 800, y: -630, rotation: 0 },
-  R4: { x: 810, y: -500, rotation: 0 }, D2: { x: 920, y: -500, rotation: 0 },
+  R4: { x: 810, y: -730, rotation: 0 }, D2: { x: 920, y: -730, rotation: 0 },
 };
 const byRef = Object.fromEntries(afterImport.map(component => [component.getState_Designator(), component]));
 for (const [ref, target] of Object.entries(plan)) {
