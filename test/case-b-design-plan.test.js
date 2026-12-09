@@ -130,3 +130,20 @@ test('composite Case B validator protects programming GPIOs from application-sig
   const uartResult = validateCaseBDesignPlan(uartCandidate);
   assert.equal(uartResult.errors.some(error => /GPIO20_U0RXD.*与 programming.interface=UART 冲突/.test(error)), true);
 });
+
+
+test('composite Case B validator requires programming interface pins to match its declared nets', () => {
+  const usb = plan();
+  usb.decisions.programming.interface = 'USB';
+  const usbResult = validateCaseBDesignPlan(usb);
+  assert.equal(usbResult.errors.some(error => /interface=USB 要求 ESP32-C3 pad 26 连接到 USB_D-/.test(error)), true);
+  assert.equal(usbResult.errors.some(error => /interface=USB 要求 ESP32-C3 pad 27 连接到 USB_D\+/.test(error)), true);
+
+  const uart = plan();
+  uart.decisions.programming.interface = 'UART';
+  uart.mcu.pinToNet['30'] = 'UART_RX';
+  uart.mcu.pinToNet['31'] = 'UART_TX';
+  const uartResult = validateCaseBDesignPlan(uart);
+  assert.equal(uartResult.errors.some(error => /interface=UART 要求 ESP32-C3 pad 30/.test(error)), false);
+  assert.equal(uartResult.errors.some(error => /interface=UART 要求 ESP32-C3 pad 31/.test(error)), false);
+});

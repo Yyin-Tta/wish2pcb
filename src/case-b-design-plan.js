@@ -115,6 +115,17 @@ function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   if (Number.isFinite(decisions?.power?.currentBudgetMA) && decisions.power.currentBudgetMA <= 0) errors.push('power.currentBudgetMA 必须大于 0。');
   if (decisions?.power?.regulatorPart && !Object.values(plan.components ?? {}).some(component => component?.kind === 'regulator' && component.partNumber === decisions.power.regulatorPart)) errors.push('power.regulatorPart 未对应到 components 中具有相同 partNumber 的稳压器实例。');
   if (decisions?.programming?.interface != null && !['USB', 'UART', 'NONE'].includes(decisions.programming.interface)) errors.push('programming.interface 必须是 USB、UART 或 NONE。');
+  const requiredProgrammingNets = {
+    USB: [['26', 'USB_D-'], ['27', 'USB_D+']],
+    UART: [['30', 'UART_RX'], ['31', 'UART_TX']],
+  }[decisions?.programming?.interface];
+  if (requiredProgrammingNets) {
+    for (const [pad, net] of requiredProgrammingNets) {
+      if (plan.mcu?.pinToNet?.[pad] !== net) {
+        errors.push(`programming.interface=${decisions.programming.interface} 要求 ESP32-C3 pad ${pad} 连接到 ${net}；当前为 ${String(plan.mcu?.pinToNet?.[pad])}。`);
+      }
+    }
+  }
   const reservedProgrammingGpios = {
     USB: new Set(['GPIO18_USB_D-', 'GPIO19_USB_D+']),
     UART: new Set(['GPIO20_U0RXD', 'GPIO21_U0TXD']),
