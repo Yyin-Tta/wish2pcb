@@ -54,7 +54,7 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     if (planned.status !== 'planned' || !planned.designPlan || typeof planned.designPlan !== 'object') {
       return { status: 'design_plan_invalid', model, requirements: validation.requirements, planResult: planned, reason: '设计规划器必须返回 planned 设计计划或 needs_clarification。' };
     }
-    const planValidation = validateDesignPlan(planned.designPlan, validation.requirements);
+    const planValidation = validateDesignPlan(planned.designPlan, validation.requirements, { requestText });
     if (!planValidation || typeof planValidation !== 'object') {
       return { status: 'failed', model, requirements: validation.requirements, designPlan: planned.designPlan, reason: '设计计划校验器未返回有效结果。' };
     }

@@ -64,6 +64,21 @@ test('model provenance is mandatory for auditable runs', async () => {
   assert.match(result.errors[0], /provider、name 和 version/);
 });
 
+test('Agent passes the original request to decision provenance validation', async () => {
+  let validationContext;
+  const result = await runRequest({
+    text: '  原始设计请求：SDA 使用 GPIO4  ',
+    parseRequest: async () => ({ model, requirements: CASE_B }),
+    planDesign: async () => ({ status: 'planned', designPlan: { marker: true } }),
+    validateDesignPlan: (_plan, _requirements, context) => {
+      validationContext = context;
+      return { status: 'structurally_valid', errors: [], reviewItems: [], missing: [] };
+    },
+  });
+  assert.equal(result.status, 'validated');
+  assert.equal(validationContext.requestText, '原始设计请求：SDA 使用 GPIO4');
+});
+
 test('Case B Agent blocks EDA when the SHT30 plan still has unresolved review items', async () => {
   let executeCalls = 0;
   const result = await runRequest({

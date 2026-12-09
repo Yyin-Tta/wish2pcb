@@ -21,6 +21,7 @@ function plan() {
       programming: { interface: null },
       pcb: { layers: null, outline: null, sht30FootprintVerified: null },
     },
+    confirmations: [],
     assumptions: [],
   };
 }
@@ -74,4 +75,25 @@ test('composite Case B validator requires declared pullups and a regulator insta
   assert.equal(result.status, 'invalid');
   assert.equal(result.errors.some(error => /SCL.*匹配的上拉/.test(error)), true);
   assert.equal(result.errors.some(error => /partNumber/.test(error)), true);
+});
+
+test('composite Case B validator requires exact user-request quote for each populated decision', () => {
+  const candidate = plan();
+  candidate.decisions.pcb.outline = '50mm x 30mm';
+  candidate.confirmations = [{ field: 'pcb.outline', quote: 'PCB外形 50mm x 30mm' }];
+  const valid = validateCaseBDesignPlan(candidate, undefined, { requestText: '请将 PCB外形 50mm x 30mm' });
+  assert.equal(valid.errors.some(error => /原始用户请求/.test(error)), false);
+  assert.equal(valid.missing.includes('confirmation.pcb.outline'), false);
+
+  const fabricated = validateCaseBDesignPlan(candidate, undefined, { requestText: '请做一个小型温湿度板' });
+  assert.equal(fabricated.status, 'invalid');
+  assert.equal(fabricated.errors.some(error => /原始用户请求/.test(error)), true);
+});
+
+test('composite Case B validator blocks populated decisions without a matching confirmation', () => {
+  const candidate = plan();
+  candidate.decisions.pcb.outline = '50mm x 30mm';
+  const result = validateCaseBDesignPlan(candidate, undefined, { requestText: 'PCB外形 50mm x 30mm' });
+  assert.equal(result.status, 'structurally_valid_needs_review');
+  assert.equal(result.missing.includes('confirmation.pcb.outline'), true);
 });

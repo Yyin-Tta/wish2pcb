@@ -27,7 +27,7 @@
   "latestRun": {
     "date": "2026-12-09",
     "entrypoint": "npm run agent:case-b:env",
-    "plannerSchema": "combined MCU+SHT30 plan with explicit decisions object; canonical missing-field paths",
+    "plannerSchema": "combined MCU+SHT30 strict plan with explicit decisions, canonical missing fields, and per-decision user-request quote confirmations",
     "model": {
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
@@ -54,10 +54,11 @@
       "pcb.sht30FootprintVerified"
     ],
     "notes": [
-      "新版含 decisions 对象的严格结构化输出 schema 已通过配置模型真实 API 验证。",
-      "模型明确提出 GPIO、SHT30 strap、I2C 参数、电源/电流预算、编程接口、层数/板框和 footprint 核验等问题。",
-      "计划校验将决策字段缺失返回为规范路径，并校验 MCU/SHT30 网络决策一致性。",
-      "未输出可执行完整计划，未调用官方 EDA CLI。"
+      "真实 API 已接受包含 confirmations 的新版严格 JSON Schema；本轮仍按未确认项返回 needs_clarification。",
+      "每个非空设计决策现需绑定原始用户请求的逐字连续引用；本地确定性校验会验证引用存在、字段绑定与非空决策，无法替代对引用语义的人工确认。",
+      "新增来源缺失、引用伪造和有效引用测试；npm test 为 57 项通过。",
+      "Case B CLI 执行器未配置；规划命令未创建或修改 EDA 工程。",
+      "未归档 API 密钥、Authorization 头或完整原始响应。"
     ]
   }
 }

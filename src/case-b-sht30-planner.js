@@ -16,7 +16,7 @@ const CASE_B_PLAN_SCHEMA = {
     questions: { type: 'array', items: { type: 'string' } },
     designPlan: {
       type: ['object', 'null'], additionalProperties: false,
-      required: ['schemaVersion', 'mcu', 'sensor', 'components', 'decisions', 'assumptions'],
+      required: ['schemaVersion', 'mcu', 'sensor', 'components', 'decisions', 'confirmations', 'assumptions'],
       properties: {
         schemaVersion: { type: 'integer', enum: [1] },
         mcu: {
@@ -42,6 +42,7 @@ const CASE_B_PLAN_SCHEMA = {
             pcb: { type: 'object', additionalProperties: false, required: ['layers', 'outline', 'sht30FootprintVerified'], properties: { layers: { type: ['integer', 'null'] }, outline: { type: ['string', 'null'] }, sht30FootprintVerified: { type: ['boolean', 'null'] } } },
           },
         },
+        confirmations: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['field', 'quote'], properties: { field: { type: 'string', enum: CASE_B_MISSING_FIELDS }, quote: { type: 'string' } } } },
         assumptions: { type: 'array', items: { type: 'string' } },
       },
     },
@@ -66,7 +67,7 @@ function createCaseBSht30Planner({ apiKey = process.env.OPENAI_API_KEY, model = 
           '只填写用户输入或已给定要求能确定的外围元件。不要猜测 MCU GPIO、地址 strap、I2C 频率/总线电容/上拉值、电源拓扑、器件料号或物理布局。未知项放入 missing/questions；无法形成完整计划时 status=needs_clarification 且 designPlan=null。',
           '100nF VDD-VSS 去耦可以声明，但 placement 仅作意图，不能当作实际几何验证。结构化结果不代表电气安全或可制造性签核。',
           'designPlan.decisions 必须逐项记录设计决策；用户未确认或资料未核实时必须填 null，不能从常见做法推测。只有用户明确给定的 GPIO/电源料号等才填入。若填写 pullupOhm，components 必须分别列出 SDA/SCL 到 VDD 的同阻值 pullup；若填写 regulatorPart，components 必须列出对应 partNumber 的 regulator。' +
-          'missing 只能填写 JSON Schema 枚举中的字段路径，不要写自然语言结论或已知事实；自然语言问题只放 questions。计划完整时 missing 和 questions 必须为空。只输出符合 JSON Schema 的对象。',
+          'confirmations 中每个非空的 designPlan.decisions 字段都必须有一条对应记录，quote 必须逐字摘自 userRequest；不可伪造或改写引用。只对用户实际表达并能定位原文的决策填值，引用只能证明出处存在，不替代语义审查。missing 只能填写 JSON Schema 枚举中的字段路径，不要写自然语言结论或已知事实；自然语言问题只放 questions。计划完整时 missing 和 questions 必须为空。只输出符合 JSON Schema 的对象。',
         ].join('\n'),
         input: JSON.stringify({ userRequest: requestText, requirements }),
         text: { format: { type: 'json_schema', name: 'case_b_sht30_plan', strict: true, schema: CASE_B_PLAN_SCHEMA } },

@@ -2,7 +2,7 @@
 const { ESP32C3_MODULE_PINS, validateEsp32C3ModulePlan } = require('./case-b-esp32c3-pin-plan');
 const { validateSht30PinPlan } = require('./case-b-sht30-pin-plan');
 
-function validateCaseBDesignPlan(plan) {
+function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   const errors = [];
   const reviewItems = [];
   const missing = [];
@@ -47,6 +47,25 @@ function validateCaseBDesignPlan(plan) {
   };
   for (const [field, value] of Object.entries(required)) {
     if (value === null || value === undefined || value === '') missing.push(field);
+  }
+  const confirmations = Array.isArray(plan.confirmations) ? plan.confirmations : [];
+  const confirmationsByField = new Map();
+  for (const confirmation of confirmations) {
+    if (!confirmation || typeof confirmation.field !== 'string' || typeof confirmation.quote !== 'string' || !confirmation.quote.trim()) {
+      errors.push('confirmations 每项必须包含 field 与非空 quote。');
+      continue;
+    }
+    if (confirmationsByField.has(confirmation.field)) errors.push(`confirmations.${confirmation.field} 不得重复。`);
+    confirmationsByField.set(confirmation.field, confirmation.quote);
+    if (typeof requestText !== 'string' || !requestText.includes(confirmation.quote)) errors.push(`confirmations.${confirmation.field} 的 quote 不是原始用户请求的连续原文。`);
+  }
+  for (const [field, value] of Object.entries(required)) {
+    if (value === null || value === undefined || value === '') continue;
+    if (!confirmationsByField.has(field)) missing.push(`confirmation.${field}`);
+  }
+  for (const field of confirmationsByField.keys()) {
+    if (!Object.hasOwn(required, field)) errors.push(`confirmations.${field} 不是可确认的设计决策字段。`);
+    else if (required[field] === null || required[field] === undefined || required[field] === '') errors.push(`confirmations.${field} 存在引用，但对应决策为空。`);
   }
   for (const field of missing) reviewItems.push(`需要用户确认或提供证据：${field}。`);
 

@@ -121,3 +121,5 @@ npm run case-b:geometry -- --session YOUR_ALIVE_SESSION_ID --output docs/evidenc
 ```
 
 Case B 的传感器数据手册核查与生成前缺口见 [`docs/case-b-hardware-review.md`](docs/case-b-hardware-review.md)。
+
+Case B 的非空设计决策还必须附 `confirmations` 原文引用；Agent 会确定性验证引用是本轮用户请求的连续子串，缺失时阻止进入 EDA 写入阶段。原文引用只用于可追溯性，不证明模型对该引用的语义解释正确，也不等同电气/制造签核。
