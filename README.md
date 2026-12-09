@@ -93,3 +93,11 @@ npm run agent:parse:env -- "USB-C 输入 5V，驱动一个 LED"
 ## 案例入口边界
 
 `npm run case -- A|B|C|D|E|F` 可运行六个离线回归夹具。B 验需求结构；C 对固定前后网表数据检查器件和网络 allow-list；F 确认固定 DRC 违规会以失败返回。B/C/F 不是实时器件搜索、真实工程增量修改或现场 DRC；真实 EDA 端到端验收状态仍以 `docs/acceptance.md` 为准。
+
+## Case B 器件候选只读探测
+
+需要官方 JLCEDA Pro 在线会话。脚本查询 ESP32-C3-MINI-1-H4X 与 SHT30-DIS-B2.5KS，并对可观测接口、供电、温度范围、精度和数据手册字段做硬约束筛选；缺失或库存未确认时不选型。输出包含候选属性、过滤理由与 `writesAttempted=false`。
+
+```powershell
+npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID --output docs/evidence/case-b-device-probe-2026-12-09.json
+```

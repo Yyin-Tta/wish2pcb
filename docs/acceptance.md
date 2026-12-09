@@ -19,7 +19,7 @@
 | ID | 类型 | 固定输入/条件 | 预期结果 | 必留证据 | 状态 |
 |---|---|---|---|---|---|
 | A | 正常 | “USB-C 供电，3.3V，一个 LED” | 澄清/规格确认后选择匹配模板与器件；生成真实原理图、PCB 和制造文件；PCB DRC 0 违规 | 完整日志、选型规格、网表、DRC、Gerber/BOM/坐标文件 | 结构化需求单测通过；既有真实 EDA 工程已完成 PCB 候选布局和制造文件流程验证。Agent 真实运行达到 `manufacturing_exported`：8 个器件、37/37 pin→net/NC、schematic DRC 0；PCB 导入 8 个器件、布线 61 段线/1 过孔、fresh DRC 0，并输出 Gerber/BOM/坐标文件（工程 `3e7a761b8b7a4e8a98b4f506309b2ad3`；详见 Agent 证据）。Agent 输出仍是临时板框/布线候选，生产签核未完成、不可投板。官方 lceda-pro CLI 已新建关联 PCB 并导入/回读 8 个器件及焊盘网络；C55111723 官方封装与供应商推荐焊盘图 30/30 几何检查通过；8 个器件布局已写入/回读；官方 CLI 创建候选 25.4×25.4mm 板框并自动布线（68 段线、1 个过孔）；保存后 fresh PCB DRC 0 项；Gerber/BOM/坐标文件已导出并保存。J1 插合轴已由 live footprint 判定沿局部 Y，但正负方向、板边 setback、插合净空、全板电气保护/热签核和库存仍未验证；候选筛选发现 TPD6S300 的实时库封装与 TI 推荐焊盘图有尺寸差异，详见 `docs/case-a-protection-screening.md`，保护器件未写入工程；上述制造输出仅为流程验证草稿，不可投板，案例 A 尚非完整验收 |
-| B | 正常 | “ESP32-C3 最小系统加 I2C 温度传感器” | 生成满足接口和供电约束的工程；BOM 中器件可采购，逐项核对 C 编号 | 规格、器件候选与库存回读、网表、DRC、导出 BOM | 离线需求结构夹具通过；器件、库存、真实 EDA 未验收 |
+| B | 正常 | “ESP32-C3 最小系统加 I2C 温度传感器” | 生成满足接口和供电约束的工程；BOM 中器件可采购，逐项核对 C 编号 | 规格、器件候选与库存回读、网表、DRC、导出 BOM | 离线需求结构夹具通过；已实现官方器件库字段规范化、接口/供电/温度/精度/数据手册硬约束筛选及只读现场探测入口。现场候选字段曾有只读查询记录（ESP32-C3-MINI-1-H4X C41349510、SHT30-DIS-B2.5KS C77361），但库存未由库 API 确认，本轮未重跑现场查询，真实工程和可采购 BOM 未验收。 |
 | C | 增量改版 | 在 A 已生成的工程上“把 LED 换成两个” | 在原工程增量修改；网表差异限于相关器件/网络，其他锁定设计保持不变 | 同一工程标识、改版前后网表 diff、约束快照、DRC | 已验证：真实改版及 PCB 增量布线已执行；改动器件 R4（C21190）/D2（C2286），新增 LED_B，当前 schematic DRC 0、PCB 10 器件/76 段线/1 过孔/fresh DRC 0。`node scripts/compare-case-c-netlists.js` 可独立重算并确认 `within_scope`，没有受保护器件或网络变化。基线、diff、当前 DRC 和双 LED 制造草稿见 `docs/evidence/case-a-baseline-netlist-2026-12-09.json`、`docs/evidence/case-c-incremental-led-2026-12-09.json`、`docs/evidence/case-c-agent-manufacturing-exported-2026-12-09.json`。另有独立干净工程的一键复跑证据及哈希校验导出物：`docs/evidence/case-c-incremental-led-clean-run-2026-12-09.json`、`docs/evidence/case-c-clean-run-baseline-netlist-2026-12-09.json`、`docs/evidence/case-c-agent-exports-rerun-2026-12-09/`；本轮再次以新工程复跑并通过布线前 DRC 闸门，证据见 `docs/evidence/case-c-incremental-led-clean-run-2026-12-09-0503.json`、`docs/evidence/case-c-clean-run-baseline-netlist-2026-12-09-0503.json`、`docs/evidence/case-c-agent-exports-rerun-2026-12-09-0503/`。该干净运行只证明安全状态可放行，不等同于违规修复验收。 |
 | D | 异常输入 | 需求未说明输出电压 | 暂停生成并提出有针对性的澄清问题；不猜测电压 | 原始输入、缺失字段判定、澄清问题、无写入证明/工程状态 | 已用真实 DeepSeek `deepseek-flash` API 验证；随后在存活的用户 GUI 会话运行完整 Agent 入口，均返回 `needs_clarification`，缺失字段为 `power.outputVoltageV`。完整入口在确定性校验阶段结束，未调用 EDA 执行器、未尝试写入。证据见 `docs/evidence/case-d-model-clarification-2026-12-09.json`。模型服务未返回不可变快照版本；单案例验证不代表跨模型兼容性。 |
 | E | 器件不可得 | 指定规格无满足候选，或库存不满足项目定义 | 明确说明未找到匹配器件；给出带规格差异的替代建议，未经确认不静默替换 | 搜索候选、过滤理由、库存状态、替代差异与最终状态 | 离线硬约束过滤单测通过；真实器件库/库存与替代流程未验收 |
@@ -50,3 +50,12 @@
 - **部分验证**：只验证了明确列出的子步骤；不得外推为端到端完成。
 - **未实现/未验证**：没有运行证据，或结果不可复查。
 - 测试记录至少包含日期、软件/CLI/模型版本（适用时）、输入、命令、结果、证据位置和已知限制。演示视频与截图可辅助说明，但不能替代工程和结构化回读。
+
+
+Case B read-only probe command:
+
+```powershell
+npm run case-b:probe -- --session <ALIVE_SESSION_ID> --output docs/evidence/case-b-device-probe-YYYY-MM-DD.json
+```
+
+The probe queries MCU and temperature-sensor candidates, records normalized fields, hard-constraint decisions, and unknown stock. It creates the output file exclusively to protect existing evidence and does not write to EDA. A search hit or datasheet link does not prove current availability.

@@ -11,7 +11,8 @@
     "agent:case-a": "node scripts/run-agent-case-a.js",
     "agent:case-c": "node scripts/run-case-c-incremental-led.js",
     "agent:parse:env": "node --env-file=.env scripts/parse-request.js",
-    "agent:case-a:env": "node --env-file=.env scripts/run-agent-case-a.js"
+    "agent:case-a:env": "node --env-file=.env scripts/run-agent-case-a.js",
+    "case-b:probe": "node scripts/probe-case-b-devices.js"
   },
   "engines": {
     "node": ">=20"
