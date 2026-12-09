@@ -147,3 +147,14 @@ test('composite Case B validator requires programming interface pins to match it
   assert.equal(uartResult.errors.some(error => /interface=UART 要求 ESP32-C3 pad 30/.test(error)), false);
   assert.equal(uartResult.errors.some(error => /interface=UART 要求 ESP32-C3 pad 31/.test(error)), false);
 });
+
+
+test('composite Case B validator names assigned ESP32-C3 strap pins in review output', () => {
+  const candidate = plan();
+  candidate.mcu.pinToNet['5'] = 'SDA';
+  candidate.decisions.i2c.sdaGpio = 'GPIO2';
+  candidate.decisions.i2c.sclGpio = 'GPIO1';
+  const result = validateCaseBDesignPlan(candidate);
+  assert.equal(result.status, 'structurally_valid_needs_review');
+  assert.equal(result.reviewItems.some(item => /GPIO2 \(pad 5\).*SDA.*复位采样电平/.test(item)), true);
+});

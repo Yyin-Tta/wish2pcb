@@ -61,7 +61,7 @@
 
 Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/频率/总线电容/上拉，SHT30 ADDR/ALERT/nRESET，稳压器料号/电流预算，编程接口，PCB 层数/板框及 SHT30 footprint 核验状态。未确认值应为 null；确定性校验返回字段路径，不允许模型只靠自然语言声称“已完成”。此外，确定性校验会检查计划中的 SDA/SCL GPIO 与两器件 pin-to-net 一致，ADDR/ALERT/nRESET 决策与传感器引脚映射一致。该逻辑仍是生成前资料完整性闸门，不等于元件参数或电气正确性签核。
 
-本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 61 项，详见 `npm test`。
+本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 62 项，详见 `npm test`。
 
 
 ## 2026-12-09 应用 GPIO 冲突硬闸门
@@ -72,3 +72,6 @@ Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/�
 ## 2026-12-09 下载接口映射一致性
 
 若选择 USB 编程，组合校验要求 ESP32-C3 pad 26/27 分别接 `USB_D-`/`USB_D+`；若选择 UART，则 pad 30/31 必须分别接 `UART_RX`/`UART_TX`。此规则防止计划声称启用某下载接口却未在逻辑 pin-to-net 中接出对应引脚；仍不证明连接器、保护器件、测试点可达性或实际布线存在，相关项目仍属 review gate。
+
+
+组合校验现在会针对实际已分配的 GPIO2/GPIO8/GPIO9 输出具体 pad、网络及启动采样审查提示，帮助用户把 strap 风险对应到当前计划。该提示仍为待审核项，不会基于默认经验自动判定安全。

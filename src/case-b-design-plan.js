@@ -14,6 +14,14 @@ function validateCaseBDesignPlan(plan, _requirements, { requestText } = {}) {
   const sensor = validateSht30PinPlan({ schemaVersion: plan.schemaVersion, sensor: plan.sensor, components: plan.components });
   errors.push(...mcu.errors.map(error => `MCU: ${error}`), ...sensor.errors.map(error => `SHT30: ${error}`));
 
+  const strapSignals = new Set(['GPIO2', 'GPIO8', 'GPIO9']);
+  for (const [pad, signal] of Object.entries(ESP32C3_MODULE_PINS)) {
+    const assignedNet = plan.mcu?.pinToNet?.[pad];
+    if (strapSignals.has(signal) && typeof assignedNet === 'string' && assignedNet !== 'NC') {
+      reviewItems.push(`ESP32-C3 ${signal} (pad ${pad}) 已分配到 ${assignedNet}；须核实复位采样电平、外部上下拉/负载与目标启动模式。`);
+    }
+  }
+
   if (plan.mcu?.pinToNet && plan.sensor?.pinToNet) {
     const gpioNets = new Set(Object.entries(ESP32C3_MODULE_PINS)
       .filter(([, signal]) => signal.startsWith('GPIO'))
