@@ -26,18 +26,28 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     return { status: 'unavailable', reason: '尚未配置自然语言解析模型。' };
   }
 
-  let requestText = text.trim();
-  const clarifications = [];
-  for (let round = 0; ; round += 1) {
-    const result = await attemptRequest({ requestText, parseRequest, planDesign, validateDesignPlan, executeRequirements });
-    // Only concrete missing fields are worth asking about; unresolved review items are not questions for the user.
-    if (result.status !== 'needs_clarification' || !result.missing?.length || typeof askClarification !== 'function' || round >= MAX_CLARIFICATION_ROUNDS) {
-      return clarifications.length ? { ...result, clarifications } : result;
+  const requestText = text.trim();
+  return withClarifications(
+    answers => attemptRequest({ requestText: [requestText, ...answers.map(item => item.answer)].join('\n'), parseRequest, planDesign, validateDesignPlan, executeRequirements }),
+    askClarification,
+  );
+}
+
+/**
+ * Run attempt; whenever it reports concrete missing input, ask the user once per round (at most
+ * MAX_CLARIFICATION_ROUNDS) and retry with every answer so far. Only concrete missing fields are worth
+ * asking about; unresolved review items are not questions for the user.
+ */
+async function withClarifications(attempt, askClarification) {
+  const answers = [];
+  for (;;) {
+    const result = await attempt(answers);
+    if (result.status !== 'needs_clarification' || !result.missing?.length || typeof askClarification !== 'function' || answers.length >= MAX_CLARIFICATION_ROUNDS) {
+      return answers.length ? { ...result, clarifications: answers } : result;
     }
     const answer = await askClarification(result);
-    if (typeof answer !== 'string' || answer.trim() === '') return { ...result, clarifications };
-    clarifications.push({ questions: result.questions ?? [], missing: result.missing ?? [], answer: answer.trim() });
-    requestText = `${requestText}\n${answer.trim()}`;
+    if (typeof answer !== 'string' || answer.trim() === '') return { ...result, clarifications: answers };
+    answers.push({ questions: result.questions ?? [], missing: result.missing ?? [], answer: answer.trim() });
   }
 }
 
@@ -119,4 +129,4 @@ async function attemptRequest({ requestText, parseRequest, planDesign, validateD
   };
 }
 
-module.exports = { runRequest, TERMINAL_EXECUTION_STATUSES };
+module.exports = { runRequest, withClarifications, TERMINAL_EXECUTION_STATUSES };

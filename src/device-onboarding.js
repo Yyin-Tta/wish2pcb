@@ -1,0 +1,359 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { ACTION_CONTRACTS, createEdaActions } = require('./case-a-actions');
+const { createResponsesParser } = require('./openai-responses');
+const { createEdaRun, runPreflight, sha256 } = require('./eda-run');
+const { withClarifications } = require('./agent');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const isLcsc = value => typeof value === 'string' && /^C\d+$/.test(value);
+const isPdf = bytes => bytes.length > 5 && bytes.subarray(0, 5).toString('latin1') === '%PDF-';
+const PDF_LINK = /https?:\/\/[^"'\s<>\\]+?\.pdf(?:\?[^"'\s<>\\]*)?/gi;
+const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' };
+
+const ONBOARDING_CONTRACTS = Object.freeze({
+  doctor: ACTION_CONTRACTS.doctor,
+  queryMode: ACTION_CONTRACTS.queryMode,
+  listSessions: ACTION_CONTRACTS.listSessions,
+  resolveLibraryDevice: Object.freeze({
+    surface: 'editor',
+    writesEda: false,
+    script: path.join(REPO_ROOT, 'scripts', 'resolve-library-device.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive'],
+    validateInput(input) {
+      if (!input || (!isLcsc(input.lcsc) && !(typeof input.query === 'string' && input.query.trim()))) {
+        throw new TypeError('resolveLibraryDevice requires args.lcsc (C-number) or args.query.');
+      }
+    },
+    validateOutput(value) {
+      if (value?.readOnly !== true || !Array.isArray(value.devices)) throw new Error('resolveLibraryDevice returned no device list.');
+    },
+  }),
+});
+
+const DATASHEET_SCHEMA = {
+  type: 'object', additionalProperties: false,
+  required: ['documentTitle', 'manufacturerPart', 'pins', 'supplyV', 'peakCurrentMA', 'interfaces', 'facts'],
+  properties: {
+    documentTitle: { type: 'string' },
+    manufacturerPart: { type: ['string', 'null'] },
+    pins: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'name', 'kind', 'function'], properties: {
+      number: { type: 'string' }, name: { type: 'string' },
+      kind: { type: 'string', enum: ['power', 'ground', 'input', 'output', 'io', 'nc', 'other'] },
+      function: { type: 'string' },
+    } } },
+    supplyV: { type: ['object', 'null'], additionalProperties: false, required: ['min', 'max'], properties: { min: { type: 'number' }, max: { type: 'number' } } },
+    peakCurrentMA: { type: ['number', 'null'] },
+    interfaces: { type: 'array', items: { type: 'string' } },
+    facts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['topic', 'value', 'source'], properties: { topic: { type: 'string' }, value: { type: 'string' }, source: { type: 'string' } } } },
+  },
+};
+
+const DATASHEET_INSTRUCTIONS = [
+  '你是 wish2pcb 的器件知识提取器。附件是器件数据手册，另一段输入 JSON 里的 librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对，提取一律以数据手册为准。',
+  '按 JSON Schema 输出：documentTitle；manufacturerPart；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
+  '只依据文档内容，不要用常识补充；文档没有的信息填 null 或空数组。只输出 JSON。',
+].join('\n');
+
+/** Let the provider recognise the PDF layout; fall back to local pdftotext when the provider has no file API. */
+async function uploadForRecognition({ pdf, baseUrl, apiKey, fetchImpl }) {
+  const failures = [];
+  for (const purpose of ['rich_layout_recognition', 'user_data']) {
+    const form = new FormData();
+    form.append('purpose', purpose);
+    form.append('file', new Blob([pdf], { type: 'application/pdf' }), 'datasheet.pdf');
+    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/files`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(120000) });
+    const payload = await response.json().catch(() => ({}));
+    if (response.ok && payload.id) return { fileId: payload.id, purpose };
+    failures.push(`${purpose}: HTTP ${response.status} ${payload.error?.message ?? ''}`.trim());
+  }
+  throw new Error(`文件上传失败（${failures.join('；')}）`);
+}
+
+function pdftotext(pdfPath) {
+  const child = spawnSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+  return child.status === 0 && child.stdout.length > 200 ? child.stdout : null;
+}
+
+async function extractKnowledge({ pdf, pdfPath, symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs }) {
+  const ask = JSON.stringify({ note: 'librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对。', librarySymbolPins: symbolPins });
+  const parser = { apiKey, model, baseUrl, fetchImpl, timeoutMs, schema: DATASHEET_SCHEMA, schemaName: 'device_knowledge', instructions: DATASHEET_INSTRUCTIONS };
+  let method = 'provider-file-recognition';
+  let input;
+  let fileId = null;
+  try {
+    fileId = (await uploadForRecognition({ pdf, baseUrl, apiKey, fetchImpl })).fileId;
+    input = () => [{ role: 'user', content: [{ type: 'input_file', file_id: fileId }, { type: 'input_text', text: ask }] }];
+  } catch (error) {
+    const text = pdftotext(pdfPath);
+    if (!text) throw new Error(`${error.message}；本机也没有可用的 pdftotext`);
+    method = 'pdftotext';
+    input = () => `${ask}\n\ndatasheetText:\n${text.slice(0, 300000)}`;
+  }
+  const parsed = await createResponsesParser({ ...parser, input })('');
+  return { knowledge: parsed.requirements, model: parsed.model, method, fileId };
+}
+
+/** Ask once about exactly the pins missing from the first extraction (datasheets often describe the die pad apart from the pin table). */
+async function reconcilePins({ fileId, pins, apiKey, model, baseUrl, fetchImpl, timeoutMs }) {
+  const parsed = await createResponsesParser({
+    apiKey, model, baseUrl, fetchImpl, timeoutMs,
+    schema: { type: 'object', additionalProperties: false, required: ['pins'], properties: { pins: { type: 'array', items: DATASHEET_SCHEMA.properties.pins.items } } },
+    schemaName: 'device_pins_reconcile',
+    instructions: '附件是器件数据手册。只针对输入列出的引脚编号作答：数据手册确实描述了该焊盘时，输出它的 number、name、kind、function；否则不输出该编号。不要输出其他引脚，不要用常识补充。只输出 JSON。',
+    input: () => [{ role: 'user', content: [{ type: 'input_file', file_id: fileId }, { type: 'input_text', text: JSON.stringify({ missingFromExtraction: pins, note: '这些引脚在器件库符号里存在，但上一次没有从数据手册引脚表里提取到；数据手册常把中心焊盘或散热焊盘单独描述。' }) }] }],
+  })('');
+  return (parsed.requirements?.pins ?? []).filter(pin => pins.some(item => item.number === String(pin.number)));
+}
+
+/** Download the datasheet PDF behind a URL (the library link is an HTML page that embeds the PDF) or read a local file. */
+async function fetchDatasheet(source, fetchImpl = fetch) {
+  if (!/^https?:\/\//i.test(source)) {
+    const bytes = fs.readFileSync(source);
+    if (!isPdf(bytes)) throw new Error(`${source} 不是 PDF 文件`);
+    return { url: path.resolve(source), bytes, sha256: sha256(bytes) };
+  }
+  const get = async target => {
+    const response = await fetchImpl(target, { headers: BROWSER_HEADERS, redirect: 'follow', signal: AbortSignal.timeout(60000) });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return { response, bytes };
+  };
+  let { bytes } = await get(source);
+  let url = source;
+  if (!isPdf(bytes)) {
+    const html = bytes.toString('utf8');
+    const framed = html.match(/<iframe[^>]+src=["']([^"']+?)["']/i)?.[1]?.split('#')[0].replace(/&amp;/g, '&');
+    const links = [...new Set([framed, ...(html.match(PDF_LINK) ?? [])].filter(link => /\.pdf(\?|$)/i.test(link ?? '')))];
+    for (const link of links.slice(0, 3)) {
+      ({ bytes } = await get(link));
+      url = link;
+      if (isPdf(bytes)) break;
+    }
+  }
+  if (!isPdf(bytes)) throw new Error(`页面里没有找到 PDF`);
+  return { url, bytes, sha256: sha256(bytes) };
+}
+
+const normalizePart = value => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** Pick the one library device the request names; anything ambiguous is the user's choice. */
+function chooseDevice(devices, { lcsc, query }) {
+  if (lcsc) return devices.find(device => device.supplierPart === lcsc) ?? null;
+  const wanted = normalizePart(query);
+  const exact = devices.filter(device => normalizePart(device.manufacturerPart) === wanted);
+  if (exact.length === 1) return exact[0];
+  const prefixed = devices.filter(device => normalizePart(device.manufacturerPart).startsWith(wanted));
+  return prefixed.length === 1 ? prefixed[0] : null;
+}
+
+// Die, center, exposed, and thermal pads are the same pad under different datasheet wording.
+const normalizePinName = value => {
+  const text = String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^IO(?=\d)/, 'GPIO');
+  return /^(DIEPAD|EPAD|PAD|DIE|.*THERMAL.*|.*EXPOSED.*|CENTERPAD|CENTREPAD)$/.test(text) ? 'EPAD' : text;
+};
+function similarity(a, b) {
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    for (let j = 1; j <= b.length; j += 1) current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    previous = current;
+  }
+  return 1 - previous[b.length] / Math.max(a.length, b.length, 1);
+}
+const samePinName = (left, right) => {
+  const a = normalizePinName(left);
+  const b = normalizePinName(right);
+  return a === b || a.includes(b) || b.includes(a) || similarity(a, b) >= 0.75;
+};
+
+/** The datasheet pins must line up with the library symbol: same numbers and recognisably the same names. */
+function crossCheckPins(extractedPins, symbolPins, footprintPads = []) {
+  const extracted = new Map((extractedPins ?? []).map(pin => [String(pin.number), pin]));
+  const library = new Map((symbolPins ?? []).map(pin => [String(pin.pinNumber), pin]));
+  const numbers = [...new Set([...extracted.keys(), ...library.keys()])];
+  const missingInDatasheet = numbers.filter(number => !extracted.has(number)).sort();
+  // One pad can be described twice, e.g. as "EPAD" and as pad 49. An extra datasheet entry is an alias of the
+  // library pin with the same name, or (for a die or thermal pad) of the one pad number the footprint repeats.
+  const padCounts = new Map();
+  for (const pad of footprintPads) padCounts.set(String(pad.padNumber), (padCounts.get(String(pad.padNumber)) ?? 0) + 1);
+  const repeated = [...padCounts].filter(([, count]) => count > 1).map(([number]) => number);
+  const libraryNumberFor = pin => {
+    const name = normalizePinName(pin.name);
+    const sameName = [...library.values()].filter(item => normalizePinName(item.pinName) === name);
+    if (sameName.length === 1) return sameName[0].pinNumber;
+    return name === 'EPAD' && repeated.length === 1 && library.has(repeated[0]) ? repeated[0] : null;
+  };
+  const extraInDatasheet = numbers.filter(number => extracted.has(number) && !library.has(number));
+  const aliases = extraInDatasheet.map(number => ({ datasheet: number, library: libraryNumberFor(extracted.get(number)) })).filter(alias => alias.library);
+  const missingInLibrary = extraInDatasheet.filter(number => !aliases.some(alias => alias.datasheet === number)).sort();
+  const nameMismatches = numbers.filter(number => extracted.has(number) && library.has(number) && !samePinName(extracted.get(number).name, library.get(number).pinName))
+    .sort().map(number => ({ number, datasheet: extracted.get(number).name, library: library.get(number).pinName }));
+  return {
+    datasheetPinCount: extracted.size,
+    libraryPinCount: library.size,
+    missingInDatasheet,
+    missingInLibrary,
+    aliases,
+    nameMismatches,
+    status: missingInDatasheet.length || missingInLibrary.length ? 'mismatch' : nameMismatches.length ? 'partial' : 'match',
+  };
+}
+
+const brief = device => ({ supplierPart: device.supplierPart, title: device.title, manufacturer: device.manufacturer, manufacturerPart: device.manufacturerPart, pinCount: device.symbolPins?.length ?? 0, padCount: device.footprintPads?.length ?? 0 });
+
+/**
+ * Teach the Agent a device it does not know: resolve it in the EDA library (read-only), fetch its datasheet,
+ * extract knowledge with the model, cross-check against the library symbol, and save the entry.
+ * Nothing is written to the EDA. The entry goes to the local knowledge directory as "auto" (not audited).
+ */
+function createDeviceOnboarder({
+  sessionId,
+  executable = process.env.LCEDA_PRO_BIN || 'lceda-pro',
+  outputRoot = path.join(REPO_ROOT, 'out', 'device-runs'),
+  learnedDirectory = path.join(REPO_ROOT, 'devices.local'),
+  invoke = spawnSync,
+  fetchImpl = fetch,
+  apiKey = process.env.OPENAI_API_KEY,
+  model = process.env.OPENAI_MODEL,
+  baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
+  timeoutMs = 180000,
+  now = () => new Date(),
+} = {}) {
+  if (typeof sessionId !== 'string' || !sessionId.trim()) {
+    throw new TypeError('sessionId is required; select an alive lceda-pro session explicitly.');
+  }
+  const contracts = ONBOARDING_CONTRACTS;
+  const actions = createEdaActions({ sessionId, executable, invoke, contracts });
+
+  return async function onboard({ lcsc, query, datasheet } = {}) {
+    const run = createEdaRun({
+      contracts,
+      actions,
+      outputRoot,
+      now,
+      start: runId => ({
+        schemaVersion: 1,
+        runId,
+        startedAt: now().toISOString(),
+        source: { cli: 'lceda-pro', sessionId, entry: 'agent:device' },
+        request: { lcsc: lcsc ?? null, query: query ?? null, datasheet: datasheet ?? null },
+        actions: [],
+        stages: [],
+        writeAttempted: false,
+        wroteToEda: false,
+      }),
+    });
+    const { runAction, record, persistRecord, runDirectory } = run;
+    const finish = (status, extra = {}) => {
+      record.status = status;
+      record.finishedAt = now().toISOString();
+      persistRecord();
+      return { status, runId: run.runId, runDirectory, wroteToEda: false, ...extra };
+    };
+    try {
+      runPreflight(run, sessionId);
+      const resolved = runAction('resolveLibraryDevice', lcsc ? { lcsc } : { query }, 'resolve');
+      const device = chooseDevice(resolved.devices, { lcsc, query });
+      record.candidates = resolved.devices.map(brief);
+      if (!device) {
+        if (lcsc || !resolved.devices.length) return finish('unsupported', { reason: `器件库里没有找到 ${lcsc ?? `“${query}”`}。` });
+        return finish('needs_clarification', {
+          missing: ['device'],
+          questions: ['器件库里有多个匹配，请回复要入库的 C 编号：\n' + resolved.devices.map(item => `  - ${item.supplierPart}：${item.title}（${item.manufacturerPart ?? '型号未知'}）`).join('\n')],
+        });
+      }
+
+      let document;
+      const source = datasheet ?? device.datasheet;
+      try {
+        if (!source) throw new Error('器件库没有提供数据手册链接');
+        document = await fetchDatasheet(source, fetchImpl);
+      } catch (error) {
+        record.datasheetError = `${source ?? '无链接'}：${error.message}`;
+        persistRecord();
+        return finish('needs_clarification', {
+          missing: ['datasheet'],
+          device: brief(device),
+          questions: [`没能自动拿到 ${device.manufacturerPart ?? device.supplierPart} 的数据手册（已尝试 ${source ?? '器件库未提供链接'}：${error.message}）。请回复数据手册 PDF 的链接或本地路径。`],
+        });
+      }
+      const pdfPath = path.join(runDirectory, 'datasheet.pdf');
+      fs.writeFileSync(pdfPath, document.bytes);
+      record.datasheet = { url: document.url, bytes: document.bytes.length, sha256: document.sha256 };
+      persistRecord();
+
+      let extraction;
+      try {
+        extraction = await extractKnowledge({ pdf: document.bytes, pdfPath, symbolPins: device.symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs });
+      } catch (error) {
+        record.extractionError = error.message;
+        persistRecord();
+        return finish('failed', { device: brief(device), reason: `数据手册解析失败：${error.message}` });
+      }
+      record.extraction = { method: extraction.method, model: extraction.model, knowledge: extraction.knowledge };
+      persistRecord();
+
+      // Datasheets often describe the center or thermal pad apart from the pin table: ask once about exactly those.
+      let pins = extraction.knowledge.pins;
+      let crossCheck = crossCheckPins(pins, device.symbolPins, device.footprintPads);
+      if (crossCheck.missingInDatasheet.length && !crossCheck.missingInLibrary.length && !crossCheck.nameMismatches.length && extraction.fileId) {
+        try {
+          const found = await reconcilePins({
+            fileId: extraction.fileId, apiKey, model, baseUrl, fetchImpl, timeoutMs,
+            pins: crossCheck.missingInDatasheet.map(number => ({ number, libraryName: device.symbolPins.find(pin => pin.pinNumber === number).pinName })),
+          });
+          pins = [...pins, ...found];
+          crossCheck = { ...crossCheckPins(pins, device.symbolPins, device.footprintPads), reconciled: found.map(pin => String(pin.number)) };
+          record.extraction.knowledge.pins = pins;
+        } catch { /* the first extraction stands and the mismatch is reported */ }
+      }
+      const entry = {
+        schema: 'wish2pcb.device-knowledge',
+        version: 1,
+        supplierPart: device.supplierPart,
+        title: device.title,
+        manufacturer: device.manufacturer,
+        manufacturerPart: extraction.knowledge.manufacturerPart ?? device.manufacturerPart,
+        datasheet: record.datasheet,
+        documentTitle: extraction.knowledge.documentTitle,
+        knowledge: { ...extraction.knowledge, pins },
+        library: { datasheetUrl: device.datasheet, symbolPins: device.symbolPins, footprintPads: device.footprintPads },
+        crossCheck,
+        provenance: { extractedAt: now().toISOString(), method: extraction.method, model: extraction.model, runDirectory },
+        review: { status: crossCheck.status === 'match' ? 'auto' : 'needs_review', note: 'Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。' },
+      };
+      const entryPath = path.join(learnedDirectory, `${device.supplierPart}.json`);
+      fs.mkdirSync(learnedDirectory, { recursive: true });
+      fs.writeFileSync(entryPath, `${JSON.stringify(entry, null, 2)}\n`);
+      record.crossCheck = crossCheck;
+      record.entry = path.relative(REPO_ROOT, entryPath).replaceAll(path.sep, '/');
+      return finish(crossCheck.status === 'match' ? 'learned' : 'learned_needs_review', {
+        device: brief(device),
+        datasheet: record.datasheet,
+        extraction: record.extraction,
+        crossCheck,
+        entryPath: record.entry,
+        review: entry.review.status,
+      });
+    } catch (error) {
+      return finish('failed', { reason: error.message });
+    }
+  };
+}
+
+/** CLI flow: the command line is tried first; an answer the user gives outranks it on retry. */
+async function onboardDevice(options, { askClarification, onboarder = createDeviceOnboarder({ sessionId: options.sessionId }) } = {}) {
+  // Each clarification names what is missing; the answer to "device" is the C-number to learn.
+  const answerTo = (answers, field) => answers.find(item => item.missing.includes(field))?.answer;
+  return withClarifications(answers => onboarder({
+    lcsc: answerTo(answers, 'device') ?? options.lcsc,
+    query: options.query,
+    datasheet: answerTo(answers, 'datasheet') ?? options.datasheet,
+  }), askClarification);
+}
+
+module.exports = { crossCheckPins, createDeviceOnboarder, fetchDatasheet, onboardDevice };

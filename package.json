@@ -16,7 +16,9 @@
     "case-b:probe": "node scripts/probe-case-b-devices.js",
     "case-b:geometry": "node scripts/audit-case-b-library-geometry.js",
     "agent:case-b": "node scripts/run-agent-case-b-plan.js",
-    "agent:case-b:env": "node --env-file=.env scripts/run-agent-case-b-plan.js"
+    "agent:case-b:env": "node --env-file=.env scripts/run-agent-case-b-plan.js",
+    "agent:device": "node scripts/run-agent-device.js",
+    "agent:device:env": "node --env-file=.env scripts/run-agent-device.js"
   },
   "engines": {
     "node": ">=20"

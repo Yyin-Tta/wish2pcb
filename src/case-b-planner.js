@@ -1,10 +1,25 @@
 'use strict';
 
 const { createResponsesParser } = require('./openai-responses');
+const { AGENT_VERIFIABLE_FIELDS } = require('./case-b-design-plan');
 const { ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533, sizeI2cPullup } = require('./device-knowledge');
 
 /** Decisions the Agent has to verify itself (e.g. against the live library) instead of asking the user. */
-const AGENT_VERIFIED_FIELDS = new Set(['pcb.sht30FootprintVerified']);
+const AGENT_VERIFIED_FIELDS = AGENT_VERIFIABLE_FIELDS;
+/** The only functions the Case B template can design for, each backed by an audited device entry. */
+const TEMPLATE_FUNCTIONS = Object.freeze({ mcu_esp32c3: ESP32_C3_MINI_1_H4X, i2c_temperature_sensor: SHT30_DIS });
+
+function matchCaseBTemplate(requirements) {
+  const types = (requirements?.functions ?? []).map(fn => fn.type);
+  const unsupported = types.filter(type => !Object.hasOwn(TEMPLATE_FUNCTIONS, type));
+  if (unsupported.length) {
+    return { supported: false, reason: `案例 B 模板只支持 ESP32-C3 加 I2C 温湿度传感器，暂不支持：${unsupported.join('、')}。不认识的器件可以先让 Agent 入库（npm run agent:device -- --session <会话> --query "<器件型号>"），入库后还需要对应的模板才能生成设计。` };
+  }
+  const absent = Object.keys(TEMPLATE_FUNCTIONS).filter(type => !types.includes(type));
+  return absent.length
+    ? { supported: false, reason: `案例 B 模板需要同时包含 ESP32-C3 主控和 I2C 温湿度传感器，当前缺少：${absent.join('、')}。` }
+    : { supported: true };
+}
 
 const INTENT_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['facts'],
@@ -72,6 +87,7 @@ function buildProposals(stated) {
     { field: 'pcb.outline', value: '25.4x25.4mm', label: '板框', basis: '与案例 A 相同的临时矩形，天线净空在 PCB 阶段处理' },
   ].map(proposal => ({ ...proposal, value: user(proposal.field) ?? proposal.value }));
   if (user('sensor.alertStrategy') === 'GPIO') proposals.push({ field: 'sensor.alertGpio', value: 'GPIO3', label: 'ALERT GPIO', basis: '避开 strap、USB、UART、JTAG 引脚' });
+  if (stated.has('pcb.sht30FootprintVerified')) proposals.push({ field: 'pcb.sht30FootprintVerified', value: true, label: 'SHT30 封装', basis: 'Agent 已按数据手册焊盘图核对库封装' });
   return proposals;
 }
 
@@ -87,8 +103,12 @@ function renderProposal(unconfirmed) {
  * Turn user-stated facts (each with a verbatim quote) into a complete Case B plan.
  * Pin maps and application circuits come from the device knowledge, never from the model.
  */
-function compileCaseBPlan(facts, requestText) {
+function compileCaseBPlan(facts, requestText, { agentVerifications = [] } = {}) {
   const stated = new Map();
+  // What the Agent verified itself needs no quote from the user.
+  for (const verification of agentVerifications) {
+    if (verification?.value === true && AGENT_VERIFIED_FIELDS.has(verification.field)) stated.set(verification.field, { value: true, verifiedBy: verification });
+  }
   let acceptanceQuote = null;
   for (const fact of Array.isArray(facts) ? facts : []) {
     // A quote the user never typed proves nothing, so the "fact" counts as unstated.
@@ -108,9 +128,13 @@ function compileCaseBPlan(facts, requestText) {
       proposal: proposals.map(({ field, value, label, basis }) => ({ field, value, label, basis, needsConfirmation: !stated.has(field) })),
     };
   }
-  const decision = Object.fromEntries(proposals.map(proposal => [proposal.field, stated.has(proposal.field)
-    ? { value: proposal.value, source: 'user', quote: stated.get(proposal.field).quote, basis: '用户指定' }
-    : { value: proposal.value, source: 'confirmed default', quote: acceptanceQuote, basis: proposal.basis }]));
+  const decision = Object.fromEntries(proposals.map(proposal => {
+    const fact = stated.get(proposal.field);
+    if (fact?.verifiedBy) return [proposal.field, { value: proposal.value, source: 'agent verification', quote: null, basis: `${fact.verifiedBy.method}：${fact.verifiedBy.evidence}` }];
+    return [proposal.field, fact
+      ? { value: proposal.value, source: 'user', quote: fact.quote, basis: '用户指定' }
+      : { value: proposal.value, source: 'confirmed default', quote: acceptanceQuote, basis: proposal.basis }];
+  }));
   const value = field => decision[field]?.value;
   const esp = ESP32_C3_MINI_1_H4X;
   const padOf = gpio => esp.gpioPads[gpio];
@@ -153,25 +177,28 @@ function compileCaseBPlan(facts, requestText) {
       programming: { interface: value('programming.interface') },
       pcb: { layers: value('pcb.layers'), outline: value('pcb.outline'), sht30FootprintVerified: value('pcb.sht30FootprintVerified') ?? null },
     },
-    confirmations: Object.entries(decision).filter(([field, item]) => item && !['sensor.alertGpio', 'pcb.sht30FootprintVerified'].includes(field))
+    confirmations: Object.entries(decision).filter(([field, item]) => typeof item.quote === 'string' && field !== 'sensor.alertGpio')
       .map(([field, item]) => ({ field, quote: item.quote })),
-    assumptions: Object.entries(decision).filter(([, item]) => item.source !== 'user').map(([field, item]) => `${field}=${item.value}：${item.basis}`),
+    agentVerifications: agentVerifications.map(({ field, value, method, evidence }) => ({ field, value, method, evidence })),
+    assumptions: Object.entries(decision).filter(([, item]) => item.source === 'confirmed default').map(([field, item]) => `${field}=${item.value}：${item.basis}`),
     provenance: Object.entries(decision).map(([field, item]) => ({ field, source: item.source, basis: item.basis, quote: item.quote })),
   };
   return { status: 'planned', designPlan };
 }
 
 /** Model-backed planner: the model only extracts user intent; code compiles and confirms the rest. */
-function createCaseBPlanner({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000 } = {}) {
+function createCaseBPlanner({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000, agentVerifications = [] } = {}) {
   const parseIntent = createResponsesParser({
     apiKey, model, baseUrl, fetchImpl, timeoutMs,
     schema: INTENT_SCHEMA, schemaName: 'case_b_intent', instructions: INTENT_INSTRUCTIONS,
     input: requestText => JSON.stringify({ userRequest: requestText, options: INTENT_OPTIONS }),
   });
-  return async function planCaseB(_requirements, { requestText = '' } = {}) {
+  return async function planCaseB(requirements, { requestText = '' } = {}) {
+    const match = matchCaseBTemplate(requirements);
+    if (!match.supported) return { status: 'unsupported', reason: match.reason };
     const parsed = await parseIntent(requestText);
-    return compileCaseBPlan(parsed.requirements?.facts, requestText);
+    return compileCaseBPlan(parsed.requirements?.facts, requestText, { agentVerifications });
   };
 }
 
-module.exports = { AGENT_VERIFIED_FIELDS, INTENT_SCHEMA, compileCaseBPlan, createCaseBPlanner };
+module.exports = { AGENT_VERIFIED_FIELDS, INTENT_SCHEMA, compileCaseBPlan, createCaseBPlanner, matchCaseBTemplate };

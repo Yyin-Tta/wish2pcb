@@ -2,6 +2,9 @@
 const { ESP32C3_MODULE_PINS, validateEsp32C3ModulePlan } = require('./case-b-esp32c3-pin-plan');
 const { validateSht30PinPlan } = require('./case-b-sht30-pin-plan');
 
+/** Decisions the Agent may establish by verification instead of a user quote: only these, and only with a method and evidence. */
+const AGENT_VERIFIABLE_FIELDS = new Set(['pcb.sht30FootprintVerified']);
+
 function validateCaseBDesignPlan(plan, requirements, { requestText } = {}) {
   const errors = [];
   const reviewItems = [];
@@ -67,9 +70,12 @@ function validateCaseBDesignPlan(plan, requirements, { requestText } = {}) {
     confirmationsByField.set(confirmation.field, confirmation.quote);
     if (typeof requestText !== 'string' || !requestText.includes(confirmation.quote)) errors.push(`confirmations.${confirmation.field} 的 quote 不是原始用户请求的连续原文。`);
   }
+  const agentVerified = new Set((Array.isArray(plan.agentVerifications) ? plan.agentVerifications : [])
+    .filter(item => item?.value === true && AGENT_VERIFIABLE_FIELDS.has(item.field) && typeof item.method === 'string' && item.method && typeof item.evidence === 'string' && item.evidence)
+    .map(item => item.field));
   for (const [field, value] of Object.entries(required)) {
     if (value === null || value === undefined || value === '') continue;
-    if (!confirmationsByField.has(field)) missing.push(`confirmation.${field}`);
+    if (!confirmationsByField.has(field) && !agentVerified.has(field)) missing.push(`confirmation.${field}`);
   }
   for (const field of confirmationsByField.keys()) {
     if (!Object.hasOwn(required, field)) errors.push(`confirmations.${field} 不是可确认的设计决策字段。`);
@@ -168,4 +174,4 @@ function validateCaseBDesignPlan(plan, requirements, { requestText } = {}) {
   return { status: 'structurally_valid', errors: [], reviewItems: [], missing: [] };
 }
 
-module.exports = { validateCaseBDesignPlan };
+module.exports = { AGENT_VERIFIABLE_FIELDS, validateCaseBDesignPlan };
