@@ -1,0 +1,641 @@
+{
+  "projectId": "bfd489caad6a4706b5b652241bffc813",
+  "schematicName": "Schematic1",
+  "pageName": "P1",
+  "placed": {
+    "U1": "a3d523b77e524410",
+    "U2": "07643da7f9cb3da5",
+    "U3": "1b122cf10b920bcd",
+    "J1": "7eaf1fbb90825ed6",
+    "R1": "4f5030826a7a525f",
+    "R2": "36b2eceb59e9fa8b",
+    "R3": "8d68fbfcb0bb5d97",
+    "R4": "cffdb8005b2b4ab2",
+    "R5": "41d3ff95420411a2",
+    "R6": "d10109f80207987a",
+    "C1": "600236956714d619",
+    "C2": "b92d90a681c9980d",
+    "C3": "ab79db742670d593",
+    "C4": "1e31f9c67688c4a7",
+    "C6": "e8030f5ec2a25f16"
+  },
+  "pinSummary": {
+    "U1": [
+      {
+        "pinNumber": "53",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "52",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "51",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "50",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "49",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "48",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "47",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "46",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "45",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "44",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "43",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "42",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "41",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "40",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "39",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "38",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "37",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "36",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "35",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "34",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "33",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "32",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "31",
+        "pinName": "TXD0",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "30",
+        "pinName": "RXD0",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "29",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "28",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "27",
+        "pinName": "IO19",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "26",
+        "pinName": "IO18",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "25",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "24",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "23",
+        "pinName": "IO9",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "22",
+        "pinName": "IO8",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "21",
+        "pinName": "IO7",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "20",
+        "pinName": "IO6",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "19",
+        "pinName": "IO5",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "18",
+        "pinName": "IO4",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "17",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "16",
+        "pinName": "IO10",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "15",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "14",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "13",
+        "pinName": "IO1",
+        "net": "SCL"
+      },
+      {
+        "pinNumber": "12",
+        "pinName": "IO0",
+        "net": "SDA"
+      },
+      {
+        "pinNumber": "11",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "10",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "EN",
+        "net": "EN"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "IO3",
+        "net": "ALERT"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "IO2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "3V3",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "GND",
+        "net": "GND"
+      }
+    ],
+    "U2": [
+      {
+        "pinNumber": "1",
+        "pinName": "SDA",
+        "net": "SDA"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "ADDR",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "ALERT",
+        "net": "ALERT"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "SCL",
+        "net": "SCL"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "VDD",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "nRESET",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "R",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "VSS",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "EPAD",
+        "net": "GND"
+      }
+    ],
+    "U3": [
+      {
+        "pinNumber": "1",
+        "pinName": "IN",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EN",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "OUT",
+        "net": "3V3"
+      }
+    ],
+    "J1": [
+      {
+        "pinNumber": "1",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B4",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "B5",
+        "pinName": "CC2",
+        "net": "CC2"
+      },
+      {
+        "pinNumber": "B6",
+        "pinName": "DP2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B7",
+        "pinName": "DN2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B8",
+        "pinName": "SBU2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B9",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "B12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A9",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "A8",
+        "pinName": "SBU1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A7",
+        "pinName": "DN1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A6",
+        "pinName": "DP1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A5",
+        "pinName": "CC1",
+        "net": "CC1"
+      },
+      {
+        "pinNumber": "A4",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "A1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "EH",
+        "net": "GND"
+      }
+    ],
+    "R1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "EN"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "R2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "SDA"
+      }
+    ],
+    "R3": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "SCL"
+      }
+    ],
+    "R4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "ALERT"
+      }
+    ],
+    "R5": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC1"
+      }
+    ],
+    "R6": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC2"
+      }
+    ],
+    "C1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "C2": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VBUS"
+      }
+    ],
+    "C6": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "EN"
+      }
+    ]
+  },
+  "standardizations": [
+    {
+      "ref": "J1",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "LAIL-TYPE-C-16PIN-02Y-ZC",
+          "to": "={Manufacturer Part}"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C3",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    }
+  ],
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "claims": {
+    "boardCreated": false,
+    "pcbCreated": false,
+    "dsnReviewed": false,
+    "productionReady": false
+  }
+}

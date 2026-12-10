@@ -1,0 +1,263 @@
+{
+  "projectId": "47628cb90852423288183e0d607737a8",
+  "schematicName": "Schematic1",
+  "pageName": "P1",
+  "placed": {
+    "J1": "ea1d1f4204e71800",
+    "R1": "a3469fe3b887053c",
+    "R2": "36681b5bde16808e",
+    "U1": "fb9f077420faa8eb",
+    "C1": "f567baa64efd7bbb",
+    "C2": "d3a493a4d25333cb",
+    "C3": "7948162d8dde495f",
+    "R3": "de12a7ab4109a636",
+    "D1": "b03021b3dd1264fe"
+  },
+  "pinSummary": {
+    "J1": [
+      {
+        "pinNumber": "1",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B4",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "B5",
+        "pinName": "CC2",
+        "net": "CC2"
+      },
+      {
+        "pinNumber": "B6",
+        "pinName": "DP2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B7",
+        "pinName": "DN2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B8",
+        "pinName": "SBU2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B9",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "B12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A9",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "A8",
+        "pinName": "SBU1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A7",
+        "pinName": "DN1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A6",
+        "pinName": "DP1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A5",
+        "pinName": "CC1",
+        "net": "CC1"
+      },
+      {
+        "pinNumber": "A4",
+        "pinName": "VBUS",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "A1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "EH",
+        "net": "GND"
+      }
+    ],
+    "R1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC1"
+      }
+    ],
+    "R2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC2"
+      }
+    ],
+    "U1": [
+      {
+        "pinNumber": "1",
+        "pinName": "IN",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EN",
+        "net": "VBUS"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "OUT",
+        "net": "3V3"
+      }
+    ],
+    "C1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VBUS"
+      }
+    ],
+    "C2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "C3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "R3": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "LED_A"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "D1": [
+      {
+        "pinNumber": "2",
+        "pinName": "K",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "A",
+        "net": "LED_A"
+      }
+    ]
+  },
+  "standardizations": [
+    {
+      "ref": "J1",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "LAIL-TYPE-C-16PIN-02Y-ZC",
+          "to": "={Manufacturer Part}"
+        }
+      ]
+    },
+    {
+      "ref": "C3",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    }
+  ],
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "claims": {
+    "boardCreated": false,
+    "pcbCreated": false,
+    "dsnReviewed": false,
+    "productionReady": false
+  }
+}

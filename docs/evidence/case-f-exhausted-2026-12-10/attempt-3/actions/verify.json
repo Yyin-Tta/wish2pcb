@@ -1,0 +1,246 @@
+{
+  "projectId": "bfd489caad6a4706b5b652241bffc813",
+  "schematicUuid": "b8456c2ccbec6dcd",
+  "pageUuid": "20f87a5bc0dfd17e",
+  "tabId": "20f87a5bc0dfd17e@bfd489caad6a4706b5b652241bffc813",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796900757219,
+    "endTime": 1796900757692
+  },
+  "componentDesignators": [
+    "U1",
+    "U2",
+    "U3",
+    "J1",
+    "R1",
+    "C1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6"
+  ],
+  "netlist": {
+    "U1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "3V3",
+      "4": "",
+      "5": "",
+      "6": "SHT_ALERT",
+      "7": "",
+      "8": "EN",
+      "9": "",
+      "10": "",
+      "11": "GND",
+      "12": "",
+      "13": "",
+      "14": "GND",
+      "15": "",
+      "16": "",
+      "17": "",
+      "18": "SDA",
+      "19": "SCL",
+      "20": "",
+      "21": "",
+      "22": "GPIO8",
+      "23": "",
+      "24": "",
+      "25": "",
+      "26": "",
+      "27": "",
+      "28": "",
+      "29": "",
+      "30": "",
+      "31": "",
+      "32": "",
+      "33": "",
+      "34": "",
+      "35": "",
+      "36": "GND",
+      "37": "GND",
+      "38": "GND",
+      "39": "GND",
+      "40": "GND",
+      "41": "GND",
+      "42": "GND",
+      "43": "GND",
+      "44": "GND",
+      "45": "GND",
+      "46": "GND",
+      "47": "GND",
+      "48": "GND",
+      "49": "GND",
+      "50": "GND",
+      "51": "GND",
+      "52": "GND",
+      "53": "GND"
+    },
+    "U2": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "3V3"
+    },
+    "U3": {
+      "1": "SDA",
+      "2": "GND",
+      "3": "SHT_ALERT",
+      "4": "SCL",
+      "5": "3V3",
+      "6": "",
+      "7": "GND",
+      "8": "GND",
+      "9": "GND"
+    },
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "VBUS",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "VBUS",
+      "A1": "GND"
+    },
+    "R1": {
+      "1": "EN",
+      "2": "3V3"
+    },
+    "C1": {
+      "1": "EN",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "SDA",
+      "2": "3V3"
+    },
+    "R3": {
+      "1": "SCL",
+      "2": "3V3"
+    },
+    "R4": {
+      "1": "SHT_ALERT",
+      "2": "3V3"
+    },
+    "R5": {
+      "1": "GPIO8",
+      "2": "3V3"
+    },
+    "R6": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R7": {
+      "1": "CC2",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C4": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C5": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C6": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "U1",
+      "U2",
+      "U3"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "U1",
+      "U2",
+      "U3"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 113,
+    "passed": 113,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

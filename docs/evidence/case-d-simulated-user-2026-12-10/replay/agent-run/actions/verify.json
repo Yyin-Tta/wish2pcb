@@ -1,0 +1,111 @@
+{
+  "projectId": "55b478e3a6dc4d16926c23420fc3380c",
+  "schematicUuid": "7ac2cfec835f4e83",
+  "pageUuid": "ef0e4f69693f9379",
+  "tabId": "ef0e4f69693f9379@55b478e3a6dc4d16926c23420fc3380c",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796902905079,
+    "endTime": 1796902905545
+  },
+  "componentDesignators": [
+    "J1",
+    "U1",
+    "C1",
+    "C2",
+    "R1",
+    "R2"
+  ],
+  "netlist": {
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "VBUS",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "VBUS",
+      "A1": "GND"
+    },
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "3V3"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "CC2",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "J1",
+      "R1",
+      "R2",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "J1",
+      "R1",
+      "R2",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 33,
+    "passed": 33,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

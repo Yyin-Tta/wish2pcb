@@ -1,0 +1,119 @@
+{
+  "projectId": "47628cb90852423288183e0d607737a8",
+  "schematicName": "Schematic1",
+  "pageName": "P1",
+  "placed": {
+    "R4": "7870e1b385a2fd36",
+    "D2": "fb81fc6c8fb26bfc"
+  },
+  "pinSummary": {
+    "R4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "LED_A2"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "D2": [
+      {
+        "pinNumber": "2",
+        "pinName": "K",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "A",
+        "net": "LED_A2"
+      }
+    ]
+  },
+  "standardizations": [],
+  "revision": {
+    "kept": [
+      "J1",
+      "R1",
+      "R2",
+      "U1",
+      "C1",
+      "C2",
+      "C3",
+      "R3",
+      "D1"
+    ],
+    "removed": [],
+    "before": {
+      "J1": {
+        "1": "GND",
+        "2": "GND",
+        "3": "GND",
+        "4": "GND",
+        "B1": "GND",
+        "B4": "VBUS",
+        "B5": "CC2",
+        "B6": "",
+        "B7": "",
+        "B8": "",
+        "B9": "VBUS",
+        "B12": "GND",
+        "A12": "GND",
+        "A9": "VBUS",
+        "A8": "",
+        "A7": "",
+        "A6": "",
+        "A5": "CC1",
+        "A4": "VBUS",
+        "A1": "GND"
+      },
+      "R1": {
+        "1": "CC1",
+        "2": "GND"
+      },
+      "R2": {
+        "1": "CC2",
+        "2": "GND"
+      },
+      "U1": {
+        "1": "VBUS",
+        "2": "GND",
+        "3": "VBUS",
+        "4": "",
+        "5": "3V3"
+      },
+      "C1": {
+        "1": "VBUS",
+        "2": "GND"
+      },
+      "C2": {
+        "1": "3V3",
+        "2": "GND"
+      },
+      "C3": {
+        "1": "3V3",
+        "2": "GND"
+      },
+      "R3": {
+        "1": "3V3",
+        "2": "LED_A"
+      },
+      "D1": {
+        "1": "LED_A",
+        "2": "GND"
+      }
+    }
+  },
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "claims": {
+    "boardCreated": false,
+    "pcbCreated": false,
+    "dsnReviewed": false,
+    "productionReady": false
+  }
+}

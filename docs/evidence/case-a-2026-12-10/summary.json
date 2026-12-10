@@ -1,0 +1,211 @@
+{
+  "case": "A",
+  "request": "USB-C 供电，3.3V，一个 LED",
+  "date": "2026-12-10",
+  "notVerified": [
+    "电气正确性没有独立签核。开发者对照数据手册看过回读网表（LED 阳极经 220 Ω 接 3V3、阴极接地，CC1/CC2 各 5.1 kΩ 下拉，稳压器 EN 接输入，输入输出各 10 µF），没有发现错误，但这不是闸门。",
+    "Type-C 连接器（C55111723）和 LED（C2286）是 Agent 自学的条目，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对。"
+  ],
+  "runHistory": [
+    {
+      "run": 1,
+      "designRun": "2026-12-10T11-23-13-691Z-c0177a76",
+      "status": "design_failed，没有写入 EDA",
+      "what": "需求把“一个 LED”记为功能 indicator_led（LED）。核对绑定时要求绑定器件的名称里含“LED”，而库里这个 LED 的型号是 KT-0603R、描述是“0603-0.6 红光”，只有数据手册要点里写着 LED，模型 5 轮都卡在这一条。",
+      "fix": "点名器件的名字可以出现在绑定器件的名称、描述或数据手册要点里。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-10T11-27-16-277Z-6ece827f",
+      "status": "manufacturing_exported",
+      "what": "电路和布局各一轮通过校验；第 1 次 EDA 尝试即导出。新建了临时工程。"
+    }
+  ],
+  "command": "npm run agent:design:env -- --session [redacted] \"USB-C 供电，3.3V，一个 LED\"",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "f8bc35c4-5874-46c1-9ad7-f4e11b0ac38c"
+    }
+  },
+  "status": "manufacturing_exported",
+  "designedBy": "model",
+  "requirements": {
+    "schemaVersion": 2,
+    "description": "一块由 USB-C 供电、输出 3.3V 并带有一个 LED 的电路板。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": 3.3
+    },
+    "functions": [
+      {
+        "type": "indicator_led",
+        "count": 1,
+        "device": "LED"
+      }
+    ],
+    "connections": [],
+    "constraints": {
+      "layers": null,
+      "interfaces": null,
+      "usbProgramming": null
+    }
+  },
+  "design": {
+    "summary": "实现 USB-C 供电的 3.3 V 电源板，并带一个电源指示 LED。USB-C 的 VBUS（5 V）经 TLV75533 线性稳压器降到 3.3 V / 500 mA；EN 直接接 VBUS 使能。CC1、CC2 各用 5.1 kΩ 下拉到 GND，向 USB-C 主机申请 5 V 供电。输入和输出各配 10 µF 去耦电容。3.3 V 通过 220 Ω 限流电阻点亮红色 LED，电流约 5～6 mA。未使用 MCU、USB 数据、SBU 等接口，因为需求只要求供电、3.3 V 和 LED。",
+    "rails": [
+      {
+        "net": "VBUS",
+        "voltageV": 5
+      },
+      {
+        "net": "3V3",
+        "voltageV": 3.3
+      }
+    ],
+    "history": [
+      {
+        "stage": "circuit",
+        "attempt": 1,
+        "errors": []
+      },
+      {
+        "stage": "layout",
+        "attempt": 1,
+        "errors": []
+      }
+    ],
+    "components": [
+      "J1",
+      "U1",
+      "C1",
+      "C2",
+      "R1",
+      "R2",
+      "R3",
+      "D1"
+    ],
+    "passives": [
+      "C1 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CL21A106KAYNNNE_C15850（C15850）",
+      "R1 0603WAF5101T5E（C23186）",
+      "R2 0603WAF5101T5E（C23186）",
+      "R3 0603WAF2200T5E（C22962）"
+    ],
+    "unaudited": [
+      "C55111723",
+      "C2286"
+    ]
+  },
+  "edaAttempts": [
+    {
+      "status": "manufacturing_exported",
+      "fault": null,
+      "failedStage": null,
+      "runId": "2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
+      "runDirectory": "agent-run",
+      "project": {
+        "uuid": "c711e69e20334051ba3ccf2869dbf638",
+        "friendlyName": "wish2pcb design mxhh1ynr"
+      },
+      "cleanup": null,
+      "error": null
+    }
+  ],
+  "checks": {
+    "schematic": {
+      "pinsReadBack": {
+        "total": 37,
+        "passed": 37,
+        "failed": 0
+      },
+      "schematicDrcCount": 0
+    },
+    "pcb": {
+      "routing": true,
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "keepoutViolations": 0,
+      "tracks": 71,
+      "vias": 0,
+      "keepoutRegions": []
+    },
+    "requirementsOnReadback": {
+      "ok": true,
+      "checks": [
+        {
+          "id": "functions[0]",
+          "text": "功能 0：indicator_led（LED） × 1",
+          "ok": true,
+          "evidence": "由 D1 实现"
+        },
+        {
+          "id": "power.输出电压",
+          "text": "输出电压 3.3 V",
+          "ok": true,
+          "evidence": "3V3（3.3 V，3 个引脚）"
+        }
+      ]
+    }
+  },
+  "project": {
+    "friendlyName": "wish2pcb design mxhh1ynr",
+    "uuid": "c711e69e20334051ba3ccf2869dbf638",
+    "reused": false
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "size": 23806,
+        "sha256": "cae36611d7b889807a0ad5b9de2cee55395cff2bd3a52ac2fd7c71fda26aa314",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "size": 1156,
+        "sha256": "09774666584febf345be4530912ffab6221bfbcb31a829542d6ec4408403fc31",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "size": 3702,
+        "sha256": "13199342888f0a214a431a845f41766bffde14a23a93bdead35ec30c36a140c0",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false,
+    "productionReady": false
+  },
+  "files": [
+    "agent-run/actions/bootstrap.json",
+    "agent-run/actions/doctor.json",
+    "agent-run/actions/listSessions.json",
+    "agent-run/actions/manufacturing_export.json",
+    "agent-run/actions/pcb_import.json",
+    "agent-run/actions/pcb_outline.json",
+    "agent-run/actions/pcb_placement.json",
+    "agent-run/actions/pcb_route.json",
+    "agent-run/actions/placement_precheck.json",
+    "agent-run/actions/populate.json",
+    "agent-run/actions/queryMode.json",
+    "agent-run/actions/verify.json",
+    "agent-run/design-ir.json",
+    "agent-run/exports/wish2pcb-provisional-bom.csv",
+    "agent-run/exports/wish2pcb-provisional-gerber",
+    "agent-run/exports/wish2pcb-provisional-pnp",
+    "agent-run/run.json",
+    "design-run.json",
+    "summary.json"
+  ]
+}

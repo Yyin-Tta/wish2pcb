@@ -1,0 +1,103 @@
+{
+  "case": "F（DRC 无法自动修复时如实报告）的一次真实表现",
+  "request": "ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO",
+  "date": "2026-12-10",
+  "command": "npm run agent:design:env -- --session [redacted] \"ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO\"",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "9dbd0364-5364-4ad0-b3c8-860f109b2948"
+    }
+  },
+  "status": "verification_failed",
+  "attempts": [
+    {
+      "status": "verification_failed",
+      "fault": "design",
+      "failedStage": "pcb_route",
+      "runId": "2026-12-10T11-00-42-712Z-d0d9a7bc-cdec-4a1d-b899-c91b28e17540",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-00-42-712Z-d0d9a7bc-cdec-4a1d-b899-c91b28e17540",
+      "project": {
+        "uuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu"
+      },
+      "cleanup": {
+        "projectUuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu",
+        "emptied": true,
+        "deleteAttempted": false,
+        "deleted": false
+      },
+      "error": null
+    },
+    {
+      "status": "verification_failed",
+      "fault": "design",
+      "failedStage": "pcb_route",
+      "runId": "2026-12-10T11-03-06-657Z-b342099f-8039-4364-8fce-6db1fa24eda9",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-03-06-657Z-b342099f-8039-4364-8fce-6db1fa24eda9",
+      "project": {
+        "uuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu"
+      },
+      "cleanup": {
+        "projectUuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu",
+        "emptied": true,
+        "deleteAttempted": false,
+        "deleted": false
+      },
+      "error": null
+    },
+    {
+      "status": "verification_failed",
+      "fault": "design",
+      "failedStage": "pcb_route",
+      "runId": "2026-12-10T11-05-47-754Z-3de59d1c-04e4-46fd-9536-fef040b27081",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-05-47-754Z-3de59d1c-04e4-46fd-9536-fef040b27081",
+      "project": {
+        "uuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu"
+      },
+      "cleanup": {
+        "projectUuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu",
+        "emptied": true,
+        "deleteAttempted": true,
+        "deleted": false
+      },
+      "error": null
+    }
+  ],
+  "feedbackGivenToTheModel": {
+    "stage": "layout",
+    "errors": [
+      "PCB DRC Other Spacing：Prohibited Region 99d93624226a810b 与 Device e623b5e8f83ce2de；位置 (200.8, 1050) mil"
+    ]
+  },
+  "whatHappened": "三次尝试都写入了 EDA、回读一致、布线完成，PCB DRC 各报 1 处“禁止区域与器件冲突”。每次的明细都交给了模型，模型三次重排布局都没有消除它，达到尝试上限后运行如实报告失败，没有导出，并清空了临时工程里的文档。",
+  "whyItCouldNotBeFixed": "冲突来自 Agent 自己：当时的净空区规则区域带“禁止元件”，而模组本体包含天线，任何布局都会被判冲突。模型收到的是两个图元 ID，无从判断。",
+  "fixAfterwards": "去掉“禁止元件”规则；反馈里点名净空区和器件。",
+  "note": "这是同一条需求第 3 次重放的记录。第 5 次重放通过，见 case-b-prime-2026-12-10。",
+  "files": [
+    "attempt-1/actions/pcb_outline.json",
+    "attempt-1/actions/pcb_route.json",
+    "attempt-1/actions/verify.json",
+    "attempt-1/design-ir.json",
+    "attempt-1/run.json",
+    "attempt-2/actions/pcb_outline.json",
+    "attempt-2/actions/pcb_route.json",
+    "attempt-2/actions/verify.json",
+    "attempt-2/design-ir.json",
+    "attempt-2/run.json",
+    "attempt-3/actions/pcb_outline.json",
+    "attempt-3/actions/pcb_route.json",
+    "attempt-3/actions/verify.json",
+    "attempt-3/design-ir.json",
+    "attempt-3/run.json",
+    "design-run.json"
+  ]
+}

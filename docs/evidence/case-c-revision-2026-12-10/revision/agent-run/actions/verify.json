@@ -1,0 +1,146 @@
+{
+  "projectId": "47628cb90852423288183e0d607737a8",
+  "schematicUuid": "afad50451ac60098",
+  "pageUuid": "f762edce94a5a582",
+  "tabId": "f762edce94a5a582@47628cb90852423288183e0d607737a8",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796909316034,
+    "endTime": 1796909316182
+  },
+  "componentDesignators": [
+    "J1",
+    "R1",
+    "R2",
+    "U1",
+    "C1",
+    "C2",
+    "C3",
+    "R3",
+    "D1",
+    "R4",
+    "D2"
+  ],
+  "netlist": {
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "VBUS",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "VBUS",
+      "A1": "GND"
+    },
+    "R1": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "CC2",
+      "2": "GND"
+    },
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "3V3"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "R3": {
+      "1": "3V3",
+      "2": "LED_A"
+    },
+    "D1": {
+      "1": "LED_A",
+      "2": "GND"
+    },
+    "R4": {
+      "1": "3V3",
+      "2": "LED_A2"
+    },
+    "D2": {
+      "1": "LED_A2",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "D1",
+      "D2",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "D1",
+      "D2",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 43,
+    "passed": 43,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

@@ -1,0 +1,262 @@
+{
+  "case": "B′",
+  "request": "ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO",
+  "date": "2026-12-10",
+  "command": "npm run agent:design:env -- --session [redacted] \"ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO\"",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "8d38afe9-28e7-4f5a-8f50-9b26aa7fe086"
+    }
+  },
+  "status": "manufacturing_exported",
+  "designedBy": "model",
+  "requirements": {
+    "schemaVersion": 2,
+    "description": "一块基于 ESP32-C3 的 SHT30 温湿度采集板，SHT30 的 ALERT 引脚接到 GPIO。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": null
+    },
+    "functions": [
+      {
+        "type": "mcu_esp32c3",
+        "count": 1,
+        "device": "ESP32-C3"
+      },
+      {
+        "type": "i2c_temperature_humidity_sensor",
+        "count": 1,
+        "device": "SHT30"
+      }
+    ],
+    "connections": [
+      {
+        "from": {
+          "device": "SHT30",
+          "pin": "ALERT"
+        },
+        "to": {
+          "device": null,
+          "pin": "GPIO"
+        }
+      }
+    ],
+    "constraints": {
+      "layers": null,
+      "interfaces": null,
+      "usbProgramming": null
+    }
+  },
+  "design": {
+    "summary": "实现了 ESP32-C3 + SHT30 温湿度采集板。采用 USB-C 5V 输入，经 TLV75533 稳压到 3.3V 给 ESP32-C3 模组和 SHT30 供电；SHT30 的 I2C 使用 GPIO0（SDA，引脚12）和 GPIO1（SCL，引脚13），ALERT 按要求接到 GPIO3（引脚6）。SHT30 的 ADDR 接地选择 0x44，SDA/SCL 各加 10kΩ 上拉到 3.3V，ALERT 加 10kΩ 上拉；nRESET 按数据手册建议悬空。ESP32-C3 的 EN 用 10kΩ 上拉并配 1uF 电容做 RC 延迟，3.3V 电源加 10uF 与 100nF 去耦；SHT30 的 VDD 加 100nF 去耦，Pin7 与 EPAD 接地。USB-C 仅用于 5V 供电，CC1/CC2 各用 5.1kΩ 下拉到 GND，D+/D- 未连接。",
+    "rails": [
+      {
+        "net": "VBUS",
+        "voltageV": 5
+      },
+      {
+        "net": "3V3",
+        "voltageV": 3.3
+      }
+    ],
+    "history": [
+      {
+        "stage": "circuit",
+        "attempt": 1,
+        "errors": []
+      },
+      {
+        "stage": "layout",
+        "attempt": 1,
+        "errors": [
+          "antenna 净空区必须贴着板框的上边或下边（U1 的天线要朝板边）。"
+        ]
+      },
+      {
+        "stage": "layout",
+        "attempt": 2,
+        "errors": []
+      }
+    ],
+    "passives": [
+      "R1 0603WAF1002T5E（C25804）",
+      "R2 0603WAF1002T5E（C25804）",
+      "R3 0603WAF1002T5E（C25804）",
+      "R4 0603WAF1002T5E（C25804）",
+      "R5 0603WAF5101T5E（C23186）",
+      "R6 0603WAF5101T5E（C23186）",
+      "C1 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CC0603KRX7R9BB104（C14663）",
+      "C3 CC0603KRX7R9BB104（C14663）",
+      "C4 CL10A105KB8NNNC（C15849）",
+      "C6 CL10A105KB8NNNC（C15849）"
+    ],
+    "unaudited": [
+      "C55111723"
+    ]
+  },
+  "edaAttempts": [
+    {
+      "status": "manufacturing_exported",
+      "fault": null,
+      "failedStage": null,
+      "runId": "2026-12-10T11-18-39-957Z-92a95c9c-2dc8-4885-89c2-d7bfbb82e197",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-18-39-957Z-92a95c9c-2dc8-4885-89c2-d7bfbb82e197",
+      "project": {
+        "uuid": "bfd489caad6a4706b5b652241bffc813",
+        "friendlyName": "wish2pcb design mxhg4rnu"
+      },
+      "cleanup": null,
+      "error": null
+    }
+  ],
+  "checks": {
+    "schematic": {
+      "pinsReadBack": {
+        "total": 109,
+        "passed": 109,
+        "failed": 0
+      },
+      "schematicDrcCount": 0
+    },
+    "pcb": {
+      "routing": true,
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "keepoutViolations": 0,
+      "tracks": 224,
+      "vias": 11
+    },
+    "requirementsOnReadback": {
+      "ok": true,
+      "checks": [
+        {
+          "id": "functions[0]",
+          "text": "功能 0：mcu_esp32c3（ESP32-C3） × 1",
+          "ok": true,
+          "evidence": "由 U1 实现"
+        },
+        {
+          "id": "functions[1]",
+          "text": "功能 1：i2c_temperature_humidity_sensor（SHT30） × 1",
+          "ok": true,
+          "evidence": "由 U2 实现"
+        },
+        {
+          "id": "connections[0]",
+          "text": "连接 0：SHT30 的 ALERT 接到 GPIO",
+          "ok": true,
+          "evidence": "U2.3 与 U1.6 同在网络 ALERT"
+        }
+      ]
+    }
+  },
+  "project": {
+    "uuid": "bfd489caad6a4706b5b652241bffc813",
+    "name": "wish2pcb design mxhg4rnu",
+    "friendlyName": "wish2pcb design mxhg4rnu",
+    "reused": true,
+    "reuseSkipped": null,
+    "schematicUuid": "6b1e24d7525a5393",
+    "schematicName": "Schematic1",
+    "pageName": "P1",
+    "pageUuid": "cfdd4cfc44a629bc"
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "size": 33220,
+        "sha256": "315a9bc94081638d4265fea539fcf86b26ef576250ea1e4485d532a2e08a2469",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "size": 1690,
+        "sha256": "6ea10c0b632add4ce726fe34e24547ae8294f81771d73467bf0996a01e2f70e3",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "size": 6508,
+        "sha256": "3733318e390b44c84a546fe431ce4aa237ac05a2e8a478c0e45005abf20187be",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false,
+    "productionReady": false
+  },
+  "notVerified": [
+    "电气正确性没有独立签核。开发者对照数据手册看过回读网表（模组去耦、EN 的 RC、SHT30 的上拉和去耦、CC 下拉电阻、LDO 接法），没有发现错误，但这不是闸门。",
+    "Type-C 连接器（C55111723）是 Agent 自学的条目，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对。",
+    "ESP32-C3 的 GPIO2、GPIO8 没有上拉；数据手册对 GPIO2 的上拉是建议，不是要求。",
+    "天线净空区的大小取自器件知识，没有做射频方面的审核。"
+  ],
+  "runHistory": [
+    {
+      "run": 1,
+      "designRun": "2026-12-10T10-38-15-684Z-8318696f",
+      "status": "verification_failed",
+      "what": "引脚回读 111/111 一致，原理图 DRC 报 OBJECTOUTSIDESHEET：U1。原因是 Agent 的符号摆放把器件料号取错了位置，所有符号都按最小尺寸排，最高的模组被排到最上面一行、伸出图纸。",
+      "fix": "按真实引脚范围排行，量出图幅后写成规则，放不进一张图纸就在写入前如实失败。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-10T10-54-11-577Z-f3b8771c",
+      "status": "manufacturing_exported，不计为通过",
+      "what": "第 1 次 EDA 尝试布线后 DRC 报 4 处走线与过孔间距不足，明细反馈给模型，模型重做布局后第 2 次通过并导出。但天线净空区里有 28 条 GND 走线，执行器当时只记录、不拦截。",
+      "fix": "净空区写成板上真实的规则区域；净空区内有铜就判验证失败。"
+    },
+    {
+      "run": 3,
+      "designRun": "2026-12-10T11-07-50-171Z-ae479998",
+      "status": "verification_failed，3 次尝试后如实失败",
+      "what": "规则区域带了“禁止元件”，而模组本体包含天线，每次都被判“禁止区域与器件冲突”；反馈里只有两个模型看不懂的 ID。记录见 case-f-exhausted-2026-12-10。",
+      "fix": "去掉“禁止元件”规则（器件由 Agent 的几何检查挡住）；反馈改成点名净空区和器件。"
+    },
+    {
+      "run": 4,
+      "designRun": "2026-12-10T11-14-01-128Z-9e4e5a9d",
+      "status": "design_failed，没有写入 EDA",
+      "what": "提示里列出的内部系列名（0603|X5R）被模型当成封装填入，无源器件 5 轮都选不到。",
+      "fix": "提示改成“package 只填 0603 或 0805”；封装字段宽容解析；设计失败如实报出原因。"
+    },
+    {
+      "run": 5,
+      "designRun": "2026-12-10T11-20-00-702Z-67aabd77",
+      "status": "manufacturing_exported",
+      "what": "电路一轮设计通过，布局两轮（第一轮天线净空区没有贴板边，被校验器打回）；第 1 次 EDA 尝试即通过。复用了第 3 次运行留下并清空的临时工程。"
+    }
+  ],
+  "files": [
+    "agent-run/actions/bootstrap.json",
+    "agent-run/actions/doctor.json",
+    "agent-run/actions/listSessions.json",
+    "agent-run/actions/manufacturing_export.json",
+    "agent-run/actions/pcb_import.json",
+    "agent-run/actions/pcb_outline.json",
+    "agent-run/actions/pcb_placement.json",
+    "agent-run/actions/pcb_route.json",
+    "agent-run/actions/placement_precheck.json",
+    "agent-run/actions/populate.json",
+    "agent-run/actions/queryMode.json",
+    "agent-run/actions/verify.json",
+    "agent-run/design-ir.json",
+    "agent-run/exports/wish2pcb-provisional-bom.csv",
+    "agent-run/exports/wish2pcb-provisional-gerber",
+    "agent-run/exports/wish2pcb-provisional-pnp",
+    "agent-run/run.json",
+    "design-run.json"
+  ]
+}

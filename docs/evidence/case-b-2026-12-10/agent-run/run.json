@@ -1,0 +1,2653 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-12-10T11-30-42-957Z-211373e3-b07c-4b65-9b13-2fbea67e8523",
+  "startedAt": "2026-12-10T11:30:42.958Z",
+  "source": {
+    "cli": "lceda-pro",
+    "sessionId": "[redacted]",
+    "templateId": "model-designed-v1"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "c20d0350-f424-4790-a6e0-f4a288cbf1fe"
+  },
+  "requestText": "ESP32-C3 最小系统加 I2C 温度传感器",
+  "requirements": {
+    "schemaVersion": 2,
+    "description": "以 ESP32-C3 为核心的最小系统板，并接入一路 I2C 温度传感器。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": null
+    },
+    "functions": [
+      {
+        "type": "mcu_esp32c3",
+        "count": 1,
+        "device": "ESP32-C3"
+      },
+      {
+        "type": "i2c_temperature_sensor",
+        "count": 1,
+        "device": "I2C 温度传感器"
+      }
+    ],
+    "connections": [],
+    "constraints": {
+      "layers": null,
+      "interfaces": [
+        "I2C"
+      ],
+      "usbProgramming": null
+    }
+  },
+  "scope": {
+    "schematicCreated": true,
+    "schematicVerified": true,
+    "pcbCreated": true,
+    "boardOutlineCreated": true,
+    "routingCompleted": true,
+    "pcbVerified": true,
+    "keepoutClean": true,
+    "manufacturingExports": true,
+    "productionReady": false
+  },
+  "evidence": null,
+  "stages": [
+    {
+      "id": "preflight",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:42.959Z",
+      "finishedAt": "2026-12-10T11:30:45.459Z",
+      "artifacts": [
+        "actions/doctor.json",
+        "actions/queryMode.json",
+        "actions/listSessions.json"
+      ]
+    },
+    {
+      "id": "placement_precheck",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:45.459Z",
+      "finishedAt": "2026-12-10T11:30:48.007Z",
+      "artifact": "actions/placement_precheck.json"
+    },
+    {
+      "id": "compile_design",
+      "status": "completed",
+      "finishedAt": "2026-12-10T11:30:48.011Z",
+      "artifact": "design-ir.json"
+    },
+    {
+      "id": "bootstrap",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:48.012Z",
+      "finishedAt": "2026-12-10T11:30:52.942Z",
+      "artifact": "actions/bootstrap.json"
+    },
+    {
+      "id": "populate",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:52.944Z",
+      "finishedAt": "2026-12-10T11:30:57.291Z",
+      "artifact": "actions/populate.json"
+    },
+    {
+      "id": "verify",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:57.292Z",
+      "finishedAt": "2026-12-10T11:30:59.226Z",
+      "artifact": "actions/verify.json"
+    },
+    {
+      "id": "pcb_import",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:59.227Z",
+      "finishedAt": "2026-12-10T11:31:06.648Z",
+      "artifact": "actions/pcb_import.json"
+    },
+    {
+      "id": "pcb_placement",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:06.649Z",
+      "finishedAt": "2026-12-10T11:31:10.158Z",
+      "artifact": "actions/pcb_placement.json"
+    },
+    {
+      "id": "pcb_outline",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:10.160Z",
+      "finishedAt": "2026-12-10T11:31:12.851Z",
+      "artifact": "actions/pcb_outline.json"
+    },
+    {
+      "id": "pcb_route",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:12.853Z",
+      "finishedAt": "2026-12-10T11:32:47.298Z",
+      "artifact": "actions/pcb_route.json"
+    },
+    {
+      "id": "manufacturing_export",
+      "status": "completed",
+      "startedAt": "2026-12-10T11:32:47.300Z",
+      "finishedAt": "2026-12-10T11:32:50.400Z",
+      "artifact": "actions/manufacturing_export.json"
+    }
+  ],
+  "actions": [
+    {
+      "id": "doctor",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:42.959Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/doctor.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:43.740Z"
+    },
+    {
+      "id": "queryMode",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:43.741Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/queryMode.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:44.592Z"
+    },
+    {
+      "id": "listSessions",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:44.593Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/listSessions.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:45.459Z"
+    },
+    {
+      "id": "readLibraryFootprints",
+      "surface": "editor",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:45.459Z",
+      "preconditions": [],
+      "input": {
+        "partNumbers": [
+          "C41349510",
+          "C404027",
+          "C77361",
+          "C55111723",
+          "C23186",
+          "C25804",
+          "C15849",
+          "C15850",
+          "C14663"
+        ]
+      },
+      "artifact": "actions/placement_precheck.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:48.007Z"
+    },
+    {
+      "id": "createScratchSchematic",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:48.012Z",
+      "preconditions": [
+        "doctor.connected",
+        "doctor.versionMatch",
+        "queryMode.mode=online",
+        "selectedSession.alive",
+        "selectedSession.origin=user"
+      ],
+      "input": {
+        "label": "design"
+      },
+      "artifact": "actions/bootstrap.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:52.942Z"
+    },
+    {
+      "id": "populateSchematic",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:52.944Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "validatedDesignIr"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "design": [
+          {
+            "ref": "U1",
+            "part": "C41349510",
+            "x": 215,
+            "y": 200,
+            "nets": {
+              "1": "GND",
+              "2": "GND",
+              "3": "3.3V",
+              "4": null,
+              "5": null,
+              "6": null,
+              "7": null,
+              "8": "EN",
+              "9": null,
+              "10": null,
+              "11": "GND",
+              "12": "I2C_SDA",
+              "13": "I2C_SCL",
+              "14": "GND",
+              "15": null,
+              "16": null,
+              "17": null,
+              "18": null,
+              "19": null,
+              "20": null,
+              "21": null,
+              "22": null,
+              "23": "GPIO9",
+              "24": null,
+              "25": null,
+              "26": "USB_D-",
+              "27": "USB_D+",
+              "28": null,
+              "29": null,
+              "30": null,
+              "31": null,
+              "32": null,
+              "33": null,
+              "34": null,
+              "35": null,
+              "36": "GND",
+              "37": "GND",
+              "38": "GND",
+              "39": "GND",
+              "40": "GND",
+              "41": "GND",
+              "42": "GND",
+              "43": "GND",
+              "44": "GND",
+              "45": "GND",
+              "46": "GND",
+              "47": "GND",
+              "48": "GND",
+              "49": "GND",
+              "50": "GND",
+              "51": "GND",
+              "52": "GND",
+              "53": "GND"
+            }
+          },
+          {
+            "ref": "U2",
+            "part": "C404027",
+            "x": 700,
+            "y": 670,
+            "nets": {
+              "1": "5V",
+              "2": "GND",
+              "3": "5V",
+              "4": null,
+              "5": "3.3V"
+            }
+          },
+          {
+            "ref": "U3",
+            "part": "C77361",
+            "x": 915,
+            "y": 670,
+            "nets": {
+              "1": "I2C_SDA",
+              "2": "GND",
+              "3": null,
+              "4": "I2C_SCL",
+              "5": "3.3V",
+              "6": null,
+              "7": "GND",
+              "8": "GND",
+              "9": "GND"
+            }
+          },
+          {
+            "ref": "J1",
+            "part": "C55111723",
+            "x": 445,
+            "y": 200,
+            "nets": {
+              "1": "GND",
+              "2": "GND",
+              "3": "GND",
+              "4": "GND",
+              "A1": "GND",
+              "A4": "5V",
+              "A5": "CC1",
+              "A6": "USB_D+",
+              "A7": "USB_D-",
+              "A8": null,
+              "A9": "5V",
+              "A12": "GND",
+              "B1": "GND",
+              "B4": "5V",
+              "B5": "CC2",
+              "B6": "USB_D+",
+              "B7": "USB_D-",
+              "B8": null,
+              "B9": "5V",
+              "B12": "GND"
+            }
+          },
+          {
+            "ref": "R1",
+            "part": "C23186",
+            "x": 660,
+            "y": 490,
+            "nets": {
+              "1": "CC1",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "R2",
+            "part": "C23186",
+            "x": 820,
+            "y": 490,
+            "nets": {
+              "1": "CC2",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "R3",
+            "part": "C25804",
+            "x": 980,
+            "y": 490,
+            "nets": {
+              "1": "3.3V",
+              "2": "I2C_SDA"
+            }
+          },
+          {
+            "ref": "R4",
+            "part": "C25804",
+            "x": 205,
+            "y": 670,
+            "nets": {
+              "1": "3.3V",
+              "2": "I2C_SCL"
+            }
+          },
+          {
+            "ref": "R5",
+            "part": "C25804",
+            "x": 365,
+            "y": 670,
+            "nets": {
+              "1": "3.3V",
+              "2": "EN"
+            }
+          },
+          {
+            "ref": "R6",
+            "part": "C25804",
+            "x": 525,
+            "y": 670,
+            "nets": {
+              "1": "3.3V",
+              "2": "GPIO9"
+            }
+          },
+          {
+            "ref": "C1",
+            "part": "C15849",
+            "x": 645,
+            "y": 200,
+            "nets": {
+              "1": "5V",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "C2",
+            "part": "C15849",
+            "x": 805,
+            "y": 200,
+            "nets": {
+              "1": "3.3V",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "C3",
+            "part": "C15850",
+            "x": 965,
+            "y": 200,
+            "nets": {
+              "1": "3.3V",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "C4",
+            "part": "C14663",
+            "x": 180,
+            "y": 490,
+            "nets": {
+              "1": "3.3V",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "C5",
+            "part": "C15849",
+            "x": 340,
+            "y": 490,
+            "nets": {
+              "1": "EN",
+              "2": "GND"
+            }
+          },
+          {
+            "ref": "C6",
+            "part": "C14663",
+            "x": 500,
+            "y": 490,
+            "nets": {
+              "1": "3.3V",
+              "2": "GND"
+            }
+          }
+        ]
+      },
+      "artifact": "actions/populate.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:57.291Z"
+    },
+    {
+      "id": "verifySchematic",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:57.292Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "schematicPopulated"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "schematicUuid": "6a017c5462f1bd44",
+        "expectedNetlist": {
+          "U1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "3.3V",
+            "4": "",
+            "5": "",
+            "6": "",
+            "7": "",
+            "8": "EN",
+            "9": "",
+            "10": "",
+            "11": "GND",
+            "12": "I2C_SDA",
+            "13": "I2C_SCL",
+            "14": "GND",
+            "15": "",
+            "16": "",
+            "17": "",
+            "18": "",
+            "19": "",
+            "20": "",
+            "21": "",
+            "22": "",
+            "23": "GPIO9",
+            "24": "",
+            "25": "",
+            "26": "USB_D-",
+            "27": "USB_D+",
+            "28": "",
+            "29": "",
+            "30": "",
+            "31": "",
+            "32": "",
+            "33": "",
+            "34": "",
+            "35": "",
+            "36": "GND",
+            "37": "GND",
+            "38": "GND",
+            "39": "GND",
+            "40": "GND",
+            "41": "GND",
+            "42": "GND",
+            "43": "GND",
+            "44": "GND",
+            "45": "GND",
+            "46": "GND",
+            "47": "GND",
+            "48": "GND",
+            "49": "GND",
+            "50": "GND",
+            "51": "GND",
+            "52": "GND",
+            "53": "GND"
+          },
+          "U2": {
+            "1": "5V",
+            "2": "GND",
+            "3": "5V",
+            "4": "",
+            "5": "3.3V"
+          },
+          "U3": {
+            "1": "I2C_SDA",
+            "2": "GND",
+            "3": "",
+            "4": "I2C_SCL",
+            "5": "3.3V",
+            "6": "",
+            "7": "GND",
+            "8": "GND",
+            "9": "GND"
+          },
+          "J1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "GND",
+            "4": "GND",
+            "A1": "GND",
+            "A4": "5V",
+            "A5": "CC1",
+            "A6": "USB_D+",
+            "A7": "USB_D-",
+            "A8": "",
+            "A9": "5V",
+            "A12": "GND",
+            "B1": "GND",
+            "B4": "5V",
+            "B5": "CC2",
+            "B6": "USB_D+",
+            "B7": "USB_D-",
+            "B8": "",
+            "B9": "5V",
+            "B12": "GND"
+          },
+          "R1": {
+            "1": "CC1",
+            "2": "GND"
+          },
+          "R2": {
+            "1": "CC2",
+            "2": "GND"
+          },
+          "R3": {
+            "1": "3.3V",
+            "2": "I2C_SDA"
+          },
+          "R4": {
+            "1": "3.3V",
+            "2": "I2C_SCL"
+          },
+          "R5": {
+            "1": "3.3V",
+            "2": "EN"
+          },
+          "R6": {
+            "1": "3.3V",
+            "2": "GPIO9"
+          },
+          "C1": {
+            "1": "5V",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "3.3V",
+            "2": "GND"
+          },
+          "C3": {
+            "1": "3.3V",
+            "2": "GND"
+          },
+          "C4": {
+            "1": "3.3V",
+            "2": "GND"
+          },
+          "C5": {
+            "1": "EN",
+            "2": "GND"
+          },
+          "C6": {
+            "1": "3.3V",
+            "2": "GND"
+          }
+        }
+      },
+      "artifact": "actions/verify.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:30:59.226Z"
+    },
+    {
+      "id": "createPcbFromSchematic",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:30:59.227Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "schematicVerified"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "schematicUuid": "6a017c5462f1bd44",
+        "expectedRefs": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "U1",
+          "U2",
+          "U3"
+        ]
+      },
+      "artifact": "actions/pcb_import.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:31:06.648Z"
+    },
+    {
+      "id": "placePcbComponents",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:06.649Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "pcbImported"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "schematicUuid": "6a017c5462f1bd44",
+        "pcbUuid": "a778246e9fa70931",
+        "boardName": "Board1_1",
+        "placements": {
+          "U1": {
+            "x": 700,
+            "y": 700,
+            "rotation": 0
+          },
+          "U2": {
+            "x": 1350,
+            "y": 300,
+            "rotation": 0
+          },
+          "U3": {
+            "x": 100,
+            "y": 500,
+            "rotation": 0
+          },
+          "J1": {
+            "x": 300,
+            "y": 140,
+            "rotation": 0
+          },
+          "R1": {
+            "x": 450,
+            "y": 370,
+            "rotation": 0
+          },
+          "R2": {
+            "x": 590,
+            "y": 370,
+            "rotation": 0
+          },
+          "R3": {
+            "x": 720,
+            "y": 370,
+            "rotation": 0
+          },
+          "R4": {
+            "x": 850,
+            "y": 370,
+            "rotation": 0
+          },
+          "R5": {
+            "x": 980,
+            "y": 370,
+            "rotation": 0
+          },
+          "R6": {
+            "x": 1110,
+            "y": 370,
+            "rotation": 0
+          },
+          "C1": {
+            "x": 1150,
+            "y": 300,
+            "rotation": 0
+          },
+          "C2": {
+            "x": 1250,
+            "y": 420,
+            "rotation": 0
+          },
+          "C3": {
+            "x": 1150,
+            "y": 180,
+            "rotation": 0
+          },
+          "C4": {
+            "x": 850,
+            "y": 440,
+            "rotation": 0
+          },
+          "C5": {
+            "x": 1010,
+            "y": 300,
+            "rotation": 0
+          },
+          "C6": {
+            "x": 550,
+            "y": 440,
+            "rotation": 0
+          }
+        },
+        "expectedRefs": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "U1",
+          "U2",
+          "U3"
+        ]
+      },
+      "artifact": "actions/pcb_placement.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:31:10.158Z"
+    },
+    {
+      "id": "createPcbOutline",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:10.160Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "pcbPlaced"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "schematicUuid": "6a017c5462f1bd44",
+        "pcbUuid": "a778246e9fa70931",
+        "boardName": "Board1_1",
+        "bounds": {
+          "left": 0,
+          "right": 1600,
+          "bottom": 0,
+          "top": 1400
+        },
+        "expectedComponentCount": 16,
+        "keepouts": [
+          {
+            "name": "antenna",
+            "left": 380,
+            "right": 1020,
+            "bottom": 940,
+            "top": 1400
+          }
+        ],
+        "antenna": {
+          "ref": "U1",
+          "pads": [
+            "36",
+            "37",
+            "38",
+            "39",
+            "40",
+            "41",
+            "42",
+            "43",
+            "44",
+            "45",
+            "46",
+            "47",
+            "48",
+            "50",
+            "53"
+          ],
+          "keepout": "antenna",
+          "reach": {
+            "x": 279,
+            "y": 239
+          }
+        }
+      },
+      "artifact": "actions/pcb_outline.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:31:12.851Z"
+    },
+    {
+      "id": "routePcb",
+      "surface": "editor",
+      "writesEda": true,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:31:12.853Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "pcbOutlineCreated"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "pcbUuid": "a778246e9fa70931",
+        "boardName": "Board1_1",
+        "nets": [
+          "3.3V",
+          "5V",
+          "CC1",
+          "CC2",
+          "EN",
+          "GND",
+          "GPIO9",
+          "I2C_SCL",
+          "I2C_SDA",
+          "USB_D+",
+          "USB_D-"
+        ],
+        "expectedConnectionGroups": 11,
+        "keepouts": [
+          {
+            "name": "antenna",
+            "left": 380,
+            "right": 1020,
+            "bottom": 940,
+            "top": 1400
+          }
+        ]
+      },
+      "artifact": "actions/pcb_route.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:32:47.298Z"
+    },
+    {
+      "id": "exportManufacturing",
+      "surface": "editor",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T11:32:47.300Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "pcbRouted"
+      ],
+      "input": {
+        "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+        "pcbUuid": "a778246e9fa70931",
+        "boardName": "Board1_1"
+      },
+      "artifact": "actions/manufacturing_export.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T11:32:50.400Z"
+    }
+  ],
+  "writeAttempted": true,
+  "wroteToEda": true,
+  "versions": {
+    "cliBridge": "4.1.126.e878aa07",
+    "endpoint": "JLCEDAPro76ce44e0",
+    "mode": "ONLINE"
+  },
+  "placementPrecheck": [],
+  "design": {
+    "schema": "wish2pcb.design-ir",
+    "version": 1,
+    "designId": "model-designed-mxhh7896",
+    "templateId": "model-designed-v1",
+    "sha256": "bfebd23f06bba82daa8fa7d9647e8a346f74dde6be6d9ecd606f9b04590d8950",
+    "componentCount": 16,
+    "expectedConnectionCount": 111,
+    "artifact": "design-ir.json"
+  },
+  "project": {
+    "uuid": "d69534ea6e3c48be90d9c9bdc940c9b0",
+    "name": "wish2pcb design mxhh7csj",
+    "friendlyName": "wish2pcb design mxhh7csj",
+    "reused": false,
+    "reuseSkipped": null,
+    "schematicUuid": "6a017c5462f1bd44",
+    "schematicName": "Schematic1",
+    "pageName": "P1",
+    "pageUuid": "d10dbab33f72b9b2"
+  },
+  "componentDesignators": [
+    "U1",
+    "U2",
+    "U3",
+    "J1",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6"
+  ],
+  "attributeStandardizations": [
+    {
+      "ref": "J1",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "LAIL-TYPE-C-16PIN-02Y-ZC",
+          "to": "={Manufacturer Part}"
+        }
+      ]
+    },
+    {
+      "ref": "C4",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C6",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "componentSetCheck": {
+      "expected": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "J1",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "actual": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "J1",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "U1",
+        "U2",
+        "U3"
+      ],
+      "unknownDesignators": [],
+      "ok": true
+    },
+    "connectionChecks": {
+      "total": 111,
+      "passed": 111,
+      "failed": 0
+    },
+    "netlist": {
+      "U1": {
+        "1": "GND",
+        "2": "GND",
+        "3": "3.3V",
+        "4": "",
+        "5": "",
+        "6": "",
+        "7": "",
+        "8": "EN",
+        "9": "",
+        "10": "",
+        "11": "GND",
+        "12": "I2C_SDA",
+        "13": "I2C_SCL",
+        "14": "GND",
+        "15": "",
+        "16": "",
+        "17": "",
+        "18": "",
+        "19": "",
+        "20": "",
+        "21": "",
+        "22": "",
+        "23": "GPIO9",
+        "24": "",
+        "25": "",
+        "26": "USB_D-",
+        "27": "USB_D+",
+        "28": "",
+        "29": "",
+        "30": "",
+        "31": "",
+        "32": "",
+        "33": "",
+        "34": "",
+        "35": "",
+        "36": "GND",
+        "37": "GND",
+        "38": "GND",
+        "39": "GND",
+        "40": "GND",
+        "41": "GND",
+        "42": "GND",
+        "43": "GND",
+        "44": "GND",
+        "45": "GND",
+        "46": "GND",
+        "47": "GND",
+        "48": "GND",
+        "49": "GND",
+        "50": "GND",
+        "51": "GND",
+        "52": "GND",
+        "53": "GND"
+      },
+      "U2": {
+        "1": "5V",
+        "2": "GND",
+        "3": "5V",
+        "4": "",
+        "5": "3.3V"
+      },
+      "U3": {
+        "1": "I2C_SDA",
+        "2": "GND",
+        "3": "",
+        "4": "I2C_SCL",
+        "5": "3.3V",
+        "6": "",
+        "7": "GND",
+        "8": "GND",
+        "9": "GND"
+      },
+      "J1": {
+        "1": "GND",
+        "2": "GND",
+        "3": "GND",
+        "4": "GND",
+        "B1": "GND",
+        "B4": "5V",
+        "B5": "CC2",
+        "B6": "USB_D+",
+        "B7": "USB_D-",
+        "B8": "",
+        "B9": "5V",
+        "B12": "GND",
+        "A12": "GND",
+        "A9": "5V",
+        "A8": "",
+        "A7": "USB_D-",
+        "A6": "USB_D+",
+        "A5": "CC1",
+        "A4": "5V",
+        "A1": "GND"
+      },
+      "R1": {
+        "1": "CC1",
+        "2": "GND"
+      },
+      "R2": {
+        "1": "CC2",
+        "2": "GND"
+      },
+      "R3": {
+        "1": "3.3V",
+        "2": "I2C_SDA"
+      },
+      "R4": {
+        "1": "3.3V",
+        "2": "I2C_SCL"
+      },
+      "R5": {
+        "1": "3.3V",
+        "2": "EN"
+      },
+      "R6": {
+        "1": "3.3V",
+        "2": "GPIO9"
+      },
+      "C1": {
+        "1": "5V",
+        "2": "GND"
+      },
+      "C2": {
+        "1": "3.3V",
+        "2": "GND"
+      },
+      "C3": {
+        "1": "3.3V",
+        "2": "GND"
+      },
+      "C4": {
+        "1": "3.3V",
+        "2": "GND"
+      },
+      "C5": {
+        "1": "EN",
+        "2": "GND"
+      },
+      "C6": {
+        "1": "3.3V",
+        "2": "GND"
+      }
+    },
+    "schematicDrcCount": 0,
+    "saved": true,
+    "persisted": {
+      "ok": true,
+      "value": {
+        "notApplicable": true,
+        "waitedMs": 0
+      }
+    }
+  },
+  "pcb": {
+    "boardName": "Board1_1",
+    "pcbUuid": "a778246e9fa70931",
+    "createdBoard": true,
+    "createdPcb": true,
+    "imported": true,
+    "componentCount": 16,
+    "componentRefs": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "U1",
+      "U2",
+      "U3"
+    ],
+    "padSummary": [
+      {
+        "designator": "C1",
+        "supplierId": "C15849",
+        "x": 1431.5490005330173,
+        "y": -828.2569000000017,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "d8b1d9bb6df7f231",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "5V",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
+        "designator": "C2",
+        "supplierId": "C15849",
+        "x": 1870.7890007380315,
+        "y": -828.2569000000007,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "3ee4fd957be6d8a9",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
+        "designator": "C3",
+        "supplierId": "C15850",
+        "x": 2300.5885212408425,
+        "y": -828.2569000000012,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "a863dcf30d0927bb",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e15"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e16"
+          }
+        ]
+      },
+      {
+        "designator": "C4",
+        "supplierId": "C14663",
+        "x": 59.72100016400104,
+        "y": -341.49089999999956,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "812dad7265cb2473",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
+        "designator": "C5",
+        "supplierId": "C15849",
+        "x": 446.65800032800206,
+        "y": -341.4908999999997,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "b4bb14776c86f522",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "EN",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
+        "designator": "C6",
+        "supplierId": "C14663",
+        "x": 1157.6710003280023,
+        "y": -341.4908999999999,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "aa5bd01e0ec3cbc3",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
+        "designator": "J1",
+        "supplierId": "C55111723",
+        "x": 886.257000164001,
+        "y": -828.2569000000011,
+        "rotation": 0,
+        "padCount": 20,
+        "primitiveId": "bda54ba450b31360",
+        "pads": [
+          {
+            "number": "4",
+            "net": "GND",
+            "primitiveId": "e33"
+          },
+          {
+            "number": "3",
+            "net": "GND",
+            "primitiveId": "e34"
+          },
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e35"
+          },
+          {
+            "number": "1",
+            "net": "GND",
+            "primitiveId": "e36"
+          },
+          {
+            "number": "B12",
+            "net": "GND",
+            "primitiveId": "e37"
+          },
+          {
+            "number": "B9",
+            "net": "5V",
+            "primitiveId": "e38"
+          },
+          {
+            "number": "B8",
+            "net": "",
+            "primitiveId": "e39"
+          },
+          {
+            "number": "B7",
+            "net": "USB_D-",
+            "primitiveId": "e40"
+          },
+          {
+            "number": "B6",
+            "net": "USB_D+",
+            "primitiveId": "e41"
+          },
+          {
+            "number": "B5",
+            "net": "CC2",
+            "primitiveId": "e42"
+          },
+          {
+            "number": "B4",
+            "net": "5V",
+            "primitiveId": "e43"
+          },
+          {
+            "number": "B1",
+            "net": "GND",
+            "primitiveId": "e44"
+          },
+          {
+            "number": "A12",
+            "net": "GND",
+            "primitiveId": "e45"
+          },
+          {
+            "number": "A9",
+            "net": "5V",
+            "primitiveId": "e46"
+          },
+          {
+            "number": "A8",
+            "net": "",
+            "primitiveId": "e47"
+          },
+          {
+            "number": "A7",
+            "net": "USB_D-",
+            "primitiveId": "e48"
+          },
+          {
+            "number": "A6",
+            "net": "USB_D+",
+            "primitiveId": "e49"
+          },
+          {
+            "number": "A5",
+            "net": "CC1",
+            "primitiveId": "e50"
+          },
+          {
+            "number": "A4",
+            "net": "5V",
+            "primitiveId": "e51"
+          },
+          {
+            "number": "A1",
+            "net": "GND",
+            "primitiveId": "e52"
+          }
+        ]
+      },
+      {
+        "designator": "R1",
+        "supplierId": "C23186",
+        "x": 1568.4900005740292,
+        "y": -341.4908999999999,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "a5f785bf948b5c70",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "CC1",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "R2",
+        "supplierId": "C23186",
+        "x": 2007.7300007790432,
+        "y": -341.4908999999998,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "3f7d614d43e87802",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "CC2",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "R3",
+        "supplierId": "C25804",
+        "x": 2458.1115212408417,
+        "y": -341.4908999999997,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "b2916f372a0e47cd",
+        "pads": [
+          {
+            "number": "2",
+            "net": "I2C_SDA",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "R4",
+        "supplierId": "C25804",
+        "x": 309.72100016400105,
+        "y": -259.8409000000001,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "fe550d7227f4cf9f",
+        "pads": [
+          {
+            "number": "2",
+            "net": "I2C_SCL",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "R5",
+        "supplierId": "C25804",
+        "x": 583.599000369016,
+        "y": -259.8409000000001,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "2fecf4661c9a3119",
+        "pads": [
+          {
+            "number": "2",
+            "net": "EN",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "R6",
+        "supplierId": "C25804",
+        "x": 1294.6120003690157,
+        "y": -259.8409000000001,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "39298ec9729c1331",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GPIO9",
+            "primitiveId": "e7"
+          },
+          {
+            "number": "1",
+            "net": "3.3V",
+            "primitiveId": "e8"
+          }
+        ]
+      },
+      {
+        "designator": "U1",
+        "supplierId": "C41349510",
+        "x": 409.72100016400105,
+        "y": -828.2569000000012,
+        "rotation": 0,
+        "padCount": 61,
+        "primitiveId": "67a68eaf54adf874",
+        "pads": [
+          {
+            "number": "1",
+            "net": "GND",
+            "primitiveId": "e13"
+          },
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "3",
+            "net": "3.3V",
+            "primitiveId": "e15"
+          },
+          {
+            "number": "4",
+            "net": "",
+            "primitiveId": "e16"
+          },
+          {
+            "number": "5",
+            "net": "",
+            "primitiveId": "e17"
+          },
+          {
+            "number": "6",
+            "net": "",
+            "primitiveId": "e18"
+          },
+          {
+            "number": "7",
+            "net": "",
+            "primitiveId": "e19"
+          },
+          {
+            "number": "8",
+            "net": "EN",
+            "primitiveId": "e20"
+          },
+          {
+            "number": "9",
+            "net": "",
+            "primitiveId": "e21"
+          },
+          {
+            "number": "10",
+            "net": "",
+            "primitiveId": "e22"
+          },
+          {
+            "number": "11",
+            "net": "GND",
+            "primitiveId": "e23"
+          },
+          {
+            "number": "12",
+            "net": "I2C_SDA",
+            "primitiveId": "e24"
+          },
+          {
+            "number": "13",
+            "net": "I2C_SCL",
+            "primitiveId": "e25"
+          },
+          {
+            "number": "14",
+            "net": "GND",
+            "primitiveId": "e26"
+          },
+          {
+            "number": "15",
+            "net": "",
+            "primitiveId": "e27"
+          },
+          {
+            "number": "16",
+            "net": "",
+            "primitiveId": "e28"
+          },
+          {
+            "number": "17",
+            "net": "",
+            "primitiveId": "e29"
+          },
+          {
+            "number": "18",
+            "net": "",
+            "primitiveId": "e30"
+          },
+          {
+            "number": "19",
+            "net": "",
+            "primitiveId": "e31"
+          },
+          {
+            "number": "20",
+            "net": "",
+            "primitiveId": "e32"
+          },
+          {
+            "number": "21",
+            "net": "",
+            "primitiveId": "e33"
+          },
+          {
+            "number": "22",
+            "net": "",
+            "primitiveId": "e34"
+          },
+          {
+            "number": "23",
+            "net": "GPIO9",
+            "primitiveId": "e35"
+          },
+          {
+            "number": "24",
+            "net": "",
+            "primitiveId": "e36"
+          },
+          {
+            "number": "25",
+            "net": "",
+            "primitiveId": "e37"
+          },
+          {
+            "number": "26",
+            "net": "USB_D-",
+            "primitiveId": "e38"
+          },
+          {
+            "number": "27",
+            "net": "USB_D+",
+            "primitiveId": "e39"
+          },
+          {
+            "number": "28",
+            "net": "",
+            "primitiveId": "e40"
+          },
+          {
+            "number": "29",
+            "net": "",
+            "primitiveId": "e41"
+          },
+          {
+            "number": "30",
+            "net": "",
+            "primitiveId": "e42"
+          },
+          {
+            "number": "31",
+            "net": "",
+            "primitiveId": "e43"
+          },
+          {
+            "number": "32",
+            "net": "",
+            "primitiveId": "e44"
+          },
+          {
+            "number": "33",
+            "net": "",
+            "primitiveId": "e45"
+          },
+          {
+            "number": "34",
+            "net": "",
+            "primitiveId": "e46"
+          },
+          {
+            "number": "35",
+            "net": "",
+            "primitiveId": "e47"
+          },
+          {
+            "number": "36",
+            "net": "GND",
+            "primitiveId": "e48"
+          },
+          {
+            "number": "37",
+            "net": "GND",
+            "primitiveId": "e49"
+          },
+          {
+            "number": "38",
+            "net": "GND",
+            "primitiveId": "e50"
+          },
+          {
+            "number": "39",
+            "net": "GND",
+            "primitiveId": "e51"
+          },
+          {
+            "number": "40",
+            "net": "GND",
+            "primitiveId": "e52"
+          },
+          {
+            "number": "41",
+            "net": "GND",
+            "primitiveId": "e53"
+          },
+          {
+            "number": "42",
+            "net": "GND",
+            "primitiveId": "e54"
+          },
+          {
+            "number": "43",
+            "net": "GND",
+            "primitiveId": "e55"
+          },
+          {
+            "number": "44",
+            "net": "GND",
+            "primitiveId": "e56"
+          },
+          {
+            "number": "45",
+            "net": "GND",
+            "primitiveId": "e57"
+          },
+          {
+            "number": "46",
+            "net": "GND",
+            "primitiveId": "e58"
+          },
+          {
+            "number": "47",
+            "net": "GND",
+            "primitiveId": "e59"
+          },
+          {
+            "number": "48",
+            "net": "GND",
+            "primitiveId": "e60"
+          },
+          {
+            "number": "50",
+            "net": "GND",
+            "primitiveId": "e61"
+          },
+          {
+            "number": "51",
+            "net": "GND",
+            "primitiveId": "e62"
+          },
+          {
+            "number": "52",
+            "net": "GND",
+            "primitiveId": "e63"
+          },
+          {
+            "number": "53",
+            "net": "GND",
+            "primitiveId": "e64"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e65"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e66"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e67"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e68"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e69"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e70"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e71"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e72"
+          },
+          {
+            "number": "49",
+            "net": "GND",
+            "primitiveId": "e73"
+          }
+        ]
+      },
+      {
+        "designator": "U2",
+        "supplierId": "C404027",
+        "x": 1718.54450057403,
+        "y": -259.84090000000003,
+        "rotation": 0,
+        "padCount": 5,
+        "primitiveId": "beeaab477bf5b6f1",
+        "pads": [
+          {
+            "number": "5",
+            "net": "3.3V",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "4",
+            "net": "",
+            "primitiveId": "e15"
+          },
+          {
+            "number": "3",
+            "net": "5V",
+            "primitiveId": "e16"
+          },
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e17"
+          },
+          {
+            "number": "1",
+            "net": "5V",
+            "primitiveId": "e18"
+          }
+        ]
+      },
+      {
+        "designator": "U3",
+        "supplierId": "C77361",
+        "x": 2145.418521240843,
+        "y": -259.8408999999998,
+        "rotation": 0,
+        "padCount": 9,
+        "primitiveId": "e11debb0f6a17318",
+        "pads": [
+          {
+            "number": "9",
+            "net": "GND",
+            "primitiveId": "e15"
+          },
+          {
+            "number": "5",
+            "net": "3.3V",
+            "primitiveId": "e16"
+          },
+          {
+            "number": "6",
+            "net": "",
+            "primitiveId": "e17"
+          },
+          {
+            "number": "7",
+            "net": "GND",
+            "primitiveId": "e18"
+          },
+          {
+            "number": "8",
+            "net": "GND",
+            "primitiveId": "e19"
+          },
+          {
+            "number": "4",
+            "net": "I2C_SCL",
+            "primitiveId": "e20"
+          },
+          {
+            "number": "3",
+            "net": "",
+            "primitiveId": "e21"
+          },
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e22"
+          },
+          {
+            "number": "1",
+            "net": "I2C_SDA",
+            "primitiveId": "e23"
+          }
+        ]
+      }
+    ],
+    "importDrc": {
+      "state": "failed",
+      "totalCount": 90,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 11
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "placement": {
+      "units": "mil",
+      "placements": {
+        "U1": {
+          "x": 700,
+          "y": 700,
+          "rotation": 0
+        },
+        "U2": {
+          "x": 1350,
+          "y": 300,
+          "rotation": 0
+        },
+        "U3": {
+          "x": 100,
+          "y": 500,
+          "rotation": 0
+        },
+        "J1": {
+          "x": 300,
+          "y": 140,
+          "rotation": 0
+        },
+        "R1": {
+          "x": 450,
+          "y": 370,
+          "rotation": 0
+        },
+        "R2": {
+          "x": 590,
+          "y": 370,
+          "rotation": 0
+        },
+        "R3": {
+          "x": 720,
+          "y": 370,
+          "rotation": 0
+        },
+        "R4": {
+          "x": 850,
+          "y": 370,
+          "rotation": 0
+        },
+        "R5": {
+          "x": 980,
+          "y": 370,
+          "rotation": 0
+        },
+        "R6": {
+          "x": 1110,
+          "y": 370,
+          "rotation": 0
+        },
+        "C1": {
+          "x": 1150,
+          "y": 300,
+          "rotation": 0
+        },
+        "C2": {
+          "x": 1250,
+          "y": 420,
+          "rotation": 0
+        },
+        "C3": {
+          "x": 1150,
+          "y": 180,
+          "rotation": 0
+        },
+        "C4": {
+          "x": 850,
+          "y": 440,
+          "rotation": 0
+        },
+        "C5": {
+          "x": 1010,
+          "y": 300,
+          "rotation": 0
+        },
+        "C6": {
+          "x": 550,
+          "y": 440,
+          "rotation": 0
+        }
+      },
+      "saved": true,
+      "drcBeforeRouting": {
+        "state": "failed",
+        "totalCount": 90,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 11
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      }
+    },
+    "outline": {
+      "layerId": 11,
+      "layerName": "Board Outline Layer",
+      "bounds": {
+        "left": 0,
+        "right": 1600,
+        "bottom": 0,
+        "top": 1400
+      },
+      "units": "mil",
+      "keepouts": [
+        {
+          "name": "antenna",
+          "left": 380,
+          "right": 1020,
+          "bottom": 940,
+          "top": 1400
+        }
+      ],
+      "keepoutRegions": [
+        {
+          "name": "antenna",
+          "primitiveId": "4d43824ccc028e37",
+          "layer": 12,
+          "ruleType": [
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ],
+      "antennaCheck": {
+        "ref": "U1",
+        "keepout": "antenna",
+        "side": "top",
+        "antennaPads": [
+          "36",
+          "37",
+          "38",
+          "39",
+          "40",
+          "41",
+          "42",
+          "43",
+          "44",
+          "45",
+          "46",
+          "47",
+          "48",
+          "50",
+          "53"
+        ],
+        "antennaPadY": [
+          892.9,
+          894.9
+        ],
+        "otherPadY": [
+          505.1,
+          857.5
+        ],
+        "padsInKeepout": [],
+        "facesKeepout": true
+      },
+      "saved": true,
+      "limitations": [
+        "Rectangular 1600 x 1400 mil outline; mechanical fit is unverified.",
+        "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
+      ]
+    },
+    "routing": {
+      "jobId": "autoroute-1",
+      "terminalState": "completed",
+      "elapsedMs": 91682,
+      "routingCompleted": true,
+      "trackCount": 261,
+      "viaCount": 13,
+      "requestedNets": [
+        "3.3V",
+        "5V",
+        "CC1",
+        "CC2",
+        "EN",
+        "GND",
+        "GPIO9",
+        "I2C_SCL",
+        "I2C_SDA",
+        "USB_D+",
+        "USB_D-"
+      ],
+      "preDrc": {
+        "state": "failed",
+        "totalCount": 90,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 11
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      },
+      "postDrc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ],
+        "violations": []
+      },
+      "saved": true
+    },
+    "copperNets": {
+      "86332b59f18645ce": "5V",
+      "bb6ec4070011ee72": "5V",
+      "4a06d757a92000db": "5V",
+      "d014107d7c67bb00": "5V",
+      "54106628c369aae8": "5V",
+      "53c710f7e7091f6f": "I2C_SDA",
+      "58568bb23ac8435e": "I2C_SDA",
+      "12fc226f47bce6f5": "I2C_SDA",
+      "47c4e62ad54636fa": "GND",
+      "87b409c9da456471": "GND",
+      "6b528d313f4f8504": "GND",
+      "2dcfabb464766218": "GND",
+      "e6dd9172886f2dce": "GND",
+      "d2b04470f3a9be4a": "GND",
+      "1f826ba7fc99fc2b": "GND",
+      "ba07b8bb84937038": "GND",
+      "b95ec1d5e1629574": "GND",
+      "5f1e62f23595ab2c": "GND",
+      "f6720a693995b92c": "GND",
+      "36c2ce3c59b89043": "GND",
+      "b213670a7458e250": "GND",
+      "7fbbc411866514c0": "GND",
+      "58f949d7694da9f8": "GND",
+      "2166b271a26df8e0": "GND",
+      "18cb913262a17793": "GND",
+      "a1ba3fa7cc171aee": "5V",
+      "013e130595c5c095": "5V",
+      "57756f1808b0db18": "5V",
+      "5f71552683ce8b4b": "5V",
+      "6e3ca7f346c726c1": "3.3V",
+      "d7199d3bde82e831": "3.3V",
+      "47f31141b3a95ff5": "3.3V",
+      "7c02fe1706c80a82": "3.3V",
+      "fc3724eb7dffddd3": "EN",
+      "49b5d37d8b0c6a57": "EN",
+      "b3fbb155bac11636": "I2C_SCL",
+      "d1c57380ef281164": "I2C_SCL",
+      "cc5a41c59e2e2303": "I2C_SCL",
+      "5d872457cf1d041b": "CC2",
+      "da064084857bac06": "CC2",
+      "3519353998e8934a": "CC2",
+      "86bee6a6c4669c2d": "CC2",
+      "efcdb687c5d800d5": "CC2",
+      "c19304606161114d": "CC2",
+      "2a313a0fe313a1bc": "EN",
+      "5c00edd2ac904fb5": "EN",
+      "7048a0c42da10a8a": "EN",
+      "0360ee8f58f11e66": "GND",
+      "13a8252c6311c813": "GND",
+      "5b9827b1917e3a7f": "CC1",
+      "b2100a5f0e692b3f": "CC1",
+      "18337a53cbbf87e8": "5V",
+      "59227fbf8351e5b1": "5V",
+      "e7d0c2d8d0905f33": "5V",
+      "e50ae4a9525d1741": "5V",
+      "3af7014b2c22f69c": "5V",
+      "876ef2138716e2f8": "5V",
+      "4a96bd2d72783c2d": "5V",
+      "baf76c5fd1b72a5c": "5V",
+      "bc2b8a1e74758a6d": "5V",
+      "8d8cf0a8159c7515": "5V",
+      "9d69c5b441f5d4e6": "5V",
+      "c35c43d826c0a4b6": "5V",
+      "d981b7c11c9563aa": "3.3V",
+      "a037aae306a55cf9": "3.3V",
+      "f492af08f595e16b": "USB_D+",
+      "7bcb69571c5fe3ae": "USB_D+",
+      "1d037180102d2ff6": "GND",
+      "28421ef81a48e157": "GND",
+      "8922ebf93caf000c": "GND",
+      "a33c346ec7601908": "I2C_SDA",
+      "426586a791585537": "I2C_SDA",
+      "5bbc485b9276ae68": "I2C_SDA",
+      "d80215af35b62dc9": "USB_D-",
+      "a15393dd9d5b7bc1": "I2C_SCL",
+      "2efaf051f4c7332c": "I2C_SCL",
+      "ec9eab4599ee165a": "I2C_SCL",
+      "bcfe6725755f99b7": "I2C_SCL",
+      "143d4c76377ff469": "I2C_SCL",
+      "385c797d07eb975b": "GND",
+      "4435bd0556a5683a": "GND",
+      "4a835420803806bf": "GND",
+      "d47a29a81f4e92d0": "GND",
+      "1a0c4b733a6bdf95": "GND",
+      "eb75389c2f65b3c1": "GND",
+      "3d99968566f4e134": "GND",
+      "20a353d0d270e736": "GND",
+      "75427cd5e465523d": "CC2",
+      "3a29f5bbe537e341": "EN",
+      "e7b1a27a97a7b1e3": "EN",
+      "960092c5cf4b0615": "EN",
+      "80ce786d1fe8cc67": "GND",
+      "17a05dc72203f303": "GND",
+      "597b8b8b0a3861e2": "GND",
+      "d69cd4ecdb12a243": "GND",
+      "cb30ffe77fc0c768": "GND",
+      "1365114570165f25": "USB_D-",
+      "49b4214bb6d53418": "USB_D-",
+      "12d2b7cffa7c8830": "GND",
+      "71bac63868a2fe48": "GND",
+      "07ac22f44bb82ee2": "3.3V",
+      "359ef9785289fe79": "3.3V",
+      "0f9bb31a679b2ac4": "3.3V",
+      "c39c979c5625ce8e": "3.3V",
+      "78e9d337e1eef920": "I2C_SCL",
+      "91a6b2c4f44ef29d": "I2C_SCL",
+      "48516e87705d83e5": "I2C_SCL",
+      "caabc252504d7a52": "EN",
+      "7c4398f80bbb4700": "EN",
+      "d5b02edf8836153c": "I2C_SCL",
+      "9dba8897d1024efb": "GND",
+      "568de9f172f3788d": "GND",
+      "9668419c64fe86d5": "3.3V",
+      "982e6ee58a1830bc": "GND",
+      "eebac32a6b852e10": "GND",
+      "cd1beacb07b94f13": "GND",
+      "45a25820b9558f98": "GND",
+      "f13c823a3d197070": "GND",
+      "c6be8e07673ee306": "I2C_SCL",
+      "74ca53e1b460ecf2": "I2C_SCL",
+      "0b597058876722b1": "3.3V",
+      "25c9f7eb7c185ea0": "3.3V",
+      "0b8b0298f89b99ca": "3.3V",
+      "0b08149af51a04ba": "USB_D+",
+      "f048d07729ac187d": "USB_D+",
+      "e393b6ee37d0bfea": "USB_D+",
+      "f57a517904635088": "USB_D+",
+      "0679e58cfc1550ce": "USB_D+",
+      "1b8570beaeabbe85": "GND",
+      "7f6d1ab7a70c7bc4": "GND",
+      "3be36ada3def5b27": "GND",
+      "5e397da73cc43989": "3.3V",
+      "15f0ca52c47c9f84": "3.3V",
+      "6eb3dea1ad031350": "I2C_SDA",
+      "445f75c7756a1765": "I2C_SDA",
+      "f37ea9a0ecae0b56": "I2C_SDA",
+      "c50ba949e21a6cd8": "I2C_SDA",
+      "6e883874c8a01167": "I2C_SDA",
+      "88805c3aa3f4e007": "I2C_SDA",
+      "16e48e18916a1be8": "GND",
+      "08cec18ac306f2aa": "GND",
+      "c40a0995468f3dd9": "GND",
+      "7765ba7e39f5e45c": "GND",
+      "f1b4f728eddfe89d": "GND",
+      "ad9fb4086a9315f4": "GND",
+      "c1c9f80abcb4c896": "GND",
+      "1673bd11563b056d": "GND",
+      "c29a91ae91beb841": "GND",
+      "25f44c4794f67526": "3.3V",
+      "d01eae8ad58e4780": "3.3V",
+      "d584ad8044108888": "3.3V",
+      "a28a60afc8f5d65c": "3.3V",
+      "236f87efb08d4202": "GND",
+      "9ff264917a661428": "GND",
+      "fe9be5a462c2e943": "GND",
+      "40d8744b386aa2ac": "3.3V",
+      "2cf50e0b9b6869b3": "3.3V",
+      "15d7655c570461f3": "USB_D-",
+      "95766fdd417a63cd": "USB_D-",
+      "3beda93bd5196c79": "USB_D-",
+      "003c8445926f6fab": "USB_D-",
+      "c321032477b527b6": "USB_D-",
+      "fbc874e705d1d5f0": "USB_D-",
+      "c4e70c9188fafbfb": "USB_D-",
+      "f8a2b3cfc5f13a12": "3.3V",
+      "b0d9d2841cd53dd8": "3.3V",
+      "e6487ce987d73f59": "3.3V",
+      "45d5b83c32f86801": "3.3V",
+      "580b2fe134b82e20": "3.3V",
+      "86a46bc2a7a55e4d": "3.3V",
+      "7287e639997a8a8e": "USB_D+",
+      "78e9fcda1863325a": "USB_D+",
+      "54c9ff4c54238f04": "GPIO9",
+      "40c821f10c701759": "GPIO9",
+      "7648ed8a33734ae8": "GPIO9",
+      "3c9f81b81b6f0597": "GPIO9",
+      "b7d80bd3d303ac20": "USB_D-",
+      "d0b44404ae7793a0": "USB_D-",
+      "9abb9eb32ba2058b": "USB_D-",
+      "3ac02a881cd14d12": "USB_D-",
+      "db2279b4397da6e8": "GND",
+      "dab82eb677bd4648": "GND",
+      "3c8f3b7eda2a713e": "GND",
+      "3866687f77ff199d": "GND",
+      "adadf700e89ca7e1": "GND",
+      "63c1d76344787556": "GND",
+      "3e12dee94d65c6dc": "GND",
+      "1108fc9609a4abdf": "GND",
+      "60f5643fb7a66bd1": "GND",
+      "7bb939ca12290885": "GND",
+      "c1a6d5962054fa76": "GND",
+      "25bb85acc3c4ad53": "GND",
+      "3faa77e595c6b7fe": "GND",
+      "fc6e851b7d839eaa": "GND",
+      "af8c5dfa573d99aa": "GND",
+      "086ad0d1e62f2105": "GND",
+      "35ec4cb10a01df99": "GND",
+      "57297dd15d1d4ffc": "GND",
+      "5f486865fe18f1c9": "GND",
+      "f9ce546ea2ec0627": "GND",
+      "032e1fd102669088": "GND",
+      "269fddd190d66926": "GND",
+      "1a69f56813a7f007": "GND",
+      "932ba5a3250e87bf": "GND",
+      "577a5d6fa42ccd36": "GND",
+      "c3e7806d2db01ff7": "GND",
+      "4877aa5db6830051": "GND",
+      "63fbe13fb7ce5675": "GND",
+      "3e682391998daec4": "GND",
+      "130d93d47c08d7b4": "GND",
+      "e642e79cdeab1c7e": "GND",
+      "4c2fde8da6e4d5c6": "GND",
+      "54d924007bb0d474": "GND",
+      "a5a86998390ffc6d": "GND",
+      "ee634e94ab951017": "GND",
+      "b3fc5783b2737671": "GND",
+      "a7910cb595956929": "GND",
+      "a7341aa37713e0e0": "GND",
+      "a348af2f5e558be3": "GND",
+      "201a7b66d2dabd93": "GND",
+      "202c0160ad8396ab": "GND",
+      "e358d30c7fcfc803": "GND",
+      "f3e273e1dc6867a0": "GND",
+      "cba7fca2981069ea": "GND",
+      "d873db4f2e74be45": "GND",
+      "6884a241a9a041cf": "GND",
+      "f8db1383982fc74b": "GND",
+      "c2933c40389c5404": "GND",
+      "3be898671217f1df": "GND",
+      "b0e7c9d1f24e4cae": "3.3V",
+      "c9ebb75c9e3ead21": "3.3V",
+      "cb88170ef4be9a1b": "3.3V",
+      "f50c87fde2758df1": "GND",
+      "082efc3ff95192cd": "GND",
+      "63c9fee2d579400e": "GND",
+      "abd5f0c821e16dc8": "GND",
+      "23436939315b32d2": "GND",
+      "6b24894126b91bed": "GND",
+      "393996aabbf29989": "GND",
+      "2640426af18e90ee": "GND",
+      "a20d2a81cff3e21f": "GND",
+      "f59f0754f3c05cc3": "GND",
+      "1a05e3cf3fd77b2a": "GND",
+      "1efa0c89a65212b2": "GND",
+      "5f33368c6d0f2252": "GND",
+      "7d0e9fd50437322f": "GND",
+      "3cb07f8f4c313588": "GND",
+      "1e8ecc9314fcd09a": "GND",
+      "dc830e9c701d3e29": "GND",
+      "d02746e49cfa624f": "GND",
+      "9a92a1737288e8e2": "GND",
+      "836d43ad2ffb1e1b": "GND",
+      "cf25b0de33a99aab": "GND",
+      "0e410f685d3c2839": "GND",
+      "1d9352cdee3e3d79": "GND",
+      "29195c573259e078": "GND",
+      "57e0b6803bd05989": "GND",
+      "e8a332c84b8e8c97": "GND",
+      "fa98971ec7700caf": "GND",
+      "54c64c976d9c2cbf": "GND",
+      "1c8e5a571e42de47": "GND",
+      "41867f7b62f0acc5": "EN",
+      "71f04dd9dca577c6": "EN",
+      "e6e61a1715950745": "CC2",
+      "607382cce38d7953": "I2C_SCL",
+      "e10bb827415796b9": "I2C_SCL",
+      "91ff3467d23c0a4c": "I2C_SCL",
+      "0c695d84dcbc3fee": "3.3V",
+      "eaca067480fea9e8": "3.3V",
+      "559ab46b0015122f": "3.3V",
+      "93635c6358f82644": "3.3V",
+      "251159a71b746867": "3.3V",
+      "7614aa8a552a96fa": "USB_D+",
+      "c9224259952994ba": "USB_D-"
+    },
+    "keepoutViolations": []
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "type": "application/zip",
+        "size": 34747,
+        "sha256": "e3f7d1f68bde5e4ffd24864f3bd6a6f9c30adbe7732d07d05d188c1764dfa578",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "type": "text/csv",
+        "size": 1696,
+        "sha256": "4f7b04c71b912b8479ea2d08ba4c434aec0ebcb64f57dd0c7a8a2f31ffbb6869",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "type": "text/csv",
+        "size": 6938,
+        "sha256": "779abfa65865356adb0d606c3003f734a453b07ff20e47df76c9f0d61a8c1ae5",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false
+  },
+  "status": "manufacturing_exported",
+  "finishedAt": "2026-12-10T11:32:50.402Z"
+}
