@@ -17,7 +17,12 @@ const REQUIREMENTS_SCHEMA = {
   },
 };
 
-function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000 } = {}) {
+function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000,
+  schema = REQUIREMENTS_SCHEMA,
+  schemaName = 'hardware_requirements',
+  instructions,
+  input = text => text,
+} = {}) {
   if (!apiKey || !model) throw new Error('需要配置 OPENAI_API_KEY 与 OPENAI_MODEL。');
   const endpoint = `${baseUrl.replace(/\/+$/, '')}/responses`;
   return async function parseRequest(text) {
@@ -27,9 +32,9 @@ function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = pr
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({
         model,
-        instructions: '把用户硬件需求整理为 JSON。functions[].type 必须使用规范 snake_case 功能 ID；例如“一个 LED 指示灯”必须输出 indicator_led（不是 LED、led 或 indicator）。其他功能若没有已定义的规范 ID，使用含义明确的 snake_case 描述，不要把器件名称当功能 ID。缺失关键需求时，将对应字段设为 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。',
-        input: text,
-        text: { format: { type: 'json_schema', name: 'hardware_requirements', strict: true, schema: REQUIREMENTS_SCHEMA } },
+        instructions: instructions ?? '把用户硬件需求整理为 JSON。functions[].type 必须使用规范 snake_case 功能 ID；例如“一个 LED 指示灯”必须输出 indicator_led（不是 LED、led 或 indicator）。其他功能若没有已定义的规范 ID，使用含义明确的 snake_case 描述，不要把器件名称当功能 ID。缺失关键需求时，将对应字段设为 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。',
+        input: input(text),
+        text: { format: { type: 'json_schema', name: schemaName, strict: true, schema } },
       }),
     });
     const payload = await response.json().catch(() => ({}));

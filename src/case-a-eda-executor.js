@@ -3,35 +3,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { randomUUID, createHash } = require('node:crypto');
-const { ACTION_CONTRACTS, createCaseAActions } = require('./case-a-actions');
+const { ACTION_CONTRACTS, createEdaActions } = require('./case-a-actions');
 const { matchCaseA } = require('./case-a-template');
 const { validateDesignIr, compilePlacementPlan, compileExpectedNetlist } = require('./case-a-design-ir');
+const { createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError } = require('./eda-run');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
-
-function summarizeError(error, depth = 0) {
-  if (!error || depth > 2) return null;
-  const summary = { name: error.name ?? 'Error', message: error.message ?? String(error) };
-  for (const key of ['code', 'errno', 'syscall', 'status', 'signal', 'exitCode', 'executionState']) {
-    if (error[key] !== undefined && (typeof error[key] === 'string' || typeof error[key] === 'number')) summary[key] = error[key];
-  }
-  if (error.cause) summary.cause = summarizeError(error.cause, depth + 1);
-  return summary;
-}
-
-function hasTimeoutCause(error) {
-  if (!error) return false;
-  return ['ETIMEDOUT', 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'].includes(error.code) || hasTimeoutCause(error.cause);
-}
-
-function stableStringify(value) {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
-  }
-  return JSON.stringify(value);
-}
 
 function createCaseAExecutor({
   sessionId,
@@ -47,129 +24,50 @@ function createCaseAExecutor({
   return async function executeRequirements(requirements, context = {}) {
     const match = matchCaseA(requirements);
     if (!match.supported) {
-      return { status: 'unsupported', wroteToEda: false, reason: match.reason };
+      return { status: 'unsupported', wroteToEda: false, reason: match.reason ?? match.questions?.join(' ') };
     }
 
     if (!context.designPlan || typeof context.designPlan !== 'object') {
       return { status: 'failed', wroteToEda: false, writeAttempted: false, reason: 'Agent must provide a validated designPlan before the EDA executor can start.' };
     }
-    const runId = `${now().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}`;
-    const runDirectory = path.resolve(outputRoot, runId);
-    fs.mkdirSync(runDirectory, { recursive: true });
-    const record = {
-      schemaVersion: 1,
-      runId,
-      startedAt: now().toISOString(),
-      source: { cli: 'lceda-pro', sessionId, templateId: match.templateId },
-      model: context.model ?? null,
-      requestText: context.requestText ?? null,
-      requirements,
-      scope: {
-        schematicCreated: false,
-        schematicVerified: false,
-        pcbCreated: false,
-        boardOutlineCreated: false,
-        routingCompleted: false,
-        pcbVerified: false,
-        manufacturingExports: false,
-        productionReady: false,
-      },
-      stages: [],
-      actions: [],
-      writeAttempted: false,
-      wroteToEda: false,
-    };
+    const run = createEdaRun({
+      contracts: ACTION_CONTRACTS,
+      actions: createEdaActions({ sessionId, executable, invoke }),
+      outputRoot,
+      now,
+      start: runId => ({
+        schemaVersion: 1,
+        runId,
+        startedAt: now().toISOString(),
+        source: { cli: 'lceda-pro', sessionId, templateId: match.templateId },
+        model: context.model ?? null,
+        requestText: context.requestText ?? null,
+        requirements,
+        scope: {
+          schematicCreated: false,
+          schematicVerified: false,
+          pcbCreated: false,
+          boardOutlineCreated: false,
+          routingCompleted: false,
+          pcbVerified: false,
+          manufacturingExports: false,
+          productionReady: false,
+        },
+        stages: [],
+        actions: [],
+        writeAttempted: false,
+        wroteToEda: false,
+      }),
+    });
 
-    const persistRecord = () => fs.writeFileSync(
-      path.join(runDirectory, 'run.json'),
-      `${JSON.stringify(record, null, 2)}\r\n`,
-      'utf8',
-    );
-    fs.mkdirSync(path.join(runDirectory, 'actions'), { recursive: true });
-    const actions = createCaseAActions({ sessionId, executable, invoke });
-    const actionContext = {};
-    const assertActionPreconditions = preconditions => {
-      for (const expression of preconditions) {
-        const [pathExpression, expectedValue] = expression.split('=');
-        const actualValue = pathExpression.split('.').reduce((value, key) => value?.[key], actionContext);
-        const satisfied = expectedValue === undefined ? Boolean(actualValue) : String(actualValue).toLowerCase() === expectedValue.toLowerCase();
-        if (!satisfied) throw new Error(`EDA action precondition not met: ${expression}`);
-      }
-    };
-    const runAction = (id, input = undefined, artifactName = id) => {
-      const contract = ACTION_CONTRACTS[id];
-      const startedAt = now().toISOString();
-      const artifact = `actions/${artifactName}.json`;
-      const actionRecord = { id, surface: contract.surface, writesEda: contract.writesEda, status: 'running', startedAt, preconditions: contract.preconditions, input: input ?? null, artifact };
-      record.actions.push(actionRecord);
-      try {
-        contract.validateInput(input);
-        actionRecord.inputValidated = true;
-        assertActionPreconditions(contract.preconditions);
-        actionRecord.preconditionsMet = true;
-        if (contract.writesEda) {
-          writeAttempted = true;
-          record.writeAttempted = true;
-        }
-        persistRecord();
-        const value = actions.run(id, input);
-        fs.writeFileSync(path.join(runDirectory, artifact), `${JSON.stringify(value, null, 2)}\r\n`, 'utf8');
-        actionRecord.status = 'completed';
-        actionRecord.finishedAt = now().toISOString();
-        if (contract.surface === 'editor') {
-          record.stages.push({ id: artifactName, status: 'completed', startedAt, finishedAt: actionRecord.finishedAt, artifact });
-        }
-        if (contract.writesEda) {
-          wroteToEda = true;
-          record.wroteToEda = true;
-        }
-        persistRecord();
-        return value;
-      } catch (error) {
-        actionRecord.status = 'failed';
-        actionRecord.finishedAt = now().toISOString();
-        actionRecord.error = error.message;
-        actionRecord.errorDetails = summarizeError(error);
-        if (contract.writesEda) actionRecord.sideEffectMayHaveOccurred = true;
-        if (contract.writesEda && hasTimeoutCause(error)) actionRecord.sideEffectMayStillBeRunning = true;
-        if (actionRecord.inputValidated && actionRecord.preconditionsMet === undefined) actionRecord.preconditionsMet = false;
-        if (contract.surface === 'editor') {
-          record.stages.push({ id: artifactName, status: 'failed', startedAt, finishedAt: actionRecord.finishedAt, error: error.message });
-        }
-        persistRecord();
-        throw error;
-      }
-    };
+    const { runId, runDirectory, record, persistRecord, actionContext, write, runAction } = run;
 
     let designIr;
     let placementPlan;
     let expectedNetlist;
-    let wroteToEda = false;
-    let writeAttempted = false;
     let activeStage = 'preflight';
     try {
-      const preflightStartedAt = now().toISOString();
-      const doctor = runAction('doctor');
-      actionContext.doctor = doctor;
-      record.versions = { cliBridge: doctor.bridgeVersion ?? null, endpoint: doctor.endpoint ?? null };
-      if (doctor.connected !== true || doctor.versionMatch !== true) {
-        throw new Error('JLCEDA Pro doctor is not connected with a matching CLI/editor version.');
-      }
-      const mode = runAction('queryMode');
-      record.versions.mode = mode?.mode ?? null;
-      const modeName = String(mode?.mode ?? mode).toLowerCase();
-      actionContext.queryMode = { mode: modeName };
-      if (modeName !== 'online') {
-        throw new Error('JLCEDA Pro must be in online mode for live library resolution.');
-      }
-      const sessions = runAction('listSessions');
-      const selectedSession = (Array.isArray(sessions) ? sessions : []).find(item => item.sessionId === sessionId);
-      if (!selectedSession || selectedSession.status !== 'alive' || selectedSession.origin !== 'user') {
-        throw new Error('Selected session must be an alive user-owned lceda-pro session.');
-      }
-      actionContext.selectedSession = { alive: true, origin: selectedSession.origin };
-      record.stages.push({ id: 'preflight', status: 'completed', startedAt: preflightStartedAt, finishedAt: now().toISOString(), artifacts: ['actions/doctor.json', 'actions/queryMode.json', 'actions/listSessions.json'] });
-      persistRecord();
+      runPreflight(run, sessionId);
 
       activeStage = 'compile_design';
       designIr = context.designPlan;
@@ -180,7 +78,7 @@ function createCaseAExecutor({
       actionContext.validatedDesignIr = true;
       const irJson = `${JSON.stringify(designIr, null, 2)}\r\n`;
       fs.writeFileSync(path.join(runDirectory, 'design-ir.json'), irJson, 'utf8');
-      record.design = { schema: designIr.schema, version: designIr.version, designId: designIr.designId, templateId: designIr.templateId, sha256: createHash('sha256').update(stableStringify(designIr)).digest('hex'), componentCount: designIr.components.length, expectedConnectionCount: Object.values(expectedNetlist).reduce((sum, pins) => sum + Object.keys(pins).length, 0), artifact: 'design-ir.json' };
+      record.design = { schema: designIr.schema, version: designIr.version, designId: designIr.designId, templateId: designIr.templateId, sha256: sha256(stableStringify(designIr)), componentCount: designIr.components.length, expectedConnectionCount: Object.values(expectedNetlist).reduce((sum, pins) => sum + Object.keys(pins).length, 0), artifact: 'design-ir.json' };
       record.stages.push({ id: activeStage, status: 'completed', finishedAt: now().toISOString(), artifact: 'design-ir.json' });
       persistRecord();
 
@@ -243,7 +141,7 @@ function createCaseAExecutor({
         record.status = 'verification_failed';
         record.finishedAt = now().toISOString();
         persistRecord();
-        return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, scope: record.scope };
+        return { status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project, verification: record.verification, scope: record.scope };
       }
       actionContext.schematicVerified = true;
 
@@ -298,31 +196,19 @@ function createCaseAExecutor({
         record.status = 'verification_failed';
         record.finishedAt = now().toISOString();
         persistRecord();
-        return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, scope: record.scope };
+        return { status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, scope: record.scope };
       }
 
       activeStage = 'manufacturing_export';
       const exported = runAction('exportManufacturing', pcbIdentity, 'manufacturing_export');
-      const exportDirectory = path.join(runDirectory, 'exports');
-      fs.mkdirSync(exportDirectory, { recursive: true });
-      const exportFiles = {};
-      for (const [key, file] of Object.entries(exported.files)) {
-        const fileName = path.basename(file.name || key);
-        if (!fileName || fileName === '.' || fileName === path.sep) throw new Error(`invalid export file name for ${key}`);
-        const bytes = Buffer.from(file.base64, 'base64');
-        if (bytes.length === 0 || (Number.isInteger(file.size) && bytes.length !== file.size)) throw new Error(`export file size mismatch for ${key}`);
-        const filePath = path.join(exportDirectory, fileName);
-        fs.writeFileSync(filePath, bytes);
-        exportFiles[key] = { name: fileName, type: file.type ?? null, size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), artifact: path.relative(runDirectory, filePath).replaceAll(path.sep, '/') };
-      }
-      record.manufacturing = { drc: { state: exported.drc.state, totalCount: exported.drc.totalCount }, files: exportFiles, validatedForManufacture: false };
+      record.manufacturing = saveManufacturingExports(run, exported);
       record.scope.manufacturingExports = true;
       record.status = 'manufacturing_exported';
       record.finishedAt = now().toISOString();
       persistRecord();
-      return { status: record.status, wroteToEda, writeAttempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, manufacturing: record.manufacturing, scope: record.scope };
+      return { status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project, verification: record.verification, pcb: record.pcb, manufacturing: record.manufacturing, scope: record.scope };
     } catch (error) {
-      record.status = writeAttempted ? 'failed_partial_write' : 'failed';
+      record.status = write.attempted ? 'failed_partial_write' : 'failed';
       record.error = error.message;
       record.errorDetails = summarizeError(error);
       record.finishedAt = now().toISOString();
@@ -332,8 +218,8 @@ function createCaseAExecutor({
       persistRecord();
       return {
         status: record.status,
-        wroteToEda,
-        writeAttempted,
+        wroteToEda: write.occurred,
+        writeAttempted: write.attempted,
         runId,
         runDirectory,
         project: record.project ?? null,

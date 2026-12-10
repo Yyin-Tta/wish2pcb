@@ -201,12 +201,12 @@ function decodeStderr(stderr) {
   catch { return new TextDecoder('gbk').decode(stderr).trim(); }
 }
 
-function createCaseAActions({ sessionId, executable = process.env.LCEDA_PRO_BIN || 'lceda-pro', invoke = require('node:child_process').spawnSync } = {}) {
+function createEdaActions({ sessionId, contracts = ACTION_CONTRACTS, executable = process.env.LCEDA_PRO_BIN || 'lceda-pro', invoke = require('node:child_process').spawnSync } = {}) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) throw new TypeError('sessionId is required.');
 
   function run(id, input = undefined) {
-    const contract = ACTION_CONTRACTS[id];
-    if (!contract) throw new TypeError(`Unknown case A EDA action: ${id}`);
+    const contract = contracts[id];
+    if (!contract) throw new TypeError(`Unknown EDA action: ${id}`);
     contract.validateInput(input);
     let args;
     let options;
@@ -234,4 +234,4 @@ function createCaseAActions({ sessionId, executable = process.env.LCEDA_PRO_BIN 
   return Object.freeze({ run });
 }
 
-module.exports = { ACTION_CONTRACTS, createCaseAActions };
+module.exports = { ACTION_CONTRACTS, createEdaActions };
