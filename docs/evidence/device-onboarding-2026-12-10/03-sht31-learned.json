@@ -1,0 +1,215 @@
+{
+  "status": "learned",
+  "runId": "2026-12-10T04-26-10-748Z-8896f6ba-00ca-41f3-9661-3300e77348dc",
+  "runDirectory": "D:\\gyt-pro\\easyeda-agent\\out\\device-runs\\2026-12-10T04-26-10-748Z-8896f6ba-00ca-41f3-9661-3300e77348dc",
+  "wroteToEda": false,
+  "device": {
+    "supplierPart": "C80862",
+    "title": "SHT31-DIS-B2.5kS",
+    "manufacturer": "Sensirion(瑞士盛思锐)",
+    "manufacturerPart": "SHT31-DIS-B2.5kS",
+    "pinCount": 9,
+    "padCount": 9
+  },
+  "datasheet": {
+    "url": "https://atta.szlcsc.com/upload/public/pdf/source/20230202/324039AB95BA3D329FC29BEE4FBFDB91.pdf",
+    "bytes": 810136,
+    "sha256": "095b1853e7f4328f5897c9ca6c392a7dd8b0202eda66b0a2629f9cb840dd496d"
+  },
+  "extraction": {
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "3d891bcc-83b8-4e26-8c00-e27503a1f973"
+    },
+    "knowledge": {
+      "documentTitle": "Datasheet SHT3x-DIS – Humidity and Temperature Sensor",
+      "manufacturerPart": "SHT3x-DIS",
+      "pins": [
+        {
+          "number": "1",
+          "name": "SDA",
+          "kind": "io",
+          "function": "I2C 串行数据线，用于向传感器传送和从传感器读取数据，为带对 VDD 和 VSS 二极管的开漏 I/O。"
+        },
+        {
+          "number": "2",
+          "name": "ADDR",
+          "kind": "input",
+          "function": "I2C 地址选择输入；必须接逻辑高或逻辑低，不能悬空。"
+        },
+        {
+          "number": "3",
+          "name": "ALERT",
+          "kind": "output",
+          "function": "指示报警条件的输出；不使用时必须悬空。"
+        },
+        {
+          "number": "4",
+          "name": "SCL",
+          "kind": "io",
+          "function": "I2C 串行时钟输入/输出，用于同步微控制器与传感器之间的通信（0 至 1000 kHz）。"
+        },
+        {
+          "number": "5",
+          "name": "VDD",
+          "kind": "power",
+          "function": "供电电压输入（2.15 V 至 5.5 V）。"
+        },
+        {
+          "number": "6",
+          "name": "nRESET",
+          "kind": "input",
+          "function": "低电平有效的复位输入；不使用时建议悬空，也可通过 R ≥ 2 kΩ 的串联电阻连接到 VDD。"
+        },
+        {
+          "number": "7",
+          "name": "R",
+          "kind": "other",
+          "function": "无电气功能；应连接到 VSS。"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "kind": "ground",
+          "function": "接地。"
+        },
+        {
+          "number": "9",
+          "name": "EPAD",
+          "kind": "ground",
+          "function": "裸露的中心焊盘（die pad），内部连接到 VSS；出于机械原因，建议将其焊接到 PCB 上。"
+        }
+      ],
+      "supplyV": {
+        "min": 2.15,
+        "max": 5.5
+      },
+      "peakCurrentMA": null,
+      "interfaces": [
+        "I2C（最高 1 MHz；最高 400 kHz 时符合 I2C Fast Mode）"
+      ],
+      "facts": [
+        {
+          "topic": "电源去耦",
+          "value": "电源引脚必须使用 100 nF 电容去耦，且该电容应尽可能靠近传感器放置（图 11）。",
+          "source": "Section 3.1 Power Pins (VDD, VSS); Figure 11"
+        },
+        {
+          "topic": "电源上升/下降速率",
+          "value": "VDD 线上在 VDD,min 与 VDD,max 之间的电压变化应慢于最大压摆率 20 V/ms；更快的压摆率可能导致复位。",
+          "source": "Table 3 Electrical specifications"
+        },
+        {
+          "topic": "上电/掉电电平",
+          "value": "V_POR 最小 1.8 V，典型 2.10 V，最大 2.15 V。",
+          "source": "Table 3 Electrical specifications"
+        },
+        {
+          "topic": "ADDR 地址选择",
+          "value": "ADDR 必须连接到逻辑高电平或逻辑低电平，不能悬空；可以在运行期间动态改变电平以选择 I2C 地址，但电平必须在 I2C 启动条件开始到通信结束期间保持不变，因此可以在同一条总线上连接两个以上的 SHT3x-DIS。",
+          "source": "Table 7; Section 3.4 ADDR Pin"
+        },
+        {
+          "topic": "ALERT 引脚处理",
+          "value": "ALERT 输出如果不使用，必须保持悬空。",
+          "source": "Table 7 Pin Assignment"
+        },
+        {
+          "topic": "复位引脚处理",
+          "value": "nRESET 为低电平有效；如果不使用，建议保持悬空；也可以使用串联电阻 R ≥ 2 kΩ 将其连接到 VDD。",
+          "source": "Table 7 Pin Assignment"
+        },
+        {
+          "topic": "引脚 7（R）处理",
+          "value": "引脚 7 没有电气功能，必须连接到 VSS。",
+          "source": "Table 7 Pin Assignment"
+        },
+        {
+          "topic": "中心焊盘（die pad）",
+          "value": "中心焊盘/裸焊盘从底部可见；它在内部连接到 VSS，因此布线没有电气限制，但出于机械原因，建议将其焊接到 PCB 上。",
+          "source": "Section 3.3 Die Pad (center pad); Table 7"
+        },
+        {
+          "topic": "I2C 上拉电阻",
+          "value": "SCL 和 SDA 是带对 VDD/VSS 二极管的开漏 I/O；需要外部上拉电阻（例如 Rp = 10 kΩ），并根据总线电容和频率选择阻值。",
+          "source": "Section 3.2 Serial Clock and Serial Data (SCL, SDA); Figure 11"
+        },
+        {
+          "topic": "I2C 时序/总线限制",
+          "value": "SCL 时钟频率为 0 至 1000 kHz；总线电容负载最大 400 pF；V_IL ≤ 0.3×VDD，V_IH ≥ 0.7×VDD；在 3 mA 灌电流下，V_OL ≤ 0.4 V。",
+          "source": "Table 21 Timing specifications for I2C communication"
+        },
+        {
+          "topic": "命令间隔",
+          "value": "向传感器发送命令后，至少需要等待 1 ms，传感器才能接收下一条命令。",
+          "source": "Revision History (v5, Section 4) referencing Section 4"
+        },
+        {
+          "topic": "CRC 校验",
+          "value": "I2C 数据受 CRC-8 保护：多项式 0x31（x^8 + x^5 + x^4 + 1），初始值 0xFF，输入和输出不反转，最终异或 0x00；示例 CRC(0xBEEF) = 0x92。",
+          "source": "Table 20 I2C CRC properties"
+        },
+        {
+          "topic": "输出转换",
+          "value": "原始 16 位值：RH = 100·S_RH/(2^16−1) %RH；T[°C] = −45 + 175·S_T/(2^16−1)。",
+          "source": "Section 4.13 Conversion of Signal Output"
+        },
+        {
+          "topic": "推荐工作条件",
+          "value": "为了获得最佳性能，传感器应在 5 °C 至 60 °C 和 20 %RH 至 80 %RH 的条件下工作；长时间暴露在正常范围之外，尤其是在高湿度条件下，可能会暂时使 RH 信号产生偏移（例如在 >80 %RH 下保持 60 小时后偏移 +3 %RH）。",
+          "source": "Section 1.1 Recommended Operating Condition"
+        },
+        {
+          "topic": "电流消耗",
+          "value": "测量时电流为 600 µA（典型值）/ 1500 µA（最大值）；空闲单次测量模式下为 0.2 µA（典型值）/ 2.0 µA（最大值）；周期采集模式下为 45 µA；在每秒一次最低重复性单次测量模式下的平均电流为 1.7 µA。",
+          "source": "Table 3 Electrical specifications"
+        },
+        {
+          "topic": "加热器",
+          "value": "加热器功率为 3.6 mW 至 33 mW，具体取决于供电电压。",
+          "source": "Table 3 Electrical specifications"
+        },
+        {
+          "topic": "布局/焊盘设计",
+          "value": "提供了建议的金属焊盘图形和钢网开孔（封装占位为 2.5 × 2.5 mm²，高度为 0.9 mm）；虚线表示 DFN 封装外轮廓。",
+          "source": "Figure 15 Recommended Land Pattern / Stencil Aperture; Section 5 Packaging"
+        },
+        {
+          "topic": "湿度/回流处理",
+          "value": "封装为开放式腔体 DFN，湿度传感器开孔位于顶部中央；MSL 为 1，依据 IPC/JEDEC J-STD-020；建议在交付后 1 年内进一步加工传感器。",
+          "source": "Section 5 Packaging"
+        },
+        {
+          "topic": "ESD 处理",
+          "value": "该器件对静电放电敏感；操作时必须采取常规和法定 ESD 防护措施。",
+          "source": "Important Notices – ESD Precautions"
+        }
+      ]
+    }
+  },
+  "crossCheck": {
+    "datasheetPinCount": 9,
+    "libraryPinCount": 9,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "entryPath": "devices.local/C80862.json",
+  "review": "auto",
+  "clarifications": [
+    {
+      "questions": [
+        "器件库里有多个匹配，请回复要入库的 C 编号：\n  - C80862：SHT31-DIS-B2.5kS（SHT31-DIS-B2.5kS）\n  - C453460：SHT31-DIS-F2.5kS（SHT31-DIS-F2.5kS）\n  - C7461836：SHT31-DIS-B10kS（SHT31-DIS-B10kS）"
+      ],
+      "missing": [
+        "device"
+      ],
+      "answer": "C80862"
+    }
+  ]
+}

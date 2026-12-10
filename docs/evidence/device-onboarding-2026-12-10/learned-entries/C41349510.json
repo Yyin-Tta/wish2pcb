@@ -1,0 +1,1202 @@
+{
+  "schema": "wish2pcb.device-knowledge",
+  "version": 1,
+  "supplierPart": "C41349510",
+  "title": "ESP32-C3-MINI-1-H4X",
+  "manufacturer": "ESPRESSIF(乐鑫)",
+  "manufacturerPart": "ESP32-C3-MINI-1 / ESP32-C3-MINI-1U",
+  "datasheet": {
+    "url": "https://atta.szlcsc.com/upload/public/pdf/source/20241205/24CE24F9A05631C779B86A1094185BBE.pdf",
+    "bytes": 1347478,
+    "sha256": "ce6fd4193d0e2705c7bd8382504e4b3cbcbacd7ecc434093dada3ac1e840f556"
+  },
+  "documentTitle": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+  "knowledge": {
+    "documentTitle": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+    "manufacturerPart": "ESP32-C3-MINI-1 / ESP32-C3-MINI-1U",
+    "pins": [
+      {
+        "number": "1",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "2",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "3",
+        "name": "3V3",
+        "kind": "power",
+        "function": "供电，工作电压 3.0 ~ 3.6 V"
+      },
+      {
+        "number": "4",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "5",
+        "name": "IO2",
+        "kind": "io",
+        "function": "GPIO2 / ADC1_CH2 / FSPIQ；strapping 引脚，复位时参与启动模式配置"
+      },
+      {
+        "number": "6",
+        "name": "IO3",
+        "kind": "io",
+        "function": "GPIO3 / ADC1_CH3"
+      },
+      {
+        "number": "7",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "8",
+        "name": "EN",
+        "kind": "input",
+        "function": "高电平使能芯片，低电平关闭芯片；不能让 EN 浮空"
+      },
+      {
+        "number": "9",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "10",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "11",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "12",
+        "name": "IO0",
+        "kind": "io",
+        "function": "GPIO0 / ADC1_CH0 / XTAL_32K_P"
+      },
+      {
+        "number": "13",
+        "name": "IO1",
+        "kind": "io",
+        "function": "GPIO1 / ADC1_CH1 / XTAL_32K_N"
+      },
+      {
+        "number": "14",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "15",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "16",
+        "name": "IO10",
+        "kind": "io",
+        "function": "GPIO10 / FSPICS0"
+      },
+      {
+        "number": "17",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "18",
+        "name": "IO4",
+        "kind": "io",
+        "function": "GPIO4 / ADC1_CH4 / FSPIHD / MTMS"
+      },
+      {
+        "number": "19",
+        "name": "IO5",
+        "kind": "io",
+        "function": "GPIO5 / ADC2_CH0 / FSPIWP / MTDI"
+      },
+      {
+        "number": "20",
+        "name": "IO6",
+        "kind": "io",
+        "function": "GPIO6 / FSPICLK / MTCK"
+      },
+      {
+        "number": "21",
+        "name": "IO7",
+        "kind": "io",
+        "function": "GPIO7 / FSPID / MTDO"
+      },
+      {
+        "number": "22",
+        "name": "IO8",
+        "kind": "io",
+        "function": "GPIO8；strapping 引脚，复位时参与启动模式和 ROM 日志打印配置"
+      },
+      {
+        "number": "23",
+        "name": "IO9",
+        "kind": "io",
+        "function": "GPIO9；strapping 引脚，复位时参与启动模式配置；内部弱上拉"
+      },
+      {
+        "number": "24",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "25",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "26",
+        "name": "IO18",
+        "kind": "io",
+        "function": "GPIO18 / USB_D-"
+      },
+      {
+        "number": "27",
+        "name": "IO19",
+        "kind": "io",
+        "function": "GPIO19 / USB_D+"
+      },
+      {
+        "number": "28",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "29",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "30",
+        "name": "RXD0",
+        "kind": "io",
+        "function": "GPIO20 / U0RXD"
+      },
+      {
+        "number": "31",
+        "name": "TXD0",
+        "kind": "io",
+        "function": "GPIO21 / U0TXD"
+      },
+      {
+        "number": "32",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "33",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "34",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "35",
+        "name": "NC",
+        "kind": "nc",
+        "function": "空管脚，不连接"
+      },
+      {
+        "number": "36",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "37",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "38",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "39",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "40",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "41",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "42",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "43",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "44",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "45",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "46",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "47",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "48",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "49",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "50",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "51",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "52",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "53",
+        "name": "GND",
+        "kind": "ground",
+        "function": "接地"
+      },
+      {
+        "number": "EPAD",
+        "name": "EPAD",
+        "kind": "ground",
+        "function": "散热焊盘（暴露焊盘），可焊接到 PCB 地以改善散热"
+      }
+    ],
+    "supplyV": {
+      "min": 3,
+      "max": 3.6
+    },
+    "peakCurrentMA": 350,
+    "interfaces": [
+      "Wi-Fi (IEEE 802.11 b/g/n)",
+      "Bluetooth 5 / Bluetooth LE",
+      "UART",
+      "SPI",
+      "I2C",
+      "I2S",
+      "USB Serial/JTAG",
+      "TWAI (CAN 2.0)"
+    ],
+    "facts": [
+      {
+        "topic": "供电电压",
+        "value": "建议工作电压 VDD33 为 3.0 ~ 3.6 V，典型 3.3 V；外部电源供电电流最小 0.5 A。",
+        "source": "表 9 建议工作条件"
+      },
+      {
+        "topic": "绝对最大电源电压",
+        "value": "VDD33 绝对最大范围为 -0.3 ~ 3.6 V，超出可能导致器件永久性损坏。",
+        "source": "表 8 绝对最大额定值"
+      },
+      {
+        "topic": "EN 使能引脚",
+        "value": "EN 高电平使能芯片，低电平关闭芯片；不能让 EN 管脚浮空。",
+        "source": "表 3 管脚定义"
+      },
+      {
+        "topic": "EN 上电复位 RC",
+        "value": "为确保 ESP32-C3 上电时供电正常，EN 管脚处需要增加 RC 延迟电路；通常建议 R = 10 kΩ、C = 1 µF，具体数值需根据模组电源上电时序和芯片上电复位时序调整。",
+        "source": "章节 6 外围设计原理图"
+      },
+      {
+        "topic": "Strapping 引脚默认配置",
+        "value": "GPIO2、GPIO8、GPIO9 为 strapping 引脚；默认 GPIO2 浮空、GPIO8 浮空、GPIO9 上拉为 1。",
+        "source": "表 4 Strapping 管脚默认配置"
+      },
+      {
+        "topic": "启动模式控制",
+        "value": "SPI Boot（默认）：GPIO2=1、GPIO8 任意值、GPIO9=1；Joint Download Boot：GPIO2=1、GPIO8=1、GPIO9=0。GPIO2 实际不控制 SPI Boot 和 Joint Download Boot，但因管脚毛刺建议上拉。",
+        "source": "表 6 芯片启动模式控制及脚注 a"
+      },
+      {
+        "topic": "Strapping 时序",
+        "value": "建立时间 t_SU 最小 0 ms（拉高 EN 前电源轨达到稳定所需时间）；保持时间 t_H 最小 3 ms（EN 已拉高、strapping 管脚变为普通 IO 前可读取 strapping 值的时间）。",
+        "source": "表 5、图 4"
+      },
+      {
+        "topic": "Strapping 锁存",
+        "value": "所有 strapping 管脚都有锁存器；系统复位时采样并存储相应值，一直保持到芯片掉电或关闭，复位后可作普通 IO 使用。",
+        "source": "章节 3.3"
+      },
+      {
+        "topic": "GPIO9 默认上拉",
+        "value": "GPIO9 在芯片复位时连接芯片内部弱上拉电阻；若没有外部连接或外部线路高阻，其电阻决定该管脚默认值。",
+        "source": "章节 3.3"
+      },
+      {
+        "topic": "ROM 日志打印",
+        "value": "系统启动过程中 ROM 代码日志可打印至 USB 串口/JTAG 或 UART；UART 打印时由 EFUSE_UART_PRINT_CONTROL 和 GPIO8 控制。",
+        "source": "章节 3.3.2、表 7"
+      },
+      {
+        "topic": "去耦",
+        "value": "外围设计原理图在 VDD33 与 GND 之间使用 10 µF 和 0.1 µF 电容去耦。",
+        "source": "图 7 外围设计原理图"
+      },
+      {
+        "topic": "EPAD 散热焊盘",
+        "value": "EPAD 可以不焊接到底板，但焊接到底板 GND 可获得更好的散热特性；若焊接 EPAD，应使用适量焊膏，避免焊膏过量造成模组与底板距离过大、影响管脚贴合。",
+        "source": "章节 6 外围设计原理图"
+      },
+      {
+        "topic": "PCB 天线禁布区",
+        "value": "ESP32-C3-MINI-1 有 PCB 天线禁布区（Keepout Zone）；ESP32-C3-MINI-1U 使用外部天线连接器，没有禁布区。",
+        "source": "章节 3.1 管脚布局"
+      },
+      {
+        "topic": "外部天线阻抗",
+        "value": "使用外部天线连接器的模组输出阻抗为 50 Ω。",
+        "source": "表 14 脚注 2"
+      },
+      {
+        "topic": "IO 直流特性",
+        "value": "VOH ≥ 0.8 × VDD，VOL ≤ 0.1 × VDD；VDD = 3.3 V、PAD_DRIVER = 3 时，IOH 典型 40 mA，IOL 典型 28 mA。",
+        "source": "表 10 直流电气特性"
+      },
+      {
+        "topic": "低功耗模式电流",
+        "value": "Light-sleep 典型 130 µA，Deep-sleep 典型 5 µA，CHIP_EN 拉低关闭时典型 1 µA。",
+        "source": "表 13 低功耗模式下的功耗"
+      },
+      {
+        "topic": "ESD 等级",
+        "value": "人体放电模式 (HBM) ±2000 V，充电器件模式 (CDM) ±500 V。",
+        "source": "章节 8.2 静电放电"
+      },
+      {
+        "topic": "MSL 与车间寿命",
+        "value": "模组潮湿敏感度等级 MSL 为 3 级；真空袋拆封后，在 25±5 °C、60% RH 下须在 168 小时内使用完毕，否则需烘烤后才能二次上线。",
+        "source": "章节 8.1 存储条件"
+      },
+      {
+        "topic": "回流焊",
+        "value": "建议模组只过一次回流焊；峰值温度 235 ~ 250 °C，217 °C 以上时间 60 ~ 90 s。",
+        "source": "章节 8.3.1、图 13"
+      },
+      {
+        "topic": "超声波振动",
+        "value": "避免将模组暴露于超声波焊接机或超声波清洗机等设备的振动中，以免与内部晶振共振导致晶振故障甚至失灵。",
+        "source": "章节 8.4 超声波振动"
+      },
+      {
+        "topic": "启动下载接口",
+        "value": "Joint Download Boot 模式支持 USB-Serial-JTAG Download Boot 和 UART Download Boot，可通过 UART0 或 USB 接口下载二进制文件至 flash 或 SRAM。",
+        "source": "表 6 脚注 b、章节 3.3.1"
+      }
+    ]
+  },
+  "library": {
+    "datasheetUrl": "https://item.szlcsc.com/datasheet/ESP32-C3-MINI-1-H4X/43083447.html",
+    "symbolPins": [
+      {
+        "pinNumber": "53",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "52",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "51",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "50",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "49",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "48",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "47",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "46",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "45",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "44",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "43",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "42",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "41",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "40",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "39",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "38",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "37",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "36",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "35",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "34",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "33",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "32",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "31",
+        "pinName": "TXD0"
+      },
+      {
+        "pinNumber": "30",
+        "pinName": "RXD0"
+      },
+      {
+        "pinNumber": "29",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "28",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "27",
+        "pinName": "IO19"
+      },
+      {
+        "pinNumber": "26",
+        "pinName": "IO18"
+      },
+      {
+        "pinNumber": "25",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "24",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "23",
+        "pinName": "IO9"
+      },
+      {
+        "pinNumber": "22",
+        "pinName": "IO8"
+      },
+      {
+        "pinNumber": "21",
+        "pinName": "IO7"
+      },
+      {
+        "pinNumber": "20",
+        "pinName": "IO6"
+      },
+      {
+        "pinNumber": "19",
+        "pinName": "IO5"
+      },
+      {
+        "pinNumber": "18",
+        "pinName": "IO4"
+      },
+      {
+        "pinNumber": "17",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "16",
+        "pinName": "IO10"
+      },
+      {
+        "pinNumber": "15",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "14",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "13",
+        "pinName": "IO1"
+      },
+      {
+        "pinNumber": "12",
+        "pinName": "IO0"
+      },
+      {
+        "pinNumber": "11",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "10",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "EN"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "IO3"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "IO2"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "NC"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "GND"
+      }
+    ],
+    "footprintPads": [
+      {
+        "padNumber": "1",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 157.48,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "2",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 125.98,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "3",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 94.49,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "4",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 62.99,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "5",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 31.5,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "6",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": 0,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "7",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": -31.5,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "8",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": -62.99,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "9",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": -94.49,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "10",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": -125.98,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "11",
+        "shape": "RECT",
+        "x": -232.28,
+        "y": -157.48,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "12",
+        "shape": "RECT",
+        "x": -188.98,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "13",
+        "shape": "RECT",
+        "x": -157.48,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "14",
+        "shape": "RECT",
+        "x": -125.98,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "15",
+        "shape": "RECT",
+        "x": -94.49,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "16",
+        "shape": "RECT",
+        "x": -62.99,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "17",
+        "shape": "RECT",
+        "x": -31.5,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "18",
+        "shape": "RECT",
+        "x": 0,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "19",
+        "shape": "RECT",
+        "x": 31.5,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "20",
+        "shape": "RECT",
+        "x": 62.99,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "21",
+        "shape": "RECT",
+        "x": 94.49,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "22",
+        "shape": "RECT",
+        "x": 125.98,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "23",
+        "shape": "RECT",
+        "x": 157.48,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "24",
+        "shape": "RECT",
+        "x": 188.98,
+        "y": -192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "25",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": -157.48,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "26",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": -125.98,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "27",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": -94.49,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "28",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": -62.99,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "29",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": -31.5,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "30",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 0,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "31",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 31.5,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "32",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 62.99,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "33",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 94.49,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "34",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 125.98,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "35",
+        "shape": "RECT",
+        "x": 232.28,
+        "y": 157.48,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "36",
+        "shape": "RECT",
+        "x": 188.98,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "37",
+        "shape": "RECT",
+        "x": 157.48,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "38",
+        "shape": "RECT",
+        "x": 125.98,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "39",
+        "shape": "RECT",
+        "x": 94.49,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "40",
+        "shape": "RECT",
+        "x": 62.99,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "41",
+        "shape": "RECT",
+        "x": 31.5,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "42",
+        "shape": "RECT",
+        "x": 0,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "43",
+        "shape": "RECT",
+        "x": -31.5,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "44",
+        "shape": "RECT",
+        "x": -62.99,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "45",
+        "shape": "RECT",
+        "x": -94.49,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "46",
+        "shape": "RECT",
+        "x": -125.98,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "47",
+        "shape": "RECT",
+        "x": -157.48,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "48",
+        "shape": "RECT",
+        "x": -188.98,
+        "y": 192.91,
+        "width": 15.748,
+        "height": 31.496
+      },
+      {
+        "padNumber": "50",
+        "shape": "RECT",
+        "x": 234.25,
+        "y": 194.88,
+        "width": 27.559,
+        "height": 27.559
+      },
+      {
+        "padNumber": "51",
+        "shape": "RECT",
+        "x": 234.25,
+        "y": -194.88,
+        "width": 27.559,
+        "height": 27.559
+      },
+      {
+        "padNumber": "52",
+        "shape": "RECT",
+        "x": -234.25,
+        "y": -194.88,
+        "width": 27.559,
+        "height": 27.559
+      },
+      {
+        "padNumber": "53",
+        "shape": "RECT",
+        "x": -234.25,
+        "y": 194.88,
+        "width": 27.559,
+        "height": 27.559
+      },
+      {
+        "padNumber": "49",
+        "shape": "POLYGON",
+        "x": -77.76,
+        "y": 77.76,
+        "width": 57.086,
+        "height": 57.086
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 77.75,
+        "y": -77.76,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 0,
+        "y": -77.76,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": -77.76,
+        "y": -77.76,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": -77.76,
+        "y": 0,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 0,
+        "y": 77.75,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 77.75,
+        "y": 77.75,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 77.75,
+        "y": 0,
+        "width": 57.087,
+        "height": 57.087
+      },
+      {
+        "padNumber": "49",
+        "shape": "RECT",
+        "x": 0,
+        "y": 0,
+        "width": 57.087,
+        "height": 57.087
+      }
+    ]
+  },
+  "crossCheck": {
+    "datasheetPinCount": 54,
+    "libraryPinCount": 53,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [
+      {
+        "datasheet": "EPAD",
+        "library": "49"
+      }
+    ],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "provenance": {
+    "extractedAt": "2026-12-10T04:27:45.150Z",
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "81d6e6eb-36d1-40b0-9587-787d251b151b"
+    },
+    "runDirectory": "D:\\gyt-pro\\easyeda-agent\\out\\device-runs\\2026-12-10T04-26-52-605Z-df5eabdc-657f-4c5f-b535-671b4e665bd5"
+  },
+  "review": {
+    "status": "auto",
+    "note": "Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。"
+  }
+}

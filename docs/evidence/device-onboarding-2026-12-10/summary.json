@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "purpose": "验证 Agent 自己学长知识：器件入库流水线由仓库 Agent 入口发起，在器件库中只读查找器件、下载数据手册、交给模型提取、与库符号引脚交叉核对并保存条目；全程没有人工读手册，也没有写入 EDA。",
+  "commands": "npm run agent:device:env -- --session <ALIVE_SESSION_ID> (--lcsc C编号 | --query \"型号\") [--datasheet PDF链接或路径] [--clarify]",
+  "eda": {
+    "cli": "lceda-pro",
+    "bridgeVersion": "4.1.126.e878aa07",
+    "mode": "ONLINE",
+    "writesAttempted": false
+  },
+  "model": "deepseek-flash",
+  "extraction": "数据手册 PDF 上传到模型服务的 Files API（服务端版面识别），再按严格 JSON Schema 提取；每个条目记录文档标题、PDF 的 URL 与 SHA-256。",
+  "storage": "运行时学到的条目写入 devices.local/<C编号>.json（已加入 .gitignore），review.status 为 auto 或 needs_review；内置的审核条目保存在 src/device-knowledge.js。本目录 learned-entries/ 是这些文件的副本。",
+  "scenarios": [
+    {
+      "evidence": "01-sht30-learned.json",
+      "purpose": "已有审核条目的器件：验证自动提取能否复现人工条目",
+      "status": "learned",
+      "device": "C77361 SHT30-DIS-B2.5KS",
+      "reason": null,
+      "missing": [],
+      "questionsAsked": [],
+      "answers": [],
+      "datasheetBytes": 935904,
+      "datasheetSha256": "f070eae771851d304c5e6b98d2afafac06f6dd606ff5a6a91359386494a12d0c",
+      "documentTitle": "Datasheet SHT3x-DIS Humidity and Temperature Sensor",
+      "method": "provider-file-recognition",
+      "model": "deepseek-flash",
+      "crossCheck": {
+        "datasheetPinCount": 9,
+        "libraryPinCount": 9,
+        "missingInDatasheet": [],
+        "missingInLibrary": [],
+        "aliases": [],
+        "nameMismatches": [],
+        "status": "match"
+      },
+      "factCount": 33,
+      "entryPath": "devices.local/C77361.json",
+      "review": "auto"
+    },
+    {
+      "evidence": "02-sht31-ambiguous.json",
+      "purpose": "知识库里没有的型号，库里有多个变体：Agent 列出候选请用户选择",
+      "status": "needs_clarification",
+      "reason": null,
+      "missing": [
+        "device"
+      ],
+      "questionsAsked": [],
+      "answers": []
+    },
+    {
+      "evidence": "03-sht31-learned.json",
+      "purpose": "用户回复 C 编号后入库",
+      "status": "learned",
+      "device": "C80862 SHT31-DIS-B2.5kS",
+      "reason": null,
+      "missing": [],
+      "questionsAsked": [
+        "器件库里有多个匹配，请回复要入库的 C 编号：\n  - C80862：SHT31-DIS-B2.5kS（SHT31-DIS-B2.5kS）\n  - C453460：SHT31-DIS-F2.5kS（SHT31-DIS-F2.5kS）\n  - C7461836：SHT31-DIS-B10kS（SHT31-DIS-B10kS）"
+      ],
+      "answers": [
+        "C80862"
+      ],
+      "datasheetBytes": 810136,
+      "datasheetSha256": "095b1853e7f4328f5897c9ca6c392a7dd8b0202eda66b0a2629f9cb840dd496d",
+      "documentTitle": "Datasheet SHT3x-DIS – Humidity and Temperature Sensor",
+      "method": "provider-file-recognition",
+      "model": "deepseek-flash",
+      "crossCheck": {
+        "datasheetPinCount": 9,
+        "libraryPinCount": 9,
+        "missingInDatasheet": [],
+        "missingInLibrary": [],
+        "aliases": [],
+        "nameMismatches": [],
+        "status": "match"
+      },
+      "factCount": 19,
+      "entryPath": "devices.local/C80862.json",
+      "review": "auto"
+    },
+    {
+      "evidence": "04-unknown-part.json",
+      "purpose": "库里不存在的 C 编号",
+      "status": "unsupported",
+      "reason": "器件库里没有找到 C999999999。",
+      "missing": [],
+      "questionsAsked": [],
+      "answers": []
+    },
+    {
+      "evidence": "05-datasheet-asked.json",
+      "purpose": "数据手册拿不到：Agent 说明已尝试的来源并询问用户，随后采用用户给的链接",
+      "status": "learned",
+      "device": "C80862 SHT31-DIS-B2.5kS",
+      "reason": null,
+      "missing": [],
+      "questionsAsked": [
+        "没能自动拿到 SHT31-DIS-B2.5kS 的数据手册（已尝试 http://127.0.0.1:9/missing-datasheet.pdf：fetch failed）。请回复数据手册 PDF 的链接或本地路径。"
+      ],
+      "answers": [
+        "https://atta.szlcsc.com/upload/public/pdf/source/20230202/324039AB95BA3D329FC29BEE4FBFDB91.pdf"
+      ],
+      "datasheetBytes": 810136,
+      "datasheetSha256": "095b1853e7f4328f5897c9ca6c392a7dd8b0202eda66b0a2629f9cb840dd496d",
+      "documentTitle": "Datasheet SHT3x-DIS Humidity and Temperature Sensor",
+      "method": "provider-file-recognition",
+      "model": "deepseek-flash",
+      "crossCheck": {
+        "datasheetPinCount": 9,
+        "libraryPinCount": 9,
+        "missingInDatasheet": [],
+        "missingInLibrary": [],
+        "aliases": [],
+        "nameMismatches": [],
+        "status": "match"
+      },
+      "factCount": 20,
+      "entryPath": "devices.local/C80862.json",
+      "review": "auto"
+    },
+    {
+      "evidence": "06-esp32c3-learned.json",
+      "purpose": "53 焊盘模组，48 页手册，引脚表含范围写法",
+      "status": "learned",
+      "device": "C41349510 ESP32-C3-MINI-1-H4X",
+      "reason": null,
+      "missing": [],
+      "questionsAsked": [],
+      "answers": [],
+      "datasheetBytes": 1347478,
+      "datasheetSha256": "ce6fd4193d0e2705c7bd8382504e4b3cbcbacd7ecc434093dada3ac1e840f556",
+      "documentTitle": "ESP32-C3-MINI-1 & ESP32-C3-MINI-1U 技术规格书",
+      "method": "provider-file-recognition",
+      "model": "deepseek-flash",
+      "crossCheck": {
+        "datasheetPinCount": 54,
+        "libraryPinCount": 53,
+        "missingInDatasheet": [],
+        "missingInLibrary": [],
+        "aliases": [
+          {
+            "datasheet": "EPAD",
+            "library": "49"
+          }
+        ],
+        "nameMismatches": [],
+        "status": "match"
+      },
+      "factCount": 21,
+      "entryPath": "devices.local/C41349510.json",
+      "review": "auto"
+    }
+  ],
+  "agreementWithAuditedEntries": {
+    "esp32c3": {
+      "padsInAuditedTable": 53,
+      "padsLearned": 53,
+      "padsOnlyInAuditedTable": [],
+      "padsOnlyLearned": [],
+      "nameStyleDifferences": [
+        {
+          "pad": "26",
+          "auditedTable": "GPIO18_USB_D-",
+          "learned": "IO18",
+          "librarySymbol": "IO18"
+        },
+        {
+          "pad": "27",
+          "auditedTable": "GPIO19_USB_D+",
+          "learned": "IO19",
+          "librarySymbol": "IO19"
+        },
+        {
+          "pad": "30",
+          "auditedTable": "GPIO20_U0RXD",
+          "learned": "RXD0",
+          "librarySymbol": "RXD0"
+        },
+        {
+          "pad": "31",
+          "auditedTable": "GPIO21_U0TXD",
+          "learned": "TXD0",
+          "librarySymbol": "TXD0"
+        }
+      ],
+      "documentsDiffer": "立创托管的手册是中文 v1.5，内置条目依据的是英文 v2.2。"
+    },
+    "sht30": {
+      "pinsLearned": 9,
+      "pinNameDisagreements": [],
+      "supplyV": {
+        "min": 2.15,
+        "max": 5.5
+      },
+      "auditedSupplyV": {
+        "minV": 2.15,
+        "maxV": 5.5
+      }
+    }
+  },
+  "evidenceFiles": [
+    {
+      "path": "01-sht30-learned.json",
+      "size": 11234,
+      "sha256": "dbad252345fcb324d874f218224fac6f79239b83f331a8c3528ae07fdcf87da5"
+    },
+    {
+      "path": "02-sht31-ambiguous.json",
+      "size": 551,
+      "sha256": "1645e6952c7e405acb59aec37742969f6a20054510817b2b8e03871f356b03e4"
+    },
+    {
+      "path": "03-sht31-learned.json",
+      "size": 9132,
+      "sha256": "c7aaeedb1bad045b61faa2cef9e0eecea6812f766f94f356819393115d3582bb"
+    },
+    {
+      "path": "04-unknown-part.json",
+      "size": 312,
+      "sha256": "2fc32f758e30a7ed99ac50fe9b1f81e4508d1e2eb3a67396c0c967f4f42dff23"
+    },
+    {
+      "path": "05-datasheet-asked.json",
+      "size": 9260,
+      "sha256": "203dbffd2e12d8fbf34a5e66b1ccbddf02f7a0fa0f31b2c4105f236ae27f71a0"
+    },
+    {
+      "path": "06-esp32c3-learned.json",
+      "size": 15003,
+      "sha256": "be3476f7c6e8fc3dea816b811e5f5690a30494aed292b29a883f95ecbcea865e"
+    },
+    {
+      "path": "learned-entries/C41349510.json",
+      "size": 27782,
+      "sha256": "91accf906e59f1f2f2b183a100ecfd2ab66fa4deda65f35fc944be7cdfb5d6ad"
+    },
+    {
+      "path": "learned-entries/C77361.json",
+      "size": 13050,
+      "sha256": "be54da0957e2e280b857972263f1788eb63525e7fdc382cf28c65a1f0c1a9854"
+    },
+    {
+      "path": "learned-entries/C80862.json",
+      "size": 10787,
+      "sha256": "b75da06154062a5ade4c5dae4cc47d30389b3b72f6bf6b2280c204cc4d3f7d41"
+    }
+  ],
+  "limitations": [
+    "条目由模型自动提取，未经工程审核；交叉核对只能证明引脚编号和名称与器件库符号一致，不能证明提取的功能描述正确。",
+    "模型提取存在波动：早期一次运行漏掉中心焊盘，现由“缺哪个引脚就补问一次”处理；本目录记录的是最终代码下的运行。",
+    "立创托管的数据手册版本可能与厂商最新版不同（ESP32-C3 模组为中文 v1.5）。",
+    "学到的条目要用于生成设计，还需要对应的模板；案例 B 目前只有 ESP32-C3 加 SHT30 模板。",
+    "回答经管道写入 stdin；交互式终端输入未在本次运行中验证。"
+  ],
+  "productionReady": false
+}

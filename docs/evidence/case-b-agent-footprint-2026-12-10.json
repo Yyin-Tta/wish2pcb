@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "case": "B",
+  "withSession": {
+    "command": "printf '按建议\\n' | npm run agent:case-b:env -- --session <ALIVE_SESSION_ID> --clarify \"ESP32-C3 + SHT30 温湿度板，USB-C 5V 供电\"",
+    "purpose": "带 EDA 会话运行时，Agent 自己读取器件库封装并与数据手册焊盘图核对，不再把封装核验留作待办或问题。",
+    "status": "needs_clarification",
+    "exitCode": 0,
+    "footprintCheck": {
+      "ok": true,
+      "method": "land-pattern-coverage",
+      "device": "SHT30-DIS-B2.5KS",
+      "supplierPart": "C77361",
+      "datasheet": "Figure 15 Recommended metal land pattern",
+      "libraryPads": 9,
+      "status": "covered",
+      "totalChecks": 33,
+      "failed": []
+    },
+    "questionsAsked": 1,
+    "planValidation": {
+      "status": "structurally_valid_needs_review",
+      "errors": [],
+      "missing": [],
+      "reviewItems": [
+        "MCU: GPIO2/GPIO8/GPIO9 涉及启动 strap；必须对照预期启动模式、复位采样电平和外部负载审核。",
+        "MCU: 3V3 电源方案及瞬态电流、入口保护/电容、去耦和 EN 上电/复位时序尚未审核。",
+        "MCU: USB D-/D+、UART 下载/调试选择及相应保护/布线要求尚未审核。",
+        "MCU: ESP32-C3-MINI-1 PCB 天线净空、模块方向、板边/外壳关系和推荐 land pattern 几何尚未验证。",
+        "MCU: GPIO 网络分配仅完成结构声明；功能复用冲突、启动期行为及整板电气规则尚未验证。",
+        "SHT30: 去耦靠近传感器仅为声明，实际 PCB 距离尚未由几何/EDA 回读验证。"
+      ]
+    },
+    "agentVerifications": [
+      {
+        "field": "pcb.sht30FootprintVerified",
+        "value": true,
+        "method": "land-pattern-coverage",
+        "evidence": "按 Figure 15 Recommended metal land pattern 核对库封装，33 项检查全部通过"
+      }
+    ],
+    "pcb": {
+      "layers": 2,
+      "outline": "25.4x25.4mm",
+      "sht30FootprintVerified": true
+    }
+  },
+  "unsupportedDevice": {
+    "command": "printf '3.3V\\n' | npm run agent:case-b:env -- --clarify \"STM32F030 + SHT30 温湿度板，5V 供电\"",
+    "status": "unsupported",
+    "exitCode": 3,
+    "functions": [
+      {
+        "type": "microcontroller",
+        "count": 1
+      },
+      {
+        "type": "i2c_temperature_sensor",
+        "count": 1
+      }
+    ],
+    "reason": "案例 B 模板只支持 ESP32-C3 加 I2C 温湿度传感器，暂不支持：microcontroller。不认识的器件可以先让 Agent 入库（npm run agent:device -- --session <会话> --query \"<器件型号>\"），入库后还需要对应的模板才能生成设计。"
+  },
+  "writesAttempted": false,
+  "productionReady": false,
+  "limitations": [
+    "封装核对只按覆盖规则比较焊盘：库焊盘必须包住数据手册焊盘并保持宽度和间距，允许更长；不涉及阻焊、铜箔间距或装配。",
+    "案例 B 仍无 EDA 执行器；剩余审查项仍需工程签核。"
+  ]
+}

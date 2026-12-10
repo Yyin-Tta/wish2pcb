@@ -1,0 +1,388 @@
+{
+  "schema": "wish2pcb.device-knowledge",
+  "version": 1,
+  "supplierPart": "C77361",
+  "title": "SHT30-DIS-B2.5KS",
+  "manufacturer": "Sensirion(瑞士盛思锐)",
+  "manufacturerPart": "SHT3x-DIS",
+  "datasheet": {
+    "url": "https://atta.szlcsc.com/upload/public/pdf/source/20201211/C77361_018499A85E0276859515A560547DE544.pdf",
+    "bytes": 935904,
+    "sha256": "f070eae771851d304c5e6b98d2afafac06f6dd606ff5a6a91359386494a12d0c"
+  },
+  "documentTitle": "Datasheet SHT3x-DIS Humidity and Temperature Sensor",
+  "knowledge": {
+    "documentTitle": "Datasheet SHT3x-DIS Humidity and Temperature Sensor",
+    "manufacturerPart": "SHT3x-DIS",
+    "pins": [
+      {
+        "number": "1",
+        "name": "SDA",
+        "kind": "io",
+        "function": "Serial data input/output for I2C communication."
+      },
+      {
+        "number": "2",
+        "name": "ADDR",
+        "kind": "input",
+        "function": "I2C address select input; connect to logic high or low and do not leave floating."
+      },
+      {
+        "number": "3",
+        "name": "ALERT",
+        "kind": "output",
+        "function": "Alarm condition output; leave floating if unused."
+      },
+      {
+        "number": "4",
+        "name": "SCL",
+        "kind": "io",
+        "function": "Serial clock input/output for I2C communication; supports clock stretching."
+      },
+      {
+        "number": "5",
+        "name": "VDD",
+        "kind": "power",
+        "function": "Supply voltage input, 2.15 V to 5.5 V."
+      },
+      {
+        "number": "6",
+        "name": "nRESET",
+        "kind": "input",
+        "function": "Active-low reset input requiring a minimum 1 µs pulse."
+      },
+      {
+        "number": "7",
+        "name": "R",
+        "kind": "other",
+        "function": "No electrical function; connect to VSS."
+      },
+      {
+        "number": "8",
+        "name": "VSS",
+        "kind": "ground",
+        "function": "Ground."
+      },
+      {
+        "number": "9",
+        "name": "EPAD",
+        "kind": "ground",
+        "function": "Die/center pad internally connected to VSS; recommended to solder to PCB for mechanical reasons."
+      }
+    ],
+    "supplyV": {
+      "min": 2.15,
+      "max": 5.5
+    },
+    "peakCurrentMA": null,
+    "interfaces": [
+      "I2C"
+    ],
+    "facts": [
+      {
+        "topic": "Power supply decoupling",
+        "value": "Decouple the power supply pins with a 100 nF capacitor placed as close to the sensor as possible.",
+        "source": "Section 3.1, Figure 11"
+      },
+      {
+        "topic": "I2C pull-ups",
+        "value": "SCL and SDA are open-drain I/Os and require external pull-up resistors, e.g. Rp = 10 kΩ; pull-up size must account for bus capacitance and communication frequency.",
+        "source": "Section 3.2, Figure 11"
+      },
+      {
+        "topic": "I2C clock frequency",
+        "value": "SCL clock frequency can be chosen from 0 to 1000 kHz.",
+        "source": "Section 3.2, Table 21"
+      },
+      {
+        "topic": "I2C bus load",
+        "value": "Maximum capacitive load on the bus line is 400 pF.",
+        "source": "Table 21"
+      },
+      {
+        "topic": "ADDR address selection",
+        "value": "ADDR connected to logic low selects I2C address 0x44 (default); ADDR connected to logic high selects 0x45. ADDR must not be left floating.",
+        "source": "Section 3.4, Table 8"
+      },
+      {
+        "topic": "Dynamic ADDR switching",
+        "value": "The ADDR level may be changed during operation, but must remain constant from the I2C start condition until communication is finished; dynamic switching requires individual ADDR lines per sensor.",
+        "source": "Section 3.4"
+      },
+      {
+        "topic": "ALERT pin usage",
+        "value": "If unused, ALERT must be left floating; when used it switches high when alert conditions are met, and self-heating can occur depending on current, so use it only to switch a transistor if needed.",
+        "source": "Section 3.5, Table 3"
+      },
+      {
+        "topic": "nRESET pin",
+        "value": "nRESET is active low, has an internal pull-up to VDD of typically 50 kΩ, requires a minimum 1 µs low pulse, and if unused should be left floating or connected to VDD through R ≥ 2 kΩ.",
+        "source": "Section 3.6, Table 4"
+      },
+      {
+        "topic": "R pin",
+        "value": "Pin 7 (R) has no electrical function and must be connected to VSS.",
+        "source": "Table 7, Figure 11"
+      },
+      {
+        "topic": "Die pad",
+        "value": "The die/center pad is electrically connected to VSS; electrical considerations do not constrain its wiring, but soldering it to the PCB is recommended for mechanical reasons.",
+        "source": "Section 3.3"
+      },
+      {
+        "topic": "Power-up threshold",
+        "value": "Power-up/down level V_POR is specified as 1.8 V min, 2.10 V typ, 2.15 V max.",
+        "source": "Table 3"
+      },
+      {
+        "topic": "Power-up time",
+        "value": "After VDD reaches V_POR, power-up time t_PU is typically 0.5 ms and max 1 ms for VDD 2.4–5.5 V; max 1.5 ms for VDD 2.15–<2.4 V.",
+        "source": "Table 4, Table 5"
+      },
+      {
+        "topic": "VDD slew rate",
+        "value": "Voltage changes on VDD between VDD,min and VDD,max should be slower than 20 V/ms; faster slew rates may lead to reset.",
+        "source": "Table 3"
+      },
+      {
+        "topic": "Supply current",
+        "value": "Measuring supply current is typically 600 µA and max 1500 µA; idle single-shot current is typically 0.2 µA.",
+        "source": "Table 3"
+      },
+      {
+        "topic": "Command spacing",
+        "value": "After sending a command to the sensor, a minimum waiting time of 1 ms is needed before another command can be received.",
+        "source": "Section 4, Table 9"
+      },
+      {
+        "topic": "Hard reset",
+        "value": "A hard reset is achieved by switching VDD off and on again; to prevent powering the sensor over ESD diodes, voltage on pins 1 (SDA), 4 (SCL), and 2 (ADDR) must also be removed.",
+        "source": "Section 4.9"
+      },
+      {
+        "topic": "Soft reset",
+        "value": "Soft reset command is 0x30A2; after ACK, soft reset time is typically 0.5 ms and max 1.5 ms.",
+        "source": "Table 14, Table 4"
+      },
+      {
+        "topic": "Interface reset",
+        "value": "If communication is lost, reset the serial interface by leaving SDA high and toggling SCL nine or more times, followed by a transmission start sequence; this resets only the interface and preserves the status register.",
+        "source": "Section 4.9"
+      },
+      {
+        "topic": "Reset recommendation",
+        "value": "To achieve a full reset without removing the power supply, use the nRESET pin.",
+        "source": "Section 4.9"
+      },
+      {
+        "topic": "Measurement duration",
+        "value": "Measurement duration is typically 2.5 ms low, 4.5 ms medium, and 12.5 ms high repeatability for VDD 2.4–5.5 V.",
+        "source": "Table 4"
+      },
+      {
+        "topic": "Low-voltage timing",
+        "value": "For VDD 2.15–<2.4 V, measurement duration maxima are 4.5 ms low, 6.5 ms medium, and 15.5 ms high repeatability.",
+        "source": "Table 5"
+      },
+      {
+        "topic": "Periodic mode stop",
+        "value": "Before sending another command except Fetch Data while periodic acquisition is active, issue the Break command 0x3093; the sensor aborts the ongoing measurement and enters single-shot mode in 1 ms.",
+        "source": "Section 4.5, Section 4.8, Table 13"
+      },
+      {
+        "topic": "Fetch data",
+        "value": "Fetch Data command is 0xE000; after fetch data is issued, the data memory is cleared.",
+        "source": "Section 4.6, Table 11"
+      },
+      {
+        "topic": "CRC",
+        "value": "I2C data uses CRC-8 with polynomial 0x31, initialization 0xFF, no reflection, and final XOR 0x00; each data word is followed by an 8-bit CRC.",
+        "source": "Section 4.12, Table 20"
+      },
+      {
+        "topic": "Heater",
+        "value": "The internal heater is intended for plausibility checking only, is disabled after reset, and is controlled by commands 0x306D (enable) and 0x3066 (disable).",
+        "source": "Section 4.10, Table 16"
+      },
+      {
+        "topic": "Self-heating in periodic mode",
+        "value": "At the highest periodic measurement rate, self-heating of the sensor might occur.",
+        "source": "Table 10"
+      },
+      {
+        "topic": "Absolute maximum supply voltage",
+        "value": "Supply voltage VDD absolute maximum rating is -0.3 V to 6 V.",
+        "source": "Table 6"
+      },
+      {
+        "topic": "Absolute maximum pin voltage",
+        "value": "Maximum voltage on pins 1 (SDA), 2 (ADDR), 3 (ALERT), 4 (SCL), and 6 (nRESET) is -0.3 V to VDD+0.3 V.",
+        "source": "Table 6"
+      },
+      {
+        "topic": "Absolute maximum input current",
+        "value": "Input current on any pin absolute maximum rating is ±100 mA.",
+        "source": "Table 6"
+      },
+      {
+        "topic": "Operating temperature",
+        "value": "Operating temperature range is -40 °C to 125 °C.",
+        "source": "Table 6"
+      },
+      {
+        "topic": "Land pattern",
+        "value": "Use NSMD solder pads with 60 µm to 75 µm solder-mask clearance; because pad pitch is 0.5 mm, one solder-mask opening for all four I/O pads on one side is recommended.",
+        "source": "Section 5.3, Figure 15"
+      },
+      {
+        "topic": "Stencil recommendation",
+        "value": "Use a laser-cut stainless-steel stencil with electro-polished trapezoidal walls and 0.1 or 0.125 mm thickness; die-pad aperture should cover about 70–90 % of the die-pad area, about 0.9 mm x 1.6 mm.",
+        "source": "Section 5.3, Figure 15"
+      },
+      {
+        "topic": "Moisture sensitivity",
+        "value": "SHT3x-DIS has MSL 1 according to IPC/JEDEC J-STD-020 and is recommended to be further processed within 1 year after delivery.",
+        "source": "Section 5"
+      }
+    ]
+  },
+  "library": {
+    "datasheetUrl": "https://item.szlcsc.com/datasheet/SHT30-DIS-B2.5KS/78489.html",
+    "symbolPins": [
+      {
+        "pinNumber": "1",
+        "pinName": "SDA"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "ADDR"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "ALERT"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "SCL"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "VDD"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "nRESET"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "R"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "VSS"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "EPAD"
+      }
+    ],
+    "footprintPads": [
+      {
+        "padNumber": "9",
+        "shape": "RECT",
+        "x": 0,
+        "y": -0.005,
+        "width": 70.866,
+        "height": 43.307
+      },
+      {
+        "padNumber": "5",
+        "shape": "RECT",
+        "x": 29.53,
+        "y": 47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "6",
+        "shape": "RECT",
+        "x": 9.84,
+        "y": 47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "7",
+        "shape": "RECT",
+        "x": -9.85,
+        "y": 47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "8",
+        "shape": "RECT",
+        "x": -29.53,
+        "y": 47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "4",
+        "shape": "RECT",
+        "x": 29.53,
+        "y": -47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "3",
+        "shape": "RECT",
+        "x": 9.84,
+        "y": -47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "2",
+        "shape": "RECT",
+        "x": -9.85,
+        "y": -47.245,
+        "width": 9.843,
+        "height": 27.559
+      },
+      {
+        "padNumber": "1",
+        "shape": "RECT",
+        "x": -29.53,
+        "y": -47.245,
+        "width": 9.843,
+        "height": 27.559
+      }
+    ]
+  },
+  "crossCheck": {
+    "datasheetPinCount": 9,
+    "libraryPinCount": 9,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "provenance": {
+    "extractedAt": "2026-12-10T04:26:01.343Z",
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "ebdfff54-02d5-4765-a695-0ced66cff8c0"
+    },
+    "runDirectory": "D:\\gyt-pro\\easyeda-agent\\out\\device-runs\\2026-12-10T04-25-38-778Z-05d024f8-d07f-4af6-bb95-466b69c85a77"
+  },
+  "review": {
+    "status": "auto",
+    "note": "Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。"
+  }
+}

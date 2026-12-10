@@ -20,6 +20,8 @@
 6. 任一阶段返回 `needs_clarification` 且带有具体缺失字段（`missing`）时，入口可传入 `askClarification`（命令行 `--clarify`）：Agent 把问题输出到终端、读取一行回答，并把回答追加到请求文本后从解析重新开始，最多 3 轮；结果中的 `clarifications` 记录每轮的问题与回答。只剩审查项（没有缺失字段）时不再追问。回答原文进入 `requestText`，因此后续校验（例如案例 B 的 `confirmations` 原文引用）可以引用它；Agent 自己的提问不写入请求文本，避免被当作用户确认。
 7. 增量改版（`npm run agent:case-c:env`）：模型只输出操作列表（`set_function_count`），其余需求字段由代码从已验证的单 LED 基线继承。`validateRevisionPlan` 要求目标 design IR 等于基线加新增器件，并给出 allow-list（新增器件、受影响网络）。执行器在任何写入前回读目标工程，逐引脚确认它是单 LED 基线且原理图、PCB DRC 均为 0，否则以 `failed`（`writeAttempted=false`）停止；写入后用目标 IR 编译的期望网表逐引脚对账，并把真实的前后网表按 allow-list 比较。布线前在独立 CLI 调用中做 fresh DRC；仅新增支路位置冲突时允许恢复一次（放回已验证坐标后另起调用复检），否则返回 `failed_partial_write` 并保留违规明细、不启动布线。`--fault` 只用于在一次性工程上显式注入冲突，注入内容记入 `run.json` 的 `revision.faultInjection`。2026-12-10 的运行证据见 `docs/evidence/case-c-agent-revision-2026-12-10/`、`case-c-agent-recovery-2026-12-10/`、`case-c-agent-unrepairable-2026-12-10/` 和 `case-c-agent-refusals-2026-12-10/`；澄清回路的证据见 `docs/evidence/case-a-agent-clarification-2026-12-10/`。
 8. 器件知识由仓库自带（`src/device-knowledge.js`），每条注明出处（数据手册版本与章节、器件库回读证据）。案例 B 规划中，模型只输出“用户明确决定的事实 + 原文引用”；代码按知识条目编译引脚表和外围电路，对用户没有决定的事项给出带依据的建议值并只问一次。用户回复接受后，这些默认值以该回复为出处进入 `confirmations`；引用不是用户原文的事实一律视为未陈述。需求解析指令会列出已定义的规范功能 ID，避免模型自造 ID；ESP32-C3 主控的 3.3 V 电源轨由知识补全，不再追问。需要 Agent 自行核实的字段（目前是 `pcb.sht30FootprintVerified`）不会变成向用户提出的问题。证据：`docs/evidence/case-b-agent-knowledge-2026-12-10.json`。这些知识条目尚未经过独立的工程审核，不构成电气签核。
+9. 器件入库（`npm run agent:device`）：Agent 在器件库中只读查找器件，取库中的数据手册链接并下载 PDF，上传到模型服务的 Files API 做版面识别后按严格 Schema 提取，再与库符号引脚做确定性交叉核对。终态：`learned`（编号一致、名称可对应）、`learned_needs_review`（条目已保存并如实标出不一致）、`needs_clarification`（型号对应多个候选，或数据手册拿不到——此时说明已尝试的来源并请用户给出 C 编号或 PDF 链接/路径；用户的回答优先于命令行参数）、`unsupported`（器件库没有该器件）、`failed`。提取缺了引脚时只针对缺失项补问一次；散热或中心焊盘的额外条目按封装中重复出现的焊盘号或同名引脚作别名。条目写入 `devices.local/`（不入库、未经审核），内置审核条目优先；入库不写入 EDA，也不代表该器件已能用于生成设计（还需要对应模板）。证据：`docs/evidence/device-onboarding-2026-12-10/`。
+10. Agent 自行核实的决策（白名单目前只有 `pcb.sht30FootprintVerified`）通过 `designPlan.agentVerifications` 携带方法和证据，不需要用户原文引用；其他决策仍必须有引用。案例 B 规划带 `--session` 运行时，Agent 读取器件库封装并按覆盖规则核对 SHT30 焊盘图。证据：`docs/evidence/case-b-agent-footprint-2026-12-10.json`。
 
 ## 运行
 
@@ -34,6 +36,12 @@ npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，�
 
 ```powershell
 npm run agent:case-c:env -- --session YOUR_ALIVE_SESSION_ID --project PROJECT_UUID --schematic SCHEMATIC_UUID --pcb PCB_UUID --board BOARD_NAME "把 LED 换成两个"
+```
+
+让 Agent 学习一个它不认识的器件（只读访问 EDA）：
+
+```powershell
+npm run agent:device:env -- --session YOUR_ALIVE_SESSION_ID --query "SHT31-DIS" --clarify
 ```
 
 运行会在指定编辑器会话中新建并切换到一个 scratch 工程，不会修改当前工程内容，但会改变编辑器当前打开的工程。不要向未确认身份的会话执行。Agent 不会自动关闭会话。成功的 `schematic_verified`、`pcb_verified`、`manufacturing_exported` 和 `needs_clarification` 返回退出码 0；验证失败、部分写入或执行失败返回非零退出码。
