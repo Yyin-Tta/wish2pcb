@@ -2,24 +2,43 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { ESP32C3_MODULE_PINS } = require('./case-b-esp32c3-pin-plan');
-const { SHT30_REQUIRED_PINS } = require('./case-b-sht30-pin-plan');
+// ESP32-C3-MINI-1-H4X pad -> function, Datasheet v2.2 Table 3-1 (cross-checked against the library symbol and the Agent's own datasheet extraction).
+const ESP32C3_MODULE_PINS = Object.freeze({
+  ...Object.fromEntries([1, 2, 11, 14, ...Array.from({ length: 18 }, (_, index) => index + 36)].map(pin => [String(pin), 'GND'])),
+  '3': '3V3',
+  '4': 'NC', '7': 'NC', '9': 'NC', '10': 'NC', '15': 'NC', '17': 'NC',
+  '24': 'NC', '25': 'NC', '28': 'NC', '29': 'NC', '32': 'NC', '33': 'NC', '34': 'NC', '35': 'NC',
+  '5': 'GPIO2', '6': 'GPIO3', '8': 'EN', '12': 'GPIO0', '13': 'GPIO1', '16': 'GPIO10',
+  '18': 'GPIO4', '19': 'GPIO5', '20': 'GPIO6', '21': 'GPIO7', '22': 'GPIO8', '23': 'GPIO9',
+  '26': 'GPIO18_USB_D-', '27': 'GPIO19_USB_D+', '30': 'GPIO20_U0RXD', '31': 'GPIO21_U0TXD',
+});
+// SHT30-DIS pin -> { name, kind }, Datasheet SHT3x-DIS v7 Table 7.
+const SHT30_PINS = Object.freeze({
+  '1': { name: 'SDA', kind: 'io' }, '2': { name: 'ADDR', kind: 'input' }, '3': { name: 'ALERT', kind: 'output' }, '4': { name: 'SCL', kind: 'io' },
+  '5': { name: 'VDD', kind: 'power' }, '6': { name: 'nRESET', kind: 'input' },
+  '7': { name: 'R', kind: 'ground' }, '8': { name: 'VSS', kind: 'ground' }, '9': { name: 'EPAD', kind: 'ground' },
+});
 
 /**
  * Device facts the Agent carries itself, so users never need to supply datasheets, pin tables, or land patterns.
- * The entries below were read from the named documents and are audited by hand. Entries the Agent learns at
+ * The entries below were read from the named documents and are audited by hand; the developer's review notes
+ * are not kept in the repository (commit b2fa146 has them under docs/evidence/). Entries the Agent learns at
  * runtime through `npm run agent:device` live in devices.local/ (see loadLearnedDevices) and are not audited.
  * Anything absent from both is unknown and must not be guessed.
  */
 const DOCUMENTS = Object.freeze({
   esp32c3: { name: 'ESP32-C3-MINI-1 & MINI-1U Datasheet v2.2（Espressif，2026-05-06）', url: 'https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf' },
-  sht30: { name: 'Datasheet SHT3x-DIS v7（Sensirion，2022-12）', review: 'docs/evidence/case-b-datasheet-review-2026-12-09.json' },
-  tlv755: { name: 'TLV755P datasheet SBVS320D（TI，2024-09）', review: 'docs/evidence/case-a-capacitor-ldo-review-2026-12-08.json' },
+  sht30: { name: 'Datasheet SHT3x-DIS v7（Sensirion，2022-12）', review: 'commit b2fa146: docs/evidence/case-b-datasheet-review-2026-12-09.json' },
+  tlv755: { name: 'TLV755P datasheet SBVS320D（TI，2024-09）', review: 'commit b2fa146: docs/evidence/case-a-capacitor-ldo-review-2026-12-08.json' },
   i2c: { name: 'NXP UM10204 I2C-bus specification and user manual, §7.1', url: 'http://www.nxp.com/documents/user_manual/UM10204.pdf' },
-  library: { name: 'JLCEDA 器件库只读回读（2026-12-09）', evidence: 'docs/evidence/case-b-library-geometry-2026-12-09.json' },
+  library: { name: 'JLCEDA 器件库只读回读（2026-12-09）', evidence: 'test/fixtures/library-geometry-2026-12-09.json' },
 });
 
-/** Canonical function IDs the Agent can design for. The requirement parser is told this list so it never invents its own IDs. */
+/**
+ * Function IDs the requirement parser is told to reuse, so one function keeps the same ID across runs;
+ * functions outside this list get a snake_case name of the model's own.
+ * shortcut: hand-listed IDs from the template era; the model-driven designer does not need them.
+ */
 const KNOWN_FUNCTION_IDS = Object.freeze([['indicator_led', 'LED 指示灯'], ['mcu_esp32c3', 'ESP32-C3 主控'], ['i2c_temperature_sensor', 'I2C 温湿度传感器']]);
 
 const ESP32_C3_MINI_1_H4X = Object.freeze({
@@ -42,6 +61,9 @@ const ESP32_C3_MINI_1_H4X = Object.freeze({
   usb: { dMinusPad: '26', dPlusPad: '27', note: '内置 USB Serial/JTAG，图 9-1 经 0 Ω 连接' },
   uart: { rxdPad: '30', txdPad: '31' },
   pcbNote: '推荐焊盘图（Figure 11-1）、模块位置与天线净空（§11.2）属于 PCB 阶段闸门，规划阶段不验证。',
+  // Figure 3-1 / 10-1 and the library footprint: the antenna sits above pads 36-53; pads 51 and 52 are the
+  // corner pads at the far end and pad 49 is the exposed pad in the centre. At rotation 0 the antenna faces +Y.
+  antenna: Object.freeze({ pads: Object.freeze([...Array.from({ length: 13 }, (_, index) => String(36 + index)), '50', '53']), side: 'top', source: 'Datasheet v2.2 Figure 3-1、10-1' }),
 });
 
 const SHT30_DIS = Object.freeze({
@@ -49,7 +71,7 @@ const SHT30_DIS = Object.freeze({
   name: 'SHT30-DIS-B2.5KS',
   functionIds: Object.freeze(['i2c_temperature_sensor']),
   source: DOCUMENTS.sht30,
-  pins: SHT30_REQUIRED_PINS, // Table 7
+  pins: SHT30_PINS, // Table 7
   supply: { minV: 2.15, maxV: 5.5, source: 'Table 3' },
   i2cMaxHz: 1e6,
   decouplingNF: 100, decouplingSource: '§3.1：100 nF，尽量靠近传感器',
@@ -68,6 +90,13 @@ const TLV75533 = Object.freeze({
   functionIds: Object.freeze([]),
   partNumber: 'TLV75533PDBVR',
   source: DOCUMENTS.tlv755,
+  description: '3.3 V / 500 mA 线性稳压器（SOT-23-5），输入 1.45–5.5 V，输入输出各需至少 1 µF 电容',
+  // DBV (SOT-23-5) pin functions, TI TLV755P SBVS320D.
+  pins: Object.freeze([
+    Object.freeze({ number: '1', name: 'IN', kind: 'power' }), Object.freeze({ number: '2', name: 'GND', kind: 'ground' }),
+    Object.freeze({ number: '3', name: 'EN', kind: 'input', mustConnect: true }), Object.freeze({ number: '4', name: 'NC', kind: 'nc' }),
+    Object.freeze({ number: '5', name: 'OUT', kind: 'output' }),
+  ]),
   outputV: 3.3, currentMA: 500, inputV: { min: 1.45, max: 5.5 },
 });
 
@@ -89,13 +118,6 @@ function listKnownDevices(directory) {
     .filter(entry => !audited.some(device => device.supplierPart === entry.supplierPart))
     .map(entry => ({ supplierPart: entry.supplierPart, name: entry.manufacturerPart ?? entry.title ?? null, functionIds: [], review: entry.review?.status ?? 'auto' }));
   return [...audited, ...learned];
-}
-
-/** Fill a requirement a known device already determines, such as the MCU's own supply rail. */
-function withDeviceKnowledge(requirements) {
-  if (!requirements?.power || requirements.power.outputVoltageV != null) return requirements;
-  if (!requirements.functions?.some(fn => fn.type === 'mcu_esp32c3')) return requirements;
-  return { ...requirements, power: { ...requirements.power, outputVoltageV: ESP32_C3_MINI_1_H4X.supply.typV } };
 }
 
 /**
@@ -164,5 +186,5 @@ function verifyLandPattern(landPattern, libraryPads, { toleranceMM = 0.05 } = {}
 
 module.exports = {
   AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, KNOWN_FUNCTION_IDS, SHT30_DIS, TLV75533,
-  listKnownDevices, loadLearnedDevices, sizeI2cPullup, verifyLandPattern, withDeviceKnowledge,
+  listKnownDevices, loadLearnedDevices, sizeI2cPullup, verifyLandPattern,
 };

@@ -3,32 +3,119 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { runRequest } = require('../src/agent');
-const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
-const { CASE_B } = require('../src/cases');
-const { buildCaseAIr, planCaseA, validateDesignIr } = require('../src/case-a-design-ir');
-const { matchCaseA } = require('../src/case-a-template');
-const { createCaseAExecutor } = require('../src/case-a-eda-executor');
+const { createDesignExecutor } = require('../src/design-executor');
+const { validateDesignIr } = require('../src/design-ir');
 
 const model = { provider: 'fixture', name: 'test-parser', version: '1' };
+const REQUEST = 'ESP32-C3 + SHT30 温湿度板，输入 5V 输出 3.3V';
+const REQUIREMENTS = {
+  schemaVersion: 1,
+  description: 'ESP32-C3 最小系统加 I2C 温度传感器',
+  power: { inputVoltageV: 5, outputVoltageV: 3.3 },
+  functions: [{ type: 'mcu_esp32c3', count: 1 }, { type: 'i2c_temperature_sensor', count: 1 }],
+  constraints: { interfaces: ['I2C'], layers: 2, usbProgramming: true },
+};
+// A minimal valid IR with a PCB section: one resistor between two rails.
+const IR = {
+  schema: 'wish2pcb.design-ir', version: 1, designId: 'test', templateId: 'test',
+  blocks: [{ id: 'b', type: 't', componentRefs: ['R1'], ports: {} }],
+  rails: [{ name: 'A', kind: 'power', nominalVoltageV: 3.3 }, { name: 'GND', kind: 'ground', nominalVoltageV: 0 }],
+  nets: [{ name: 'A', kind: 'power' }, { name: 'GND', kind: 'ground' }],
+  components: [{ ref: 'R1', supplierPart: 'C21190', placement: { x: 100, y: 100 }, connections: [
+    { symbolPin: '1', netlistPins: ['1'], type: 'net', net: 'A' },
+    { symbolPin: '2', netlistPins: ['2'], type: 'net', net: 'GND' },
+  ] }],
+  pcb: { units: 'mil', outline: { left: 0, right: 400, bottom: 0, top: 400 }, placements: { R1: { x: 200, y: 200, rotation: 0 } }, routeNets: ['A', 'GND'] },
+};
 
 test('D: orchestration stops before EDA execution when model output needs clarification', async () => {
   let executeCalls = 0;
   const result = await runRequest({
     text: '做一个 USB-C 供电小板',
-    parseRequest: async () => ({
-      model,
-      requirements: {
-        schemaVersion: 1,
-        description: 'USB-C 供电小板',
-        power: { inputVoltageV: 5 },
-        functions: [{ type: 'indicator_led', count: 1 }],
-      },
-    }),
+    parseRequest: async () => ({ model, requirements: { ...REQUIREMENTS, power: { inputVoltageV: 5 } } }),
     executeRequirements: async () => { executeCalls += 1; },
   });
   assert.equal(result.status, 'needs_clarification');
   assert.equal(result.model.name, 'test-parser');
   assert.equal(executeCalls, 0);
+});
+
+test('valid parsed requirements reach the injected executor only after validation', async () => {
+  let received;
+  const result = await runRequest({
+    text: REQUEST,
+    parseRequest: async text => ({ model, requirements: { ...REQUIREMENTS, description: text } }),
+    executeRequirements: async requirements => {
+      received = requirements;
+      return { adapter: 'test-only', wroteToEda: false };
+    },
+  });
+  assert.equal(result.status, 'failed');
+  assert.equal(received.power.outputVoltageV, 3.3);
+  assert.equal(result.execution.wroteToEda, false);
+  assert.match(result.executionContractError, /终态 status/);
+});
+
+test('model provenance is mandatory for auditable runs', async () => {
+  const result = await runRequest({ text: 'hello', parseRequest: async () => ({ requirements: {} }) });
+  assert.equal(result.status, 'invalid');
+  assert.match(result.errors[0], /provider、name 和 version/);
+});
+
+test('Agent passes the original request and the plan validation to whoever needs them', async () => {
+  let validationContext;
+  let executorContext;
+  const result = await runRequest({
+    text: '  原始设计请求：SDA 使用 GPIO4  ',
+    parseRequest: async () => ({ model, requirements: REQUIREMENTS, designPlan: IR }),
+    validateDesignPlan: (plan, _requirements, context) => {
+      validationContext = context;
+      return { status: 'ready', reviewItems: ['需人工复核'] };
+    },
+    executeRequirements: async (_requirements, context) => {
+      executorContext = context;
+      return { status: 'schematic_verified', wroteToEda: true };
+    },
+  });
+  assert.equal(result.status, 'schematic_verified');
+  assert.equal(validationContext.requestText, '原始设计请求：SDA 使用 GPIO4');
+  assert.equal(executorContext.designPlan, IR);
+  assert.equal(executorContext.planValidation.status, 'ready');
+});
+
+test('Agent planning stage can ask the user before the EDA executor is reachable', async () => {
+  let executeCalls = 0;
+  const result = await runRequest({
+    text: REQUEST,
+    parseRequest: async () => ({ model, requirements: REQUIREMENTS }),
+    planDesign: async () => ({ status: 'needs_clarification', missing: ['i2c.pullupCalculation'], questions: ['请确认 I2C 频率和总线电容预算。'] }),
+    validateDesignPlan: validateDesignIr,
+    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
+  });
+  assert.equal(result.status, 'needs_clarification');
+  assert.match(result.questions[0], /频率和总线电容/);
+  assert.equal(executeCalls, 0);
+});
+
+test('a planner that refuses, or no plan at all, never reaches the executor', async () => {
+  let executeCalls = 0;
+  const executeRequirements = async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; };
+  const refused = await runRequest({ text: REQUEST, parseRequest: async () => ({ model, requirements: REQUIREMENTS }), planDesign: async () => ({ status: 'unsupported', reason: '当前无法设计。' }), validateDesignPlan: validateDesignIr, executeRequirements });
+  assert.equal(refused.status, 'unsupported');
+  assert.match(refused.reason, /无法设计/);
+  const missing = await runRequest({ text: REQUEST, parseRequest: async () => ({ model, requirements: REQUIREMENTS }), validateDesignPlan: validateDesignIr, executeRequirements });
+  assert.equal(missing.status, 'needs_clarification');
+  assert.equal(executeCalls, 0);
+});
+
+test('the EDA executor starts no CLI call without a valid design IR that carries a PCB section', async () => {
+  let cliInvocations = 0;
+  const executor = createDesignExecutor({ sessionId: 'test-session', invoke: () => { cliInvocations += 1; } });
+  assert.equal((await executor(REQUIREMENTS, {})).status, 'failed');
+  const { pcb, ...withoutPcb } = IR;
+  assert.equal((await executor(REQUIREMENTS, { designPlan: withoutPcb })).status, 'failed');
+  assert.equal((await executor(REQUIREMENTS, { designPlan: { ...IR, components: [] } })).status, 'failed');
+  assert.equal(cliInvocations, 0);
 });
 
 test('Agent asks the user about missing input and continues with the answer', async () => {
@@ -55,26 +142,6 @@ test('Agent asks the user about missing input and continues with the answer', as
   assert.equal(executorContext.requestText, 'USB-C 供电，驱动一个 LED\n输出 3.3V');
 });
 
-test('Case A template asks for an unspecified input voltage instead of refusing the request', async () => {
-  const asked = [];
-  const result = await runRequest({
-    text: 'USB-C 供电，驱动一个 LED',
-    parseRequest: async text => ({ model, requirements: {
-      schemaVersion: 1,
-      description: text,
-      power: { inputVoltageV: /输入 5V/.test(text) ? 5 : null, outputVoltageV: 3.3 },
-      functions: [{ type: 'indicator_led', count: 1 }],
-    } }),
-    planDesign: planCaseA,
-    validateDesignPlan: validateDesignIr,
-    executeRequirements: async () => ({ status: 'manufacturing_exported' }),
-    askClarification: async ({ questions }) => { asked.push(questions); return '输入 5V'; },
-  });
-  assert.equal(result.status, 'manufacturing_exported');
-  assert.match(asked[0][0], /输入电压/);
-  assert.equal(planCaseA({ ...CASE_B, description: 'USB-C 供电', power: { inputVoltageV: 12, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1 }] }).status, 'unsupported');
-});
-
 test('Clarification ends without writing when the user gives no answer or repeats unhelpful answers', async () => {
   let executeCalls = 0;
   const parseRequest = async text => ({ model, requirements: { schemaVersion: 1, description: text, power: { inputVoltageV: 5 }, functions: [{ type: 'indicator_led', count: 1 }] } });
@@ -90,158 +157,17 @@ test('Clarification ends without writing when the user gives no answer or repeat
   assert.equal(executeCalls, 0);
 });
 
-test('valid parsed requirements reach the injected executor only after validation', async () => {
-  let received;
+test('Clarification answers are presented to the parser as answers, so details in them do not become new functions', async () => {
+  const inputs = [];
   const result = await runRequest({
-    text: 'USB-C 供电，3.3V，一个 LED',
-    parseRequest: async text => ({
-      model,
-      requirements: {
-        schemaVersion: 1,
-        description: text,
-        power: { inputVoltageV: 5, outputVoltageV: 3.3 },
-        functions: [{ type: 'indicator_led', count: 1 }],
-      },
-    }),
-    executeRequirements: async requirements => {
-      received = requirements;
-      return { adapter: 'test-only', wroteToEda: false };
+    text: 'USB-C 供电，驱动一个 LED',
+    parseRequest: async (text, { answers }) => {
+      inputs.push({ text, answers });
+      return { model, requirements: { schemaVersion: 1, description: text, power: { inputVoltageV: 5, outputVoltageV: /3\.3/.test(text) ? 3.3 : null }, functions: [{ type: 'indicator_led', count: 1 }] } };
     },
-  });
-  assert.equal(result.status, 'failed');
-  assert.equal(received.power.outputVoltageV, 3.3);
-  assert.equal(result.execution.wroteToEda, false);
-  assert.match(result.executionContractError, /终态 status/);
-});
-
-test('model provenance is mandatory for auditable runs', async () => {
-  const result = await runRequest({
-    text: 'hello',
-    parseRequest: async () => ({ requirements: {} }),
-  });
-  assert.equal(result.status, 'invalid');
-  assert.match(result.errors[0], /provider、name 和 version/);
-});
-
-test('Agent passes the original request to decision provenance validation', async () => {
-  let validationContext;
-  const result = await runRequest({
-    text: '  原始设计请求：SDA 使用 GPIO4  ',
-    parseRequest: async () => ({ model, requirements: CASE_B }),
-    planDesign: async () => ({ status: 'planned', designPlan: { marker: true } }),
-    validateDesignPlan: (_plan, _requirements, context) => {
-      validationContext = context;
-      return { status: 'structurally_valid', errors: [], reviewItems: [], missing: [] };
-    },
+    askClarification: async () => '灯的颜色是红色，输出 3.3V',
   });
   assert.equal(result.status, 'validated');
-  assert.equal(validationContext.requestText, '原始设计请求：SDA 使用 GPIO4');
-});
-
-test('Case B Agent blocks EDA when the SHT30 plan still has unresolved review items', async () => {
-  let executeCalls = 0;
-  const result = await runRequest({
-    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
-    parseRequest: async () => ({ model, requirements: CASE_B, designPlan: {
-      schemaVersion: 1,
-      sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'VSS', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
-      components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
-    } }),
-    validateDesignPlan: validateSht30PinPlan,
-    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
-  });
-  assert.equal(result.status, 'needs_clarification');
-  assert.ok(result.questions.some(question => question.includes('上拉')));
-  assert.equal(executeCalls, 0);
-});
-
-test('Case B Agent rejects invalid SHT30 plans before the CLI executor', async () => {
-  let executeCalls = 0;
-  const result = await runRequest({
-    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
-    parseRequest: async () => ({ model, requirements: CASE_B, designPlan: {
-      schemaVersion: 1,
-      sensor: { part: 'SHT30-DIS', pinToNet: { '1': 'SDA', '2': 'NC', '3': 'NC', '4': 'SCL', '5': 'VDD', '6': 'NC', '7': 'VSS', '8': 'VSS', '9': 'VSS' } },
-      components: { C1: { kind: 'capacitor', valueNF: 100, between: ['VDD', 'VSS'], placement: 'near_sensor' } },
-    } }),
-    validateDesignPlan: validateSht30PinPlan,
-    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
-  });
-  assert.equal(result.status, 'design_plan_invalid');
-  assert.ok(result.planValidation.errors.some(error => error.includes('ADDR')));
-  assert.equal(executeCalls, 0);
-});
-test('Agent planning stage can ask the user before the EDA executor is reachable', async () => {
-  let executeCalls = 0;
-  let plannedRequirements;
-  const result = await runRequest({
-    text: 'ESP32-C3 最小系统加 I2C 温度传感器',
-    parseRequest: async () => ({ model, requirements: CASE_B }),
-    planDesign: async (requirements, context) => {
-      plannedRequirements = { requirements, context };
-      return { status: 'needs_clarification', missing: ['i2c.pullupCalculation'], questions: ['请确认 I2C 频率和总线电容预算。'] };
-    },
-    validateDesignPlan: validateSht30PinPlan,
-    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
-  });
-  assert.equal(result.status, 'needs_clarification');
-  assert.match(result.questions[0], /频率和总线电容/);
-  assert.equal(plannedRequirements.requirements.functions[0].type, 'mcu_esp32c3');
-  assert.equal(plannedRequirements.context.model.name, model.name);
-  assert.equal(executeCalls, 0);
-});
-test('Case A Agent validates and passes the exact structured plan to its executor', async () => {
-  let executorContext;
-  const result = await runRequest({
-    text: 'USB-C 供电，5V 输入，3.3V 输出，一个 LED',
-    parseRequest: async () => ({ model, requirements: {
-      schemaVersion: 1,
-      description: 'USB-C 供电单 LED',
-      power: { inputVoltageV: 5, outputVoltageV: 3.3 },
-      functions: [{ type: 'indicator_led', count: 1 }],
-      constraints: { layers: 2 },
-    } }),
-    planDesign: async requirements => {
-      assert.equal(matchCaseA(requirements).supported, true);
-      return { status: 'planned', designPlan: buildCaseAIr(requirements) };
-    },
-    validateDesignPlan: validateDesignIr,
-    executeRequirements: async (_requirements, context) => {
-      executorContext = context;
-      return { status: 'schematic_verified', wroteToEda: false, testDouble: true };
-    },
-  });
-  assert.equal(result.status, 'schematic_verified');
-  assert.equal(validateDesignIr(executorContext.designPlan).status, 'ready');
-  assert.equal(executorContext.designPlan.schema, 'wish2pcb.design-ir');
-  assert.equal(executorContext.designPlan.source.requirements.power.outputVoltageV, 3.3);
-});
-
-test('Case A planning returns unsupported without entering the executor for out-of-template requests', async () => {
-  let executeCalls = 0;
-  const result = await runRequest({
-    text: 'USB-C 供电，给 ESP32-C3 供电',
-    parseRequest: async () => ({ model, requirements: CASE_B }),
-    planDesign: async () => ({ status: 'unsupported', reason: '仅支持固定单 LED 模板。' }),
-    validateDesignPlan: validateDesignIr,
-    executeRequirements: async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; },
-  });
-  assert.equal(result.status, 'unsupported');
-  assert.match(result.reason, /固定单 LED/);
-  assert.equal(executeCalls, 0);
-});
-test('Case A executor refuses to start CLI unless the Agent provides its validated plan', async () => {
-  let cliInvocations = 0;
-  const executor = createCaseAExecutor({ sessionId: 'test-session', invoke: () => { cliInvocations += 1; } });
-  const result = await executor({
-    schemaVersion: 1,
-    description: 'USB-C 供电单 LED',
-    power: { inputVoltageV: 5, outputVoltageV: 3.3 },
-    functions: [{ type: 'indicator_led', count: 1 }],
-    constraints: { layers: 2 },
-  });
-  assert.equal(result.status, 'failed');
-  assert.equal(result.writeAttempted, false);
-  assert.equal(result.wroteToEda, false);
-  assert.equal(cliInvocations, 0);
+  assert.deepEqual(inputs[0], { text: 'USB-C 供电，驱动一个 LED', answers: [] });
+  assert.deepEqual(inputs[1].answers, ['灯的颜色是红色，输出 3.3V']);
 });

@@ -9,7 +9,7 @@ const { selectDevice } = require('./devices');
 function searchAndSelect({ sessionId, query, requirement, limit = 5, executable = process.env.LCEDA_PRO_BIN || 'lceda-pro' }) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) throw new TypeError('sessionId is required');
   if (typeof query !== 'string' || !query.trim()) throw new TypeError('query is required');
-  const script = path.resolve(__dirname, '..', 'scripts', 'probe-device-search.js');
+  const script = path.resolve(__dirname, '..', 'scripts', 'eda', 'search-devices.js');
   const args = JSON.stringify({ query: query.trim(), limit });
   const child = spawnSync(executable, [
     'invoke', '--session', sessionId, '--code-file', script, '--args', args, '--timeout', '60000',

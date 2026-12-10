@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { ACTION_CONTRACTS, createEdaActions } = require('./case-a-actions');
+const { ACTION_CONTRACTS, createEdaActions } = require('./eda-actions');
 const { createResponsesParser } = require('./openai-responses');
 const { createEdaRun, runPreflight, sha256 } = require('./eda-run');
 const { withClarifications } = require('./agent');
@@ -21,7 +21,7 @@ const ONBOARDING_CONTRACTS = Object.freeze({
   resolveLibraryDevice: Object.freeze({
     surface: 'editor',
     writesEda: false,
-    script: path.join(REPO_ROOT, 'scripts', 'resolve-library-device.js'),
+    script: path.join(REPO_ROOT, 'scripts', 'eda', 'resolve-library-device.js'),
     timeoutMs: 135000,
     preconditions: ['selectedSession.alive'],
     validateInput(input) {

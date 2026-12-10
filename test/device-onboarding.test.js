@@ -7,12 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { createDeviceOnboarder, crossCheckPins, onboardDevice } = require('../src/device-onboarding');
 const { SHT30_DIS, listKnownDevices, verifyLandPattern } = require('../src/device-knowledge');
-const { validateCaseBDesignPlan } = require('../src/case-b-design-plan');
-const { compileCaseBPlan, matchCaseBTemplate } = require('../src/case-b-planner');
-const { CASE_B } = require('../src/cases');
 
 // Real library geometry recorded on 2026-12-09 (mil).
-const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'docs/evidence/case-b-library-geometry-2026-12-09.json'), 'utf8')).geometry.devices;
+const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'library-geometry-2026-12-09.json'), 'utf8')).geometry.devices;
 const sht30 = recorded.find(device => device.partNumber === 'C77361');
 const pins8 = ['SDA', 'ADDR', 'ALERT', 'SCL', 'VDD', 'nRESET', 'R', 'VSS'].map((name, index) => ({ number: String(index + 1), name, kind: 'io', function: `${name} pin` }));
 const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(2000, 0x41)]);
@@ -155,33 +152,4 @@ test('Known devices list audited entries first, then learned ones; a malformed l
   assert.deepEqual(listKnownDevices(directory).map(device => [device.supplierPart, device.review]), [
     ['C41349510', 'audited'], ['C77361', 'audited'], ['C404027', 'audited'], ['C80862', 'auto'],
   ]);
-});
-
-test('A field the Agent verified needs no user quote; every other decision still does', () => {
-  const text = 'ESP32-C3 + SHT30 板\n按建议';
-  const verification = { field: 'pcb.sht30FootprintVerified', value: true, method: 'land-pattern-coverage', evidence: '33 项检查通过' };
-  const plan = compileCaseBPlan([{ field: 'proposalAccepted', value: true, quote: '按建议' }], text, { agentVerifications: [verification] }).designPlan;
-  assert.equal(plan.decisions.pcb.sht30FootprintVerified, true);
-  assert.deepEqual(plan.agentVerifications, [verification]);
-  assert.equal(plan.confirmations.length, 13);
-  const gate = validateCaseBDesignPlan(plan, CASE_B, { requestText: text });
-  assert.deepEqual(gate.errors, []);
-  assert.deepEqual(gate.missing, []);
-  const forged = {
-    ...plan,
-    decisions: { ...plan.decisions, i2c: { ...plan.decisions.i2c, pullupOhm: 1000 } },
-    components: { ...plan.components, R1: { ...plan.components.R1, resistanceOhm: 1000 }, R2: { ...plan.components.R2, resistanceOhm: 1000 } },
-    confirmations: plan.confirmations.filter(item => item.field !== 'i2c.pullupOhm'),
-    agentVerifications: [...plan.agentVerifications, { field: 'i2c.pullupOhm', value: true, method: 'claim', evidence: 'none' }],
-  };
-  assert.ok(validateCaseBDesignPlan(forged, CASE_B, { requestText: text }).missing.includes('confirmation.i2c.pullupOhm'));
-});
-
-test('Case B planner names the functions it cannot design for and how to teach the Agent a new device', () => {
-  const unsupported = matchCaseBTemplate({ functions: [{ type: 'microcontroller', count: 1 }, { type: 'i2c_temperature_sensor', count: 1 }] });
-  assert.equal(unsupported.supported, false);
-  assert.match(unsupported.reason, /microcontroller/);
-  assert.match(unsupported.reason, /agent:device/);
-  assert.equal(matchCaseBTemplate({ functions: [{ type: 'mcu_esp32c3', count: 1 }] }).supported, false);
-  assert.equal(matchCaseBTemplate(CASE_B).supported, true);
 });

@@ -18,7 +18,7 @@ test('live-shaped catalog result maps identity and agreed pin count', () => {
   assert.deepEqual(candidate.evidence.warnings, []);
 });
 
-test('catalog maps explicit Case B supply, interface, temperature and datasheet properties', () => {
+test('catalog maps explicit supply, interface, temperature and datasheet properties', () => {
   const candidate = mapEasyEdaDevice({
     displayTitle: 'SHT30-DIS-B2.5KS',
     attributes: {
@@ -57,7 +57,7 @@ test('catalog field absence remains unknown; it never invents stock or datasheet
   assert.ok(decision.pending[0].unknowns.includes('供电电压范围未知'));
 });
 
-test('Case B hard constraints reject known mismatch but keep stock unknown separate', () => {
+test('hard constraints reject a known mismatch but keep stock unknown separate', () => {
   const candidate = {
     partNumber: 'C77361', description: 'SHT30-DIS-B2.5KS', interfaces: ['I2C'],
     supplyVoltageV: { min: 2.15, max: 5.5 }, operatingTemperatureC: { min: -40, max: 125 },

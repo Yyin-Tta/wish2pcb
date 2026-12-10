@@ -36,3 +36,14 @@ test('nullable input voltage is treated as unspecified while output remains a cl
   assert.equal(specified.status, 'ready');
   assert.equal(specified.requirements.power.inputVoltageV, null);
 });
+
+test('Responses parser tells the model which lines are answers to the Agent when clarification answers exist', async () => {
+  let input;
+  const parse = createResponsesParser({ apiKey: 'k', model: 'm', fetchImpl: async (_url, init) => {
+    input = JSON.parse(init.body).input;
+    return new Response(JSON.stringify({ model: 'm', output_text: JSON.stringify({ schemaVersion: 1, description: 'x', power: { inputVoltageV: 5, outputVoltageV: 3.3 }, functions: [], constraints: {} }) }), { status: 200 });
+  } });
+  await parse('原始需求', { answers: ['ALERT 接 GPIO'] });
+  assert.match(input, /之后每一行是用户对 Agent 提问的回答/);
+  assert.ok(input.endsWith('原始需求\nALERT 接 GPIO'));
+});
