@@ -1,17 +1,25 @@
 'use strict';
 
 const { createResponsesParser } = require('./openai-responses');
-const { AUDITED_DEVICES, KNOWN_FUNCTION_IDS, loadLearnedDevices } = require('./device-knowledge');
-const { routableNets, validateDesignIr } = require('./design-ir');
+const { AUDITED_DEVICES, loadLearnedDevices } = require('./device-knowledge');
+const { compileExpectedNetlist, routableNets, validateDesignIr } = require('./design-ir');
+const { checkRequirements, describeRequirements } = require('./requirements');
 const { CAPACITOR_SERIES, RESISTOR_SERIES, candidateNames, parseFarads, parseOhms, selectPassivesFromLibrary } = require('./passive-selection');
 const { placementIssues, padRectangles } = require('./placement-check');
 const { readLibraryFootprints } = require('./footprint-verification');
+const { diffDesigns, diffPlacement, scopeErrors } = require('./revision');
 
 const MAX_ROUNDS = 5;
+const CAPACITOR_VOLTAGE_MARGIN = 2; // MLCCs lose capacitance under DC bias: rate them for twice the rail they touch
 const LAYOUT_CLEARANCE_MIL = 30; // spacing the layout itself must keep between pads of different components
 const EDGE_MARGIN_MIL = 20;
 const ANTENNA_KEEPOUT_MIN_MIL = 380;
-const SCHEMATIC_ROWS = [160, 420, 680];
+// The default schematic sheet, measured against its DRC on 2026-12-10: about 1170 x 800 mil, and a symbol's
+// bounding box reaches 10-30 mil beyond its pin ends. Pin ends, lead wires included, stay inside this box.
+const SHEET = Object.freeze({ left: 40, right: 1120, bottom: 40, top: 770, centreX: 580 });
+const SCHEMATIC_GAP_MIL = 60;
+const SCHEMATIC_ROW_GAP_MIL = 80;
+const SCHEMATIC_LEAD_MIL = 30;
 
 /** Audited knowledge in the shape the designer and the validators share. */
 function auditedCatalog() {
@@ -66,22 +74,38 @@ function learnedCatalog() {
 
 const catalogForModel = catalog => catalog.map(({ antenna, ...device }) => ({ ...device, ...(antenna ? { antenna: `焊盘 ${antenna.pads.join('、')} 在天线一端（旋转 0° 时朝 +Y）` } : {}) }));
 
-const PASSIVE_HINT = `电阻：${Object.keys(RESISTOR_SERIES).join('、')}（1%）；电容：${Object.keys(CAPACITOR_SERIES).join('、')}。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。`;
+/** Audited entries first, and a learned entry never stands in for a part that is already audited. */
+const withAuditedFirst = (audited, learned) => [...audited, ...learned.filter(device => !audited.some(entry => entry.supplierPart === device.supplierPart))];
+
+// What the model may write for a passive. The series spellings are the Agent's own business: the fourth real run
+// failed because they were listed here and the model copied "0603|X5R" into the package field.
+const RESISTOR_PACKAGES = Object.keys(RESISTOR_SERIES);
+const CAPACITOR_PACKAGES = [...new Set(Object.keys(CAPACITOR_SERIES).map(key => key.split('|')[0]))];
+const PASSIVE_HINT = `电阻的 package 只填 ${RESISTOR_PACKAGES.join(' 或 ')}；电容的 package 只填 ${CAPACITOR_PACKAGES.join(' 或 ')}，不写介质和耐压，Agent 会按所在网络的电压替你选。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。电容按它所接网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选耐压。`;
 
 const PART_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['supplierPart', 'kind', 'value', 'package'],
   properties: { supplierPart: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, value: { type: ['string', 'null'] }, package: { type: ['string', 'null'] } },
 };
+const BINDINGS_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['functions', 'connections'],
+  properties: {
+    functions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['index', 'refs'], properties: { index: { type: 'integer' }, refs: { type: 'array', items: { type: 'string' } } } } },
+    connections: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['index', 'from', 'to'], properties: { index: { type: 'integer' }, from: { type: 'string' }, to: { type: 'string' } } } },
+  },
+};
 const CIRCUIT_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['summary', 'power', 'nets', 'components'],
+  type: 'object', additionalProperties: false, required: ['summary', 'questions', 'power', 'nets', 'components', 'bindings'],
   properties: {
     summary: { type: 'string' },
+    questions: { type: 'array', items: { type: 'string' } },
     power: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['net', 'voltageV'], properties: { net: { type: 'string' }, voltageV: { type: 'number' } } } },
     nets: { type: 'array', items: { type: 'string' } },
     components: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['ref', 'part', 'connections'], properties: {
       ref: { type: 'string' }, part: PART_SCHEMA,
       connections: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['pin', 'net'], properties: { pin: { type: 'string' }, net: { type: ['string', 'null'] } } } },
     } } },
+    bindings: BINDINGS_SCHEMA,
   },
 };
 const BOUNDS_SCHEMA = { type: 'object', additionalProperties: false, required: ['left', 'right', 'bottom', 'top'], properties: { left: { type: 'number' }, right: { type: 'number' }, bottom: { type: 'number' }, top: { type: 'number' } } };
@@ -96,9 +120,12 @@ const LAYOUT_SCHEMA = {
 
 const CIRCUIT_INSTRUCTIONS = [
   '你是 wish2pcb 的硬件设计者。根据用户需求，用“可用器件”和两脚无源器件（电阻、电容）设计完整电路，只输出 JSON：',
-  '- summary：一句话设计说明。power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。',
-  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（如 0603、0805）。',
+  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；缺少别的无法自行决定的关键信息时也一样。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
+  '- summary：设计说明。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
+  '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。',
+  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）。',
   '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。',
+  '- bindings：把需求逐条对应到电路。requirement.functions 的第 i 项对应 bindings.functions 里的 {index:i, refs:[实现这个功能的器件位号]}；requirement.connections 的第 i 项对应 {index:i, from:"位号.引脚号", to:"位号.引脚号"}，两端必须接在同一个网络上。需求没有 connections 时 bindings.connections 为 []。',
   '校验器会逐条检查下面的规则，错误会反馈给你：',
   '1. 每个器件的引脚编号必须与可用器件里列出的引脚完全一致，不能多也不能少。',
   '2. kind=nc 的引脚 net 必须为 null；标注 mustConnect 的引脚不能为 null。',
@@ -106,22 +133,36 @@ const CIRCUIT_INSTRUCTIONS = [
   '4. 所有 kind=ground 的引脚接同一个地网络。',
   '5. 每个网络至少连接两个引脚。',
   '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等）。',
-  '7. 实现用户要求的全部功能，包括用户在对话回答里补充的要求；需求没提的接口不要凭空添加。',
-  '需求里的功能 ID 含义见 input.requirement.functions。无源器件可选系列见 input.passives。',
-  '如果 input 里有 feedback，那是上一版设计没有通过的校验错误或 EDA 运行错误，请逐条修正后输出完整的新设计。只输出 JSON。',
+  '7. 实现用户要求的全部功能和接线，即 requirement.lines 逐条列出的内容（包括用户在对话里补充的）；需求没提的接口不要凭空添加。',
+  '8. 每条功能和接线要求都必须绑定，而且绑定要成立：需求点名了器件的，绑定器件的名称、描述或数据手册要点里要含有这个名字；接线两端的引脚名要与需求一致（忽略大小写、空格和连字符；需求写 GPIO 时，引脚名以 GPIO 开头的引脚都算）。',
+  '无源器件的封装和取值写法见 input.passives。如果 input 里有 previous，那是你上一版的设计；feedback 是它没有通过的校验错误或 EDA 运行错误。请在 previous 的基础上逐条修正，输出完整的新设计。只输出 JSON。',
 ].join('\n');
 
 const LAYOUT_INSTRUCTIONS = [
   '你是 wish2pcb 的 PCB 布局者。根据器件封装数据放置全部器件并给出板框，只输出 JSON（单位 mil，x 向右、y 向上）：',
   '- outline：矩形板框 {left,right,bottom,top}。',
   '- keepouts：禁止铺铜、走线和放器件的区域，含 name；有天线要求时必须定义一个 name 为 antenna 的区域。',
-  '- placements：每个器件一条 {ref,x,y,rotation}；rotation 只能是 0、90、180、270，焊盘多于两个的器件只能用 0 或 180。',
+  '- placements：每个器件一条 {ref,x,y,rotation}，x、y 是器件锚点；rotation 只能是 0、90、180、270，焊盘多于两个的器件只能用 0 或 180。',
   '几何校验器会用真实封装焊盘检查下面的规则，错误会反馈给你：',
   `1. 不同器件的焊盘之间至少留 ${LAYOUT_CLEARANCE_MIL} mil。2. 所有焊盘在板框内，距板边至少 ${EDGE_MARGIN_MIL} mil。3. 器件焊盘不得落入 keepout。`,
   `4. 有天线要求的器件：天线端焊盘必须朝向板框的上边或下边，该侧定义 name 为 antenna 的 keepout（高度至少 ${ANTENNA_KEEPOUT_MIN_MIL} mil、宽度覆盖天线焊盘），天线焊盘本身不得落入 keepout。`,
   '5. 发热器件（稳压器、模组）远离温度传感器；去耦电容靠近其供电的器件；接插件靠板边。',
-  '封装数据给出旋转 0° 时焊盘相对器件锚点的范围：halfX、halfY 是焊盘离锚点的最大距离。如果 input 里有 feedback，那是上一版布局没有通过的校验错误或布线后 DRC 违规，请修正后输出完整的新布局。只输出 JSON。',
+  '封装数据给出旋转 0° 时焊盘相对器件锚点的范围：halfX、halfY 是焊盘离锚点的最大距离。如果 input 里有 previous，那是你上一版的布局；feedback 是它没有通过的校验错误，或 EDA 在摆放、板框、布线、PCB DRC 阶段报出的错误（违规位置和间距单位是 mil）。请修正后输出完整的新布局。只输出 JSON。',
 ].join('\n');
+
+// A revision is designed against the board the Agent delivered last. The model changes that design and says up
+// front which components and nets it is going to touch, so the Agent can hold it to its own word.
+const CHANGES_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['refs', 'nets'],
+  properties: { refs: { type: 'array', items: { type: 'string' } }, nets: { type: 'array', items: { type: 'string' } } },
+};
+const REVISION_CIRCUIT_SCHEMA = {
+  ...CIRCUIT_SCHEMA,
+  required: [...CIRCUIT_SCHEMA.required, 'changes'],
+  properties: { ...CIRCUIT_SCHEMA.properties, changes: CHANGES_SCHEMA },
+};
+const REVISION_CIRCUIT_INSTRUCTIONS = `${CIRCUIT_INSTRUCTIONS}\n这是一次改版。input.revision.request 是用户对上一版设计的修改要求，input.revision.previousRequirement 是上一版的需求，requirement 是修改后要满足的需求。请在 previous（上一版设计）的基础上修改：只改动与修改要求有关的器件和网络，其余器件的位号、所用器件和引脚连接都保持不变，网络名不要改，新器件接着上一版的位号往下编。另外输出 changes：refs 是这次允许新增、删除或改动连接的器件位号，nets 是这次允许新增、删除或改动的网络名；不在 changes 里的器件和网络必须与上一版完全相同，否则校验器会拒绝。`;
+const REVISION_LAYOUT_INSTRUCTIONS = `${LAYOUT_INSTRUCTIONS}\n这是一次改版。input.revision.request 是用户对上一版设计的修改要求。没变的器件留在上一版的位置（见 input.previous），只需要为新器件找位置；只有修改要求确实需要时才移动别的器件或调整板框和净空区。`;
 
 /** A passive as the model wrote it, normalised for the library selection rules. */
 function passiveSpec(part, ref, errors) {
@@ -132,9 +173,17 @@ function passiveSpec(part, ref, errors) {
     errors.push(`${ref}: 无法识别的${part.kind === 'resistor' ? '阻值' : '容值'} ${part.value}；请写成 10kΩ、4.7kΩ、100nF、1uF 这样的形式。`);
     return null;
   }
-  return { kind: part.kind, ohms, pF, package: part.package || '0603', ...(part.kind === 'capacitor' ? { dielectric: null } : {}) };
+  // The package is its size code. A dielectric written next to it ("0603 X5R", "0603|X7R") is honoured as the
+  // dielectric, because the model does write it that way however the prompt puts it.
+  const packageText = String(part.package ?? '').trim();
+  const match = packageText ? /^[A-Z]?(\d{4,5})\b\s*(?:[|,;/]?\s*(X\d[A-Z]|Y\d[A-Z]|C0G|NP0)\b)?/i.exec(packageText) : null;
+  if (packageText && !match) {
+    errors.push(`${ref}: 无法识别的封装“${packageText}”；package 只填封装尺寸，如 ${(part.kind === 'resistor' ? RESISTOR_PACKAGES : CAPACITOR_PACKAGES).join(' 或 ')}。`);
+    return null;
+  }
+  return { kind: part.kind, ohms, pF, package: match?.[1] ?? '0603', ...(part.kind === 'capacitor' && match?.[2] ? { dielectric: match[2].toUpperCase() } : {}) };
 }
-const describePassive = spec => `${spec.package} ${spec.kind === 'resistor' ? `${spec.ohms} Ω` : `${spec.pF} pF`}`;
+const describePassive = spec => `${spec.package}${spec.dielectric ? ` ${spec.dielectric}` : ''} ${spec.kind === 'resistor' ? `${spec.ohms} Ω` : spec.pF >= 1e6 ? `${spec.pF / 1e6} µF` : spec.pF >= 1e3 ? `${spec.pF / 1e3} nF` : `${spec.pF} pF`}${spec.minVoltageV ? `（耐压 ≥ ${spec.minVoltageV} V）` : ''}`;
 
 /** Everything a deterministic check can demand from a model-designed circuit, using the device knowledge. */
 function validateCircuit(circuit, catalog) {
@@ -212,19 +261,22 @@ function validateCircuit(circuit, catalog) {
 
 const overlaps = (pad, box) => pad.x + pad.halfW > box.left && pad.x - pad.halfW < box.right && pad.y + pad.halfH > box.bottom && pad.y - pad.halfH < box.top;
 
-/** The layout against real library footprints and the antenna rule, before anything is written to the EDA. */
-function validateLayout(layout, circuit, footprints, catalog) {
+/** The layout against real library footprints and the antenna rule, before anything is written to the EDA. `passives` are the library parts chosen for the resistors and capacitors. */
+function validateLayout(layout, circuit, footprints, catalog, passives = new Map()) {
   const errors = [];
   const outline = layout?.outline ?? {};
   if (!['left', 'right', 'bottom', 'top'].every(key => Number.isFinite(outline[key])) || !(outline.left < outline.right && outline.bottom < outline.top)) errors.push('outline 需要是 left < right、bottom < top 的矩形。');
   const byPart = new Map(footprints.map(device => [device.partNumber, device]));
-  const antennas = new Map(catalog.filter(device => device.antenna).map(device => [device.supplierPart, device]));
+  const antennas = new Map(catalog.filter(device => device.antenna).map(device => [device.supplierPart, device.antenna]));
   const padsOf = new Map();
   const keepouts = Array.isArray(layout?.keepouts) ? layout.keepouts : [];
   const placements = Array.isArray(layout?.placements) ? layout.placements : [];
+  // A library device is the part the model named; a passive is the part the library chose for it.
+  const supplierPartOf = new Map((circuit.components ?? []).map(component => [component.ref, passives.get(component.ref)?.supplierPart ?? component.part?.supplierPart]));
   for (const component of circuit.components ?? []) {
     const placement = placements.find(item => item.ref === component.ref);
-    const device = byPart.get(component.supplierPart);
+    const supplierPart = supplierPartOf.get(component.ref);
+    const device = byPart.get(supplierPart);
     if (!placement || !['x', 'y'].every(key => Number.isFinite(placement[key])) || ![0, 90, 180, 270].includes(placement.rotation)) {
       errors.push(`${component.ref}: 需要 {ref,x,y,rotation}，rotation 只能是 0、90、180、270。`);
       continue;
@@ -232,7 +284,7 @@ function validateLayout(layout, circuit, footprints, catalog) {
     if (!device) continue;
     if (placement.rotation % 180 !== 0 && (device.footprintPads?.length ?? 0) > 2) errors.push(`${component.ref}: 焊盘多于两个的器件只能旋转 0 或 180。`);
     const pads = padRectangles(device, placement.rotation).map(pad => ({ ...pad, x: pad.x + placement.x, y: pad.y + placement.y }));
-    padsOf.set(component.ref, { pads, placement, antenna: antennas.get(component.supplierPart) ?? null });
+    padsOf.set(component.ref, { pads, placement, antenna: antennas.get(supplierPart) ?? null });
   }
   for (const ref of placements.map(item => item.ref)) {
     if (!(circuit.components ?? []).some(component => component.ref === ref)) errors.push(`placements 里的 ${ref} 不在电路中。`);
@@ -240,7 +292,7 @@ function validateLayout(layout, circuit, footprints, catalog) {
   }
   if (errors.length) return { errors, antenna: null };
   const ir = {
-    components: circuit.components.filter(component => padsOf.has(component.ref)).map(component => ({ ref: component.ref })),
+    components: circuit.components.filter(component => padsOf.has(component.ref)).map(component => ({ ref: component.ref, supplierPart: supplierPartOf.get(component.ref) })),
     pcb: { outline, placements: Object.fromEntries([...padsOf].map(([ref, { placement }]) => [ref, placement])) },
   };
   for (const issue of placementIssues(ir, footprints, { clearanceMil: LAYOUT_CLEARANCE_MIL, edgeMarginMil: EDGE_MARGIN_MIL })) {
@@ -281,29 +333,69 @@ function validateLayout(layout, circuit, footprints, catalog) {
   return { errors, antenna };
 }
 
-/** Symbols on a grid: the tallest symbols go in the lowest row so they stay inside the sheet frame. */
-function schematicLayout(components, footprints) {
+/**
+ * Symbols on the schematic sheet. The tallest symbols go in the lowest rows, rows wrap by width, and no pin
+ * lead wire can touch a neighbour: the pin nets come back from the EDA through those wires. Throws when the
+ * symbols do not fit on one sheet. `fixed` are positions to keep (a revision leaves the symbols it did not
+ * touch where they were); everything else is packed above them.
+ */
+function schematicLayout(components, footprints, passives = new Map(), fixed = {}) {
   const byPart = new Map(footprints.map(device => [device.partNumber, device]));
-  const extent = (component, axis) => Math.max(20, ...(byPart.get(component.supplierPart)?.symbolPins ?? []).map(pin => Math.abs(pin[axis])));
-  const ordered = [...components].sort((a, b) => extent(b, 'y') - extent(a, 'y') || a.ref.localeCompare(b.ref, undefined, { numeric: true }));
-  const columns = Math.max(1, Math.ceil(ordered.length / SCHEMATIC_ROWS.length));
-  return Object.fromEntries(ordered.map((component, index) => [component.ref, {
-    x: 120 + Math.round((index % columns) * (980 / Math.max(1, columns - 1))),
-    y: SCHEMATIC_ROWS[Math.min(SCHEMATIC_ROWS.length - 1, Math.floor(index / columns))],
-  }]));
+  const pinsOf = component => byPart.get(passives.get(component.ref)?.supplierPart ?? component.part?.supplierPart)?.symbolPins ?? [];
+  // How far a symbol reaches from its anchor once its lead wires are drawn.
+  const leftOf = component => Math.max(20, ...pinsOf(component).filter(pin => pin.side === 'left').map(pin => Math.abs(pin.x))) + SCHEMATIC_LEAD_MIL;
+  const rightOf = component => Math.max(20, ...pinsOf(component).filter(pin => pin.side !== 'left').map(pin => Math.abs(pin.x))) + SCHEMATIC_LEAD_MIL;
+  const halfHeight = component => Math.max(20, ...pinsOf(component).map(pin => Math.abs(pin.y)));
+  const anchored = components.filter(component => fixed[component.ref]);
+  // Tallest first, so that the rows that hold the tall symbols are the low ones.
+  const ordered = components.filter(component => !fixed[component.ref])
+    .sort((a, b) => halfHeight(b) - halfHeight(a) || a.ref.localeCompare(b.ref, undefined, { numeric: true }));
+  const rows = [];
+  let row = null;
+  for (const component of ordered) {
+    const item = { ref: component.ref, left: leftOf(component), right: rightOf(component), height: halfHeight(component) };
+    const width = item.left + item.right + SCHEMATIC_GAP_MIL;
+    if (!row || row.width + width > SHEET.right - SHEET.left) {
+      row = { items: [], width: 0, height: 0, y: 0 };
+      rows.push(row);
+    }
+    row.items.push(item);
+    row.width += width;
+    row.height = Math.max(row.height, item.height);
+  }
+  const placement = Object.fromEntries(anchored.map(component => [component.ref, { x: Math.round(fixed[component.ref].x), y: Math.round(fixed[component.ref].y) }]));
+  let top = SHEET.bottom;
+  for (const component of anchored) top = Math.max(top, fixed[component.ref].y + halfHeight(component) + SCHEMATIC_LEAD_MIL);
+  const base = top;
+  for (const current of rows) {
+    // Each symbol needs room for its lead wires below it, and the tallest symbol in the row sets the row's height.
+    // Above symbols that stay, a row also keeps a gap from them.
+    current.y = current === rows[0] ? base + SCHEMATIC_LEAD_MIL + current.height + (anchored.length ? SCHEMATIC_ROW_GAP_MIL : 0) : top + SCHEMATIC_ROW_GAP_MIL + SCHEMATIC_LEAD_MIL + current.height;
+    top = current.y + current.height + SCHEMATIC_LEAD_MIL;
+    if (top > SHEET.top || current.width - SCHEMATIC_GAP_MIL > SHEET.right - SHEET.left) {
+      throw new Error(`这些器件的符号放不进一张图纸（需要 ${rows.length} 行，最高到 ${Math.round(top)} mil，图幅上边约 ${SHEET.top} mil）。`);
+    }
+    let x = SHEET.centreX - current.width / 2 + SCHEMATIC_GAP_MIL / 2;
+    for (const item of current.items) {
+      placement[item.ref] = { x: Math.round(x + item.left), y: Math.round(current.y) };
+      x += item.left + item.right + SCHEMATIC_GAP_MIL;
+    }
+  }
+  return placement;
 }
 
 /** The model's circuit and layout as a design IR the shared EDA executor can run. */
-function toDesignIr(circuit, { passives, layout, footprints, antenna, summary }) {
+function toDesignIr(circuit, { passives, layout, footprints, antenna, summary, bindings, fixed = {} }) {
   const ground = circuit.nets.find(net => /^gnd$/i.test(net));
   const power = new Map((circuit.power ?? []).map(rail => [rail.net, rail.voltageV]));
+  const placement = schematicLayout(circuit.components, footprints, passives, fixed);
   const components = circuit.components.map(component => ({
     ref: component.ref,
     supplierPart: passives.get(component.ref)?.supplierPart ?? component.part.supplierPart,
-    placement: schematicLayout(circuit.components, footprints)[component.ref],
+    placement: placement[component.ref],
     connections: component.connections.map(connection => ({ symbolPin: String(connection.pin), netlistPins: [String(connection.pin)], ...(connection.net == null ? { type: 'no_connect' } : { type: 'net', net: connection.net }) })),
   }));
-  const ir = {
+  return {
     schema: 'wish2pcb.design-ir',
     version: 1,
     designId: `model-designed-${Date.now().toString(36)}`,
@@ -315,7 +407,7 @@ function toDesignIr(circuit, { passives, layout, footprints, antenna, summary })
     pcb: {
       units: 'mil',
       outline: layout.outline,
-      placements: Object.fromEntries(layout.placements.map(placement => [placement.ref, { x: placement.x, y: placement.y, rotation: placement.rotation }])),
+      placements: Object.fromEntries(layout.placements.map(item => [item.ref, { x: item.x, y: item.y, rotation: item.rotation }])),
       routeNets: routableNets({ components }),
       keepouts: layout.keepouts ?? [],
       ...(antenna ? { antenna } : {}),
@@ -325,46 +417,122 @@ function toDesignIr(circuit, { passives, layout, footprints, antenna, summary })
       designStatus: 'provisional',
       unresolved: [
         '电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。',
-        '净空区只按几何事后核对，EDA 里没有建立规则区域；USB 阻抗、ESD、热和库存未签核。',
+        '净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。',
         '本 IR 不表示可投板或已完成实板验证。',
       ],
     },
-    source: { designer: 'model', summary },
+    source: { designer: 'model', summary, bindings },
   };
-  return ir;
+}
+
+/** The circuit as a netlist, in the shape the EDA readback has, so the same requirement check runs on both. */
+const designNetlist = circuit => Object.fromEntries(circuit.components.map(component => [component.ref, Object.fromEntries(component.connections.map(connection => [String(connection.pin), connection.net ?? '']))]));
+
+/** What the requirement check needs to know about each placed component: its names and its pin names. */
+function deviceMap(circuit, catalog, passives) {
+  const byPart = new Map(catalog.map(device => [device.supplierPart, device]));
+  return Object.fromEntries(circuit.components.map(component => {
+    const device = byPart.get(component.part.supplierPart);
+    const passive = passives.get(component.ref);
+    return [component.ref, {
+      supplierPart: passive?.supplierPart ?? component.part.supplierPart ?? null,
+      name: device?.name ?? passive?.name ?? null,
+      description: device?.description ?? null,
+      // What the device's own datasheet says about it: a part number like KT-0603R never says "LED", its datasheet does.
+      facts: (device?.facts ?? []).map(fact => fact.value).join('\n'),
+      pins: Object.fromEntries((device?.pins ?? []).map(pin => [String(pin.number), pin.name])),
+    }];
+  }));
 }
 
 /**
  * Model-driven designer: the model designs the circuit and the layout; deterministic validators, the live
  * library footprints, and EDA results are fed back to it until the design passes. No circuit is hardcoded.
+ * `feedback` is { stage: 'schematic' | 'layout', errors } from the last EDA execution and `previous` the
+ * design it ran: a layout failure keeps the circuit and only redesigns the placement.
  */
-function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 180000, maxRounds = MAX_ROUNDS } = {}) {
-  const catalog = [...auditedCatalog(), ...learnedCatalog()];
-  const ask = (schema, name, instructions, context) => createResponsesParser({ apiKey, model, baseUrl, fetchImpl, timeoutMs, schema, schemaName: name, instructions, input: () => JSON.stringify(context) })(null);
-
-  return async function design(requirements, { requestText, feedback = [] } = {}) {
-    const history = [];
-    const requirement = { text: requestText, ...requirements, functionMeanings: Object.fromEntries(KNOWN_FUNCTION_IDS) };
-    // Circuit: design, validate against the device knowledge, resolve passives in the live library, repeat.
-    let circuit; let passives; let circuitStatus = 'design_failed'; let errors = feedback;
-    for (let attempt = 1; attempt <= maxRounds; attempt += 1) {
-      circuit = await ask(CIRCUIT_SCHEMA, 'wish2pcb_circuit', CIRCUIT_INSTRUCTIONS, { requirement, catalog: catalogForModel(catalog), passives: PASSIVE_HINT, feedback: errors });
-      const validation = validateCircuit(circuit ?? {}, catalog);
-      errors = validation.errors;
-      passives = new Map();
-      if (!errors.length) {
-        const specs = [...new Map([...validation.passives].map(([ref, spec]) => [JSON.stringify([spec.kind, spec.ohms, spec.pF, spec.package]), { ...spec, ref }])).values()];
-        const selection = specs.length ? selectPassivesFromLibrary(specs, { sessionId, executable, invoke }) : { parts: [] };
-        for (const [ref, spec] of validation.passives) {
-          const chosen = selection.parts.find(part => part.kind === spec.kind && part.ohms === spec.ohms && part.pF === spec.pF && part.package === spec.package && part.status === 'selected');
-          if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name });
-          else errors.push(`${ref}: 基础库里找不到 ${describePassive(spec)} 的无源器件；请换封装或阻值/容值。可选系列：${PASSIVE_HINT}`);
-        }
-      }
-      history.push({ stage: 'circuit', attempt, errors });
-      if (!errors.length) { circuitStatus = 'planned'; break; }
+function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 180000, maxRounds = MAX_ROUNDS, record = () => {} } = {}) {
+  const catalog = withAuditedFirst(auditedCatalog(), learnedCatalog());
+  const ask = async (schema, name, instructions, context) => {
+    try {
+      // The parser returns { model, requirements }; here the structured output is the design itself.
+      return (await createResponsesParser({ apiKey, model, baseUrl, fetchImpl, timeoutMs, schema, schemaName: name, instructions, input: () => JSON.stringify(context) })(null)).requirements;
+    } catch (error) {
+      // Output the validator cannot read is one failed round, not the end of the run; anything else is.
+      if (/模型输出不是有效 JSON/.test(error.message)) return null;
+      throw error;
     }
-    if (circuitStatus !== 'planned') return { status: 'design_failed', stage: 'circuit', circuit, errors, history };
+  };
+
+  return async function design(requirements, { requestText, dialogue = [], feedback = null, previous = null, revision = null } = {}) {
+    const history = [];
+    const requirement = { text: requestText, lines: describeRequirements(requirements), functions: requirements.functions, connections: requirements.connections, power: requirements.power, constraints: requirements.constraints, dialogue };
+    // A failure on the PCB says nothing about the circuit, so the circuit that was already designed is kept.
+    const keepCircuit = feedback?.stage === 'layout' && previous?.circuit;
+    let circuit = keepCircuit ? previous.circuit : null;
+    let passives = keepCircuit ? new Map(previous.passives.map(part => [part.ref, part])) : new Map();
+    let requirementCheck = keepCircuit ? previous.requirementChecks : null;
+    let errors = [];
+    // A revision works on the board the Agent delivered last (`base`): the model changes that design and says
+    // what it is going to touch, and the plan records what it actually changed.
+    const base = revision?.design?.designPlan ? revision.design : null;
+    const partsOf = ir => Object.fromEntries(ir.components.map(component => [component.ref, component.supplierPart]));
+    let changePlan = keepCircuit ? previous.changePlan ?? null : null;
+    let declaredChanges = keepCircuit ? previous.declaredChanges ?? null : null;
+
+    if (!keepCircuit) {
+      // Circuit: design, validate against the device knowledge, resolve passives in the live library, repeat.
+      let circuitStatus = 'design_failed';
+      errors = feedback?.stage === 'schematic' ? [...feedback.errors] : [];
+      // A revision works from what was designed last: the round before, or the design the EDA rejected.
+      let lastCircuit = base?.circuit ?? previous?.circuit ?? null;
+      for (let attempt = 1; attempt <= maxRounds; attempt += 1) {
+        circuit = await ask(base ? REVISION_CIRCUIT_SCHEMA : CIRCUIT_SCHEMA, 'wish2pcb_circuit', base ? REVISION_CIRCUIT_INSTRUCTIONS : CIRCUIT_INSTRUCTIONS, {
+          requirement, catalog: catalogForModel(catalog), passives: PASSIVE_HINT, previous: lastCircuit, feedback: errors,
+          ...(base ? { revision: { request: revision.text, previousRequirement: revision.previousLines ?? [] } } : {}),
+        });
+        if (circuit && typeof circuit === 'object') lastCircuit = circuit;
+        if (circuit?.questions?.length) {
+          record({ stage: 'circuit', attempt, output: circuit, errors: [] });
+          // Questions are the model's text shown to a user: keep them few and short.
+          return { status: 'needs_clarification', missing: ['design_info'], questions: circuit.questions.slice(0, 3).map(question => String(question).slice(0, 300)), circuit, history };
+        }
+        const validation = validateCircuit(circuit ?? {}, catalog);
+        errors = validation.errors;
+        if (circuit === null) errors.unshift('上一版输出不是有效 JSON；只输出一个 JSON 对象。');
+        passives = new Map();
+        if (!errors.length) {
+          const railVoltage = new Map((circuit.power ?? []).map(rail => [rail.net, rail.voltageV]));
+          for (const [ref, spec] of validation.passives) {
+            if (spec.kind !== 'capacitor') continue;
+            const touched = circuit.components.find(component => component.ref === ref)?.connections ?? [];
+            spec.minVoltageV = CAPACITOR_VOLTAGE_MARGIN * Math.max(0, ...touched.map(connection => railVoltage.get(connection.net) ?? 0));
+          }
+          const specs = [...new Map([...validation.passives].map(([ref, spec]) => [JSON.stringify([spec.kind, spec.ohms, spec.pF, spec.package, spec.minVoltageV ?? null]), { ...spec, ref }])).values()];
+          const selection = specs.length ? selectPassivesFromLibrary(specs, { sessionId, executable, invoke }) : { parts: [] };
+          for (const [ref, spec] of validation.passives) {
+            const chosen = selection.parts.find(part => part.kind === spec.kind && part.ohms === spec.ohms && part.pF === spec.pF && part.package === spec.package && part.minVoltageV === spec.minVoltageV && part.status === 'selected');
+            if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name });
+            else errors.push(`${ref}: 基础库里找不到 ${describePassive(spec)} 的无源器件；请换一个封装（${(spec.kind === 'resistor' ? RESISTOR_PACKAGES : CAPACITOR_PACKAGES).join(' 或 ')}）或阻值/容值。`);
+          }
+        }
+        if (!errors.length) {
+          requirementCheck = checkRequirements(requirements, { netlist: designNetlist(circuit), devices: deviceMap(circuit, catalog, passives), bindings: circuit.bindings, rails: circuit.power });
+          for (const check of requirementCheck.checks) if (!check.ok) errors.push(`需求“${check.text}”没有满足：${check.evidence}。`);
+        }
+        if (base && !errors.length) {
+          // What the revision actually changed has to stay inside what the model said it would change.
+          changePlan = diffDesigns({ netlist: compileExpectedNetlist(base.designPlan), parts: partsOf(base.designPlan) },
+            { netlist: designNetlist(circuit), parts: Object.fromEntries(circuit.components.map(component => [component.ref, passives.get(component.ref)?.supplierPart ?? component.part.supplierPart])) });
+          declaredChanges = circuit.changes;
+          errors.push(...scopeErrors({ ...changePlan, placement: null }, declaredChanges));
+        }
+        history.push({ stage: 'circuit', attempt, errors });
+        record({ stage: 'circuit', attempt, output: circuit, errors });
+        if (!errors.length) { circuitStatus = 'planned'; break; }
+      }
+      if (circuitStatus !== 'planned') return { status: 'design_failed', stage: 'circuit', circuit, errors, history };
+    }
 
     // Layout: real library footprints, then design and validate until the geometry passes.
     const parts = [...new Set(circuit.components.map(component => passives.get(component.ref)?.supplierPart ?? component.part.supplierPart))];
@@ -377,19 +545,39 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       const antenna = catalog.find(entry => entry.supplierPart === device?.partNumber)?.antenna;
       return { ref: component.ref, part: passives.get(component.ref)?.name ?? device?.name, pads: device?.footprintPads?.length ?? 0, halfX: Math.round(x), halfY: Math.round(y), ...(antenna ? { antenna: `焊盘 ${antenna.pads.join('、')} 是天线端，旋转 0° 时朝 +Y` } : {}) };
     });
-    let layout; let antenna; let layoutStatus = 'design_failed'; errors = [];
+    let layout; let antenna; let layoutStatus = 'design_failed';
+    errors = feedback?.stage === 'layout' ? [...feedback.errors] : [];
+    let lastLayout = base?.layout ?? previous?.layout ?? null;
     for (let attempt = 1; attempt <= maxRounds; attempt += 1) {
-      layout = await ask(LAYOUT_SCHEMA, 'wish2pcb_layout', LAYOUT_INSTRUCTIONS, { components: context, feedback: errors });
-      const validation = validateLayout(layout, circuit, footprints, catalog);
-      ({ errors, antenna } = validation);
+      layout = await ask(LAYOUT_SCHEMA, 'wish2pcb_layout', base ? REVISION_LAYOUT_INSTRUCTIONS : LAYOUT_INSTRUCTIONS, { components: context, previous: lastLayout, feedback: errors, ...(base ? { revision: { request: revision.text } } : {}) });
+      if (layout && typeof layout === 'object') lastLayout = layout;
+      ({ errors, antenna } = validateLayout(layout ?? {}, circuit, footprints, catalog, passives));
+      if (layout === null) errors.unshift('上一版输出不是有效 JSON；只输出一个 JSON 对象。');
       history.push({ stage: 'layout', attempt, errors });
+      record({ stage: 'layout', attempt, output: layout, errors });
       if (!errors.length) { layoutStatus = 'planned'; break; }
     }
     if (layoutStatus !== 'planned') return { status: 'design_failed', stage: 'layout', circuit, layout, errors, history };
 
-    const designPlan = toDesignIr(circuit, { passives, layout, footprints, antenna, summary: circuit.summary });
+    // Drawing the symbols on the sheet is the Agent's own work; when they do not fit, the run says so here.
+    // A revision leaves the symbols it did not touch where the previous version had them.
+    let designPlan;
+    try {
+      designPlan = toDesignIr(circuit, { passives, layout, footprints, antenna, summary: circuit.summary, bindings: circuit.bindings, fixed: base ? Object.fromEntries(base.designPlan.components.map(component => [component.ref, component.placement])) : {} });
+    } catch (error) {
+      return { status: 'design_failed', stage: 'schematic', circuit, layout, errors: [error.message], history };
+    }
     const ir = validateDesignIr(designPlan);
     if (ir.status !== 'ready') return { status: 'design_failed', stage: 'design_ir', circuit, layout, errors: ir.errors, history };
+    if (base) {
+      changePlan.placement = diffPlacement(base.designPlan, designPlan);
+      if (!changePlan.touchedRefs.length && !changePlan.touchedNets.length && !changePlan.placement.moved.length && !changePlan.placement.outlineChanged) {
+        return { status: 'design_failed', stage: 'revision', circuit, layout, changePlan, errors: ['新设计和上一版完全一样，修改要求没有落实。'], history };
+      }
+    }
+    // Devices the Agent learned but nobody reviewed yet are marked as such in the result.
+    const audited = new Set(auditedCatalog().map(device => device.supplierPart));
+    const catalogUsed = circuit.components.filter(component => component.part.supplierPart).map(component => component.part.supplierPart);
     return {
       status: 'planned',
       designPlan,
@@ -397,12 +585,20 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         summary: circuit.summary,
         history,
         passives: [...passives].map(([ref, part]) => ({ ref, ...part })),
-        catalogUsed: circuit.components.filter(component => component.part.supplierPart).map(component => component.part.supplierPart),
+        catalogUsed,
+        unaudited: catalogUsed.filter(part => !audited.has(part)),
+        bindings: circuit.bindings,
+        devices: deviceMap(circuit, catalog, passives),
+        rails: circuit.power ?? [],
+        requirementChecks: requirementCheck,
+        circuit,
+        layout,
+        // A revision only: what changed against the delivered board, and what the model said it would change.
+        changePlan,
+        declaredChanges,
       },
     };
   };
-
-  return design;
 }
 
-module.exports = { auditedCatalog, createDesigner, learnedCatalog, validateCircuit };
+module.exports = { auditedCatalog, createDesigner, learnedCatalog, validateCircuit, withAuditedFirst };

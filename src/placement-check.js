@@ -31,9 +31,9 @@ function rectangleGap(a, b) {
  * pad-to-pad spacing between every pair of components, and every pad staying inside the board outline.
  * `devices` are library geometry records ({ partNumber, footprintPads in mil }) as the EDA returns them.
  *
- * shortcut: the EDA's own DRC is the arbiter of spacing and its pad-to-pad rule is not fully predictable
- * (it accepted a 14.3 mil gap in a verified run while reporting 0.6 mm elsewhere), so this pre-check only rejects
- * what is certainly too close; raise the threshold once the rule is established from DRC settings.
+ * shortcut: the EDA's own DRC is the arbiter of spacing. Its default rule reported a clearance of 0.59843 on
+ * 2026-12-10, which is 6 mil in the units the DRC reports, so this 13 mil pre-check only rejects what is
+ * certainly too close; raise the threshold once more DRC settings have been read from real boards.
  */
 function placementIssues(designIr, devices, { clearanceMil = 13, edgeMarginMil = 20 } = {}) {
   const issues = [];

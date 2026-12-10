@@ -2,33 +2,121 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { validateRequirements } = require('../src/requirements');
+const { checkRequirements, describeRequirements, validateRequirements } = require('../src/requirements');
 const { selectDevice } = require('../src/devices');
 
-test('complete power and function requirements validate as ready', () => {
-  const result = validateRequirements({
-    schemaVersion: 1,
-    description: 'USB-C 供电，3.3V，一个 LED',
-    power: { inputVoltageV: 5, outputVoltageV: 3.3 },
-    functions: [{ type: 'indicator_led', count: 1 }],
-    constraints: { layers: 2 },
-  });
-  assert.equal(result.status, 'ready');
-  assert.equal(result.requirements.power.outputVoltageV, 3.3);
-  assert.deepEqual(result.requirements.functions, [{ type: 'indicator_led', count: 1 }]);
+const requirement = overrides => validateRequirements({
+  schemaVersion: 2,
+  description: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO',
+  power: { inputVoltageV: null, outputVoltageV: null },
+  functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
+  connections: [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }],
+  constraints: {},
+  ...overrides,
 });
 
-test('missing output voltage asks for clarification and does not produce requirements', () => {
-  const result = validateRequirements({
-    schemaVersion: 1,
-    description: 'USB-C 供电的小板',
-    power: { inputVoltageV: 5 },
-    functions: [{ type: 'indicator_led', count: 1 }],
-  });
-  assert.equal(result.status, 'needs_clarification');
-  assert.deepEqual(result.missing, ['power.outputVoltageV']);
-  assert.match(result.questions[0], /输出电压/);
-  assert.equal('requirements' in result, false);
+test('a requirement validates as a whole: functions, wiring requests, and voltages the user did or did not state', () => {
+  const result = requirement();
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(result.requirements.connections, [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }]);
+  assert.deepEqual(describeRequirements(result.requirements), [
+    '功能 0：mcu_esp32c3（ESP32-C3） × 1',
+    '功能 1：i2c_temperature_humidity_sensor（SHT30） × 1',
+    '连接 0：ALERT 接到 GPIO',
+  ]);
+  const stated = requirement({ power: { inputVoltageV: 5, outputVoltageV: 3.3 }, connections: [] });
+  assert.deepEqual(describeRequirements(stated.requirements).slice(-2), ['输入电压 5 V', '输出电压 3.3 V']);
+});
+
+// A board whose devices fix their own supply voltage used to be stopped here with a question about it.
+// Whether a missing voltage matters is now the designer's call, so parsing never asks on its own.
+test('a missing voltage is not a question at parse time, and malformed structures are still refused', () => {
+  const unstated = requirement({ power: { inputVoltageV: null, outputVoltageV: null } });
+  assert.equal(unstated.status, 'ready');
+  assert.equal(unstated.requirements.power.outputVoltageV, null);
+
+  const broken = [
+    [{ schemaVersion: 1 }, /schemaVersion 必须为 2/],
+    [{ functions: [] }, /functions 必须是非空数组/],
+    [{ functions: [{ type: 'LED', count: 1, device: null }] }, /functions\[0\]\.type 必须是 snake_case/],
+    [{ functions: [{ type: 'led', count: 0, device: null }] }, /count 必须是正整数/],
+    [{ connections: [{ from: { device: null, pin: null }, to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
+    [{ connections: [{ from: 'SHT30.ALERT', to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
+    [{ power: { inputVoltageV: '5V', outputVoltageV: null } }, /power\.inputVoltageV 必须是/],
+    [{ constraints: { size: 'small' } }, /constraints\.size 不是支持的约束字段/],
+  ];
+  for (const [overrides, expected] of broken) {
+    const result = requirement(overrides);
+    assert.equal(result.status, 'invalid', JSON.stringify(overrides));
+    assert.match(result.errors.join('\n'), expected);
+  }
+});
+
+// The circuit and the readback of the same board: U1 is the module, U2 the sensor, R1 a pull-up the
+// library picked. The bindings are the designer's own claim about which pins answer which requirement.
+const CIRCUIT = {
+  netlist: { U1: { '3': '3V3', '5': 'GPIO0', '8': '3V3', '36': '' }, U2: { '1': 'SDA', '3': 'GPIO0', '5': '3V3', '8': 'GND' }, R1: { '1': '3V3', '2': 'SDA' } },
+  devices: {
+    U1: { name: 'ESP32-C3-MINI-1-H4X', description: 'ESP32-C3 Wi-Fi / 蓝牙模组', pins: { '3': '3V3', '5': 'GPIO0', '8': 'EN', '36': 'GND' } },
+    U2: { name: 'SHT30-DIS-B2.5KS', description: 'SHT30 I2C 温湿度传感器', pins: { '1': 'SDA', '3': 'ALERT', '5': 'VDD', '8': 'VSS' } },
+    R1: { name: '0603WAF4701T5E', description: null, pins: {} },
+  },
+  bindings: { functions: [{ index: 0, refs: ['U1'] }, { index: 1, refs: ['U2'] }], connections: [{ index: 0, from: 'U2.3', to: 'U1.5' }] },
+  rails: [{ net: '3V3', voltageV: 3.3 }],
+};
+
+test('"ALERT 接 GPIO" is checked pin by pin against the netlist, on the design and on the EDA readback alike', () => {
+  const requirements = requirement().requirements;
+  const check = bindings => checkRequirements(requirements, { ...CIRCUIT, bindings });
+  const passed = check(CIRCUIT.bindings);
+  assert.equal(passed.ok, true);
+  assert.deepEqual(passed.checks.map(item => [item.id, item.ok]), [['functions[0]', true], ['functions[1]', true], ['connections[0]', true]]);
+  assert.match(passed.checks[2].evidence, /U2\.3 与 U1\.5 同在网络 GPIO0/);
+
+  // The EDA readback agrees with the design, or it does not: the same check runs on what came back.
+  const readback = { ...CIRCUIT, netlist: { ...CIRCUIT.netlist, U2: { ...CIRCUIT.netlist.U2, '3': '' } } };
+  assert.equal(checkRequirements(requirements, readback).checks[2].ok, false);
+  assert.match(checkRequirements(requirements, readback).checks[2].evidence, /不在同一个网络/);
+
+  const rejected = [
+    [{ connections: [] }, /设计没有为这条连接要求恰好给出一条绑定/],
+    [{ connections: [{ index: 0, from: 'U2.1', to: 'U1.5' }] }, /U2\.1 名称与“ALERT”不符/],
+    [{ connections: [{ index: 0, from: 'U2.3', to: 'U1.8' }] }, /U1\.8 名称与“GPIO”不符/],
+    [{ connections: [{ index: 0, from: 'U2.3', to: 'U2.1' }] }, /U2\.1 名称与“GPIO”不符/],
+    [{ connections: [{ index: 0, from: 'U2.9', to: 'U1.5' }] }, /U2\.9 不在网表里/],
+    [{ functions: [{ index: 0, refs: ['R1'] }, { index: 1, refs: ['U2'] }] }, /只有 0 个绑定器件的名称与“ESP32-C3”相符，需要 1 个/],
+    [{ functions: [{ index: 0, refs: ['U9'] }, { index: 1, refs: ['U2'] }] }, /绑定了网表里不存在的器件：U9/],
+    [{ functions: [{ index: 0, refs: ['U1'] }] }, /functions\[1\].*设计没有为这条功能恰好给出一条绑定/],
+  ];
+  for (const [override, expected] of rejected) {
+    const result = check({ ...CIRCUIT.bindings, ...override });
+    assert.equal(result.ok, false, JSON.stringify(override));
+    assert.match(result.checks.filter(item => !item.ok).map(item => `${item.id} ${item.evidence}`).join('\n'), expected);
+  }
+});
+
+// Case A stopped five times on "只有 0 个绑定器件的名称与“LED”相符": the library's red LED is KT-0603R, and
+// only its datasheet says that it is an LED.
+test('a device the user named by what it is, is recognised by its name, its description, or what its datasheet says', () => {
+  const led = { ...CIRCUIT, devices: { ...CIRCUIT.devices, R1: { name: 'KT-0603R', description: '0603-0.6 红光', facts: 'LED must be driven at rated current with a series current-limiting resistor.', pins: {} } } };
+  const requirements = requirement({ functions: [{ type: 'indicator_led', count: 1, device: 'LED' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }], connections: [] }).requirements;
+  const check = checkRequirements(requirements, { ...led, bindings: { functions: [{ index: 0, refs: ['R1'] }, { index: 1, refs: ['U2'] }], connections: [] } });
+  assert.equal(check.ok, true);
+  assert.match(check.checks[0].evidence, /由 R1 实现/);
+  // Without that knowledge the same binding is still refused.
+  const { facts, ...bare } = led.devices.R1;
+  assert.match(checkRequirements(requirements, { ...led, devices: { ...led.devices, R1: bare }, bindings: { functions: [{ index: 0, refs: ['R1'] }, { index: 1, refs: ['U2'] }], connections: [] } }).checks[0].evidence, /只有 0 个绑定器件的名称与“LED”相符/);
+});
+
+test('a voltage the user stated has to be a rail of the design; a floating binding does not count', () => {
+  const requirements = requirement({ power: { inputVoltageV: 5, outputVoltageV: 3.3 } }).requirements;
+  const checks = bindings => checkRequirements(requirements, { ...CIRCUIT, bindings }).checks;
+  const [output, input] = checks(CIRCUIT.bindings).slice(-2).reverse();
+  assert.deepEqual([output.text, output.ok, input.text, input.ok], ['输出电压 3.3 V', true, '输入电压 5 V', false]);
+  assert.match(input.evidence, /设计里的电源轨：3V3 3\.3 V/);
+
+  const floating = { ...CIRCUIT, netlist: { ...CIRCUIT.netlist, U1: { ...CIRCUIT.netlist.U1, '3': '', '5': '', '8': '', '36': '' } } };
+  assert.match(checkRequirements(requirements, { ...floating, bindings: CIRCUIT.bindings }).checks[0].evidence, /绑定的器件没有接线：U1/);
 });
 
 test('exact pin-count constraints reject the first fuzzy-search 1x4 candidate', () => {

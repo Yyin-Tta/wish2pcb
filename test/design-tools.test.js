@@ -36,7 +36,8 @@ test('Passive part numbers follow the library naming rules and a part is chosen 
   assert.equal(capacitanceCode(100000), '104');
   assert.equal(capacitanceCode(1000000), '105');
   assert.deepEqual(candidateNames({ kind: 'resistor', ohms: 10000, package: '0603' }), ['0603WAF1002T5E']);
-  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 1000000, package: '0603' }), ['CC0603KRX7R9BB105', 'CL10A105KB8NNNC']); // every series known for the package
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 1000000, package: '0603' }), ['CC0603KRX7R9BB105', 'CL10A105KB8NNNC', 'CL10A105KP8NNNC']); // every series known for the package
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 10000000, package: '0805' }), ['CL21A106KAYNNNE']); // 10 µF, the ESP32-C3 decoupling the Agent could not select before
   assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 100000, package: '1206' }), []);
 
   const spec = { ref: 'R4', kind: 'resistor', ohms: 10000, package: '0603' };
@@ -57,6 +58,34 @@ test('Passive part numbers follow the library naming rules and a part is chosen 
   assert.equal(capacitor.status, 'no_match');
   assert.ok(capacitor.considered[0].reasons.includes('耐压未知'));
   assert.ok(!capacitor.considered[0].reasons.some(reason => reason.includes('undefined')));
+});
+
+// The library returned C15850 on 2026-12-10 as a real basic 10 µF 0805 whose library name carries the LCSC number
+// as a suffix. Matching the name exactly had rejected it, which is why 10 µF could not be selected.
+test('a real basic part whose library name ends in its LCSC number is selectable; the voltage asked for and a stable dielectric are still enforced', () => {
+  const spec = { ref: 'C5', kind: 'capacitor', pF: 10000000, package: '0805', minVoltageV: 6.6 };
+  const library = [
+    { supplierPart: 'C2980800', name: 'CL21A106KAYNNNE', manufacturerPart: 'CL21A106KAYNNNE', manufacturer: null, attributes: { 'Supplier Footprint': '0805' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] },
+    { supplierPart: 'C2922480', name: 'CL21A106KAYNNNE_C2922480', manufacturerPart: 'CL21A106KAYNNNE', manufacturer: 'SAMSUNG(三星)', attributes: { Value: '10uF', 'Voltage Rating': '25V', 'Temperature Coefficient': 'X5R', 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': '0805' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] },
+    { supplierPart: 'C15850', name: 'CL21A106KAYNNNE_C15850', manufacturerPart: 'CL21A106KAYNNNE', manufacturer: 'SAMSUNG(三星)', attributes: { Value: '10uF', 'Tolerance': '±10%', 'Voltage Rating': '25V', 'Temperature Coefficient': 'X5R', 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': '0805' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] },
+  ];
+  const [chosen] = selectPassives([spec], [{ ref: 'C5', candidates: library }]);
+  assert.equal(chosen.status, 'selected');
+  assert.equal(chosen.supplierPart, 'C15850');
+  assert.ok(chosen.considered[0].reasons.includes('不是带厂商信息的真实料号'));
+  assert.ok(chosen.considered[1].reasons.includes('不是基础库器件（Extended Part）'));
+
+  // The designer does not name a dielectric: any X-class MLCC is fine, Y5V is not.
+  const tenVolt = { ...library[2], supplierPart: 'C19702', name: 'CL10A106KP8NNNC', manufacturerPart: 'CL10A106KP8NNNC', attributes: { ...library[2].attributes, 'Voltage Rating': '10V', 'Supplier Footprint': '0603' } };
+  const y5v = { ...tenVolt, supplierPart: 'C-y5v', attributes: { ...tenVolt.attributes, 'Temperature Coefficient': 'Y5V' } };
+  const [anyStable] = selectPassives([{ ref: 'C6', kind: 'capacitor', pF: 10000000, package: '0603', minVoltageV: 6.6 }], [{ ref: 'C6', candidates: [y5v, tenVolt] }]);
+  assert.equal(anyStable.status, 'selected');
+  assert.equal(anyStable.supplierPart, 'C19702');
+  assert.ok(anyStable.considered[0].reasons.some(reason => reason.includes('介质 Y5V 不是')));
+  // Twice the voltage of a 5 V rail is more than a 10 V part is allowed to cover here.
+  const [tooLow] = selectPassives([{ ref: 'C7', kind: 'capacitor', pF: 10000000, package: '0603', minVoltageV: 11 }], [{ ref: 'C7', candidates: [tenVolt] }]);
+  assert.equal(tooLow.status, 'no_match');
+  assert.ok(tooLow.considered[0].reasons.includes('耐压 10V 低于 11 V'));
 });
 
 test('Placement pre-check compares real library footprints: spacing between components and pads inside the board', () => {

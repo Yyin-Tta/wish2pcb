@@ -34,13 +34,6 @@ const DOCUMENTS = Object.freeze({
   library: { name: 'JLCEDA 器件库只读回读（2026-12-09）', evidence: 'test/fixtures/library-geometry-2026-12-09.json' },
 });
 
-/**
- * Function IDs the requirement parser is told to reuse, so one function keeps the same ID across runs;
- * functions outside this list get a snake_case name of the model's own.
- * shortcut: hand-listed IDs from the template era; the model-driven designer does not need them.
- */
-const KNOWN_FUNCTION_IDS = Object.freeze([['indicator_led', 'LED 指示灯'], ['mcu_esp32c3', 'ESP32-C3 主控'], ['i2c_temperature_sensor', 'I2C 温湿度传感器']]);
-
 const ESP32_C3_MINI_1_H4X = Object.freeze({
   supplierPart: 'C41349510',
   name: 'ESP32-C3-MINI-1-H4X',
@@ -185,6 +178,6 @@ function verifyLandPattern(landPattern, libraryPads, { toleranceMM = 0.05 } = {}
 }
 
 module.exports = {
-  AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, KNOWN_FUNCTION_IDS, SHT30_DIS, TLV75533,
+  AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533,
   listKnownDevices, loadLearnedDevices, sizeI2cPullup, verifyLandPattern,
 };

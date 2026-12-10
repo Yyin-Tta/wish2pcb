@@ -72,6 +72,7 @@ return {
   vias: vias.map(via => ({ id: via.getState_PrimitiveId(), net: via.getState_Net(), x: via.getState_X(), y: via.getState_Y(), diameter: via.getState_Diameter?.(), drill: via.getState_Drill?.() })),
   saved,
   routingCompleted: true,
-  pcbVerified: postDrc?.state === 'passed' && postDrc?.totalCount === 0,
-  scope: { routingComplete: true, freshPcbDrc: postDrc?.state === 'passed' && postDrc?.totalCount === 0, manufacturingExports: false, productionReady: false },
+  // A board with copper inside a keepout is not verified, whatever the DRC says about it.
+  pcbVerified: postDrc?.state === 'passed' && postDrc?.totalCount === 0 && keepoutViolations.length === 0,
+  scope: { routingComplete: true, freshPcbDrc: postDrc?.state === 'passed' && postDrc?.totalCount === 0 && keepoutViolations.length === 0, manufacturingExports: false, productionReady: false },
 };

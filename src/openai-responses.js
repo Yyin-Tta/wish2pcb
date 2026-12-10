@@ -1,27 +1,41 @@
 'use strict';
 
-const { KNOWN_FUNCTION_IDS } = require('./device-knowledge');
+const { SCHEMA_VERSION, validateRequirements } = require('./requirements');
 
+const ENDPOINT = {
+  type: 'object', additionalProperties: false, required: ['device', 'pin'],
+  properties: { device: { type: ['string', 'null'] }, pin: { type: ['string', 'null'] } },
+};
 const REQUIREMENTS_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['schemaVersion', 'description', 'power', 'functions', 'constraints'],
+  required: ['schemaVersion', 'description', 'power', 'functions', 'connections', 'constraints'],
   properties: {
-    schemaVersion: { type: 'integer', enum: [1] },
+    schemaVersion: { type: 'integer', enum: [SCHEMA_VERSION] },
     description: { type: 'string' },
     power: {
       type: 'object', additionalProperties: false,
       required: ['inputVoltageV', 'outputVoltageV'],
       properties: { inputVoltageV: { type: ['number', 'null'] }, outputVoltageV: { type: ['number', 'null'] } },
     },
-    functions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'count'], properties: { type: { type: 'string' }, count: { type: 'integer' } } } },
+    functions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'count', 'device'], properties: { type: { type: 'string' }, count: { type: 'integer' }, device: { type: ['string', 'null'] } } } },
+    connections: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['from', 'to'], properties: { from: ENDPOINT, to: ENDPOINT } } },
     constraints: { type: 'object', additionalProperties: false, required: ['layers', 'interfaces', 'usbProgramming'], properties: { layers: { type: ['integer', 'null'] }, interfaces: { type: ['array', 'null'], items: { type: 'string' } }, usbProgramming: { type: ['boolean', 'null'] } } },
   },
 };
 
+const PARSE_INSTRUCTIONS = [
+  '把用户硬件需求整理为 JSON。',
+  '- description：用一句话复述这块板要做什么。',
+  '- functions：用户要求的功能，每项 {type, count, device}。type 是含义明确的 snake_case 功能 ID（例如 indicator_led、mcu_esp32c3、i2c_temperature_humidity_sensor），不要把器件名称直接当功能 ID；count 是数量；device 是用户为这个功能点名的器件型号或类别，按原文写（如 "ESP32-C3"、"SHT30"、"LED"），没有点名则为 null。给板上其他电路供电的事项（USB-C 供电、稳压、LDO）只写在 power 里，不要列为 functions；但这块板本身就是一个电源时（例如“稳压电源板”），稳压输出是它的功能，要列为一条（如 regulated_power_supply）。',
+  '- connections：用户明确要求的接线，每项 {from:{device,pin}, to:{device,pin}}。device、pin 都按原文的写法填，只写名称本身（例如“ALERT 接 GPIO”记为 from {device:null, pin:"ALERT"}、to {device:null, pin:"GPIO"}）；用户没有点名的那一项填 null。没有接线要求时为 []。',
+  '- power：inputVoltageV、outputVoltageV 是用户明确说出的电压，单位 V；用户没有说的填 null，禁止猜测。',
+  '无法确定的信息填 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。',
+].join('\n');
+
 // Answers to the Agent's own questions are design details, not new functions. Without this note the parser
 // turns "ALERT 接 GPIO" into a function in 1 of 3 runs; with the strict rule it kept to the request in 3 of 3.
-const DIALOGUE_NOTE = '（以下是用户与 Agent 的对话：第一行是用户的原始需求，之后每一行是用户对 Agent 提问的回答。\n规则：functions 只从第一行的原始需求中提取。回答行只用于补全 power、constraints 等字段，例如回答里出现的电压；回答行里提到的接线、器件引脚、参数都不是功能，不得写入 functions。）\n';
+const DIALOGUE_NOTE = '（以下是用户与 Agent 的对话：第一行是用户的原始需求，之后每一行是用户对 Agent 提问的回答。\n规则：functions 只从第一行的原始需求中提取。回答行只用于补全被问到的事项：power、constraints 等字段，以及用户在回答里明确给出的接线要求（写入 connections）；回答行里提到的器件、引脚、参数都不是功能，不得写入 functions。）\n';
 
 function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000,
   schema = REQUIREMENTS_SCHEMA,
@@ -38,7 +52,7 @@ function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = pr
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({
         model,
-        instructions: instructions ?? `把用户硬件需求整理为 JSON。functions[].type 必须使用规范 snake_case 功能 ID。已定义的规范 ID：${KNOWN_FUNCTION_IDS.map(([id, meaning]) => `${id}（${meaning}）`).join('、')}；需求提到这些功能时必须使用对应 ID（例如“一个 LED 指示灯”输出 indicator_led，不是 LED、led 或 indicator）。其他功能若没有已定义的规范 ID，使用含义明确的 snake_case 描述，不要把器件名称当功能 ID。USB-C 供电、稳压、LDO 等电源事项只写在 power 里，不要列为 functions。缺失关键需求时，将对应字段设为 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。`,
+        instructions: instructions ?? PARSE_INSTRUCTIONS,
         input: input(text, context),
         text: { format: { type: 'json_schema', name: schemaName, strict: true, schema } },
       }),
@@ -53,4 +67,28 @@ function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = pr
   };
 }
 
-module.exports = { createResponsesParser, REQUIREMENTS_SCHEMA };
+/**
+ * The parser with its own check behind it: a model answer the validator refuses is handed back with the errors,
+ * at most `maxAttempts` times. Model output varies from call to call, and "not a valid requirement" is worth
+ * one correction, not the end of the run.
+ */
+function createRequirementParser({ maxAttempts = 3, ...parserOptions } = {}) {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) throw new TypeError('maxAttempts must be a positive integer.');
+  return async function parseAndValidate(text, context = {}) {
+    let feedback = [];
+    for (let attempt = 1; ; attempt += 1) {
+      const instructions = feedback.length
+        ? `${parserOptions.instructions ?? PARSE_INSTRUCTIONS}\n上一次输出没有通过确定性校验：${feedback.join(' ')}请修正后重新输出，仍然只输出 JSON。`
+        : parserOptions.instructions;
+      const parsed = await createResponsesParser({ ...parserOptions, instructions })(text, context);
+      const validation = validateRequirements(parsed.requirements);
+      if (validation.status !== 'invalid' || attempt >= maxAttempts) return parsed;
+      feedback = validation.errors;
+    }
+  };
+}
+
+// A revision is parsed against the requirement the board was designed from: the model updates that object.
+const REVISION_INSTRUCTIONS = `${PARSE_INSTRUCTIONS}\n这是一次改版。input 是一个 JSON 对象：originalRequest 是用户最初的需求，previousRequirement 是当时整理出的需求对象，revision 是这次的修改要求，answers 是用户对 Agent 提问的回答（可能为空）。请输出修改后的完整需求对象：在 previousRequirement 的基础上只改与修改要求有关的项（数量、接线、电压、功能、约束），其余各项原样保留，功能的 type 和顺序不要变，修改要求没有提到的接线要求不要删除。`;
+
+module.exports = { PARSE_INSTRUCTIONS, REVISION_INSTRUCTIONS, REQUIREMENTS_SCHEMA, createRequirementParser, createResponsesParser };

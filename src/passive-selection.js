@@ -6,14 +6,14 @@ const { createEdaActions } = require('./eda-actions');
 
 /**
  * How to spell a passive so the library search finds the real part. Each series hit the library on
- * 2026-12-10, but not every value resolves to a selectable basic part (1 µF 0603 X7R is an extended part,
- * 10 µF X5R only exists as records without manufacturer data); see docs/eda-notes.md. Every hit is still
- * checked attribute by attribute before it is selected.
+ * 2026-12-10, but not every value resolves to a selectable basic part (1 µF 0603 X7R is an extended part);
+ * see docs/eda-notes.md. Every hit is still checked attribute by attribute before it is selected.
  */
 const RESISTOR_SERIES = Object.freeze({ '0603': code => `0603WAF${code}T5E` }); // UNI-ROYAL, 1 %, 100 mW
 const CAPACITOR_SERIES = Object.freeze({
   '0603|X7R': code => `CC0603KRX7R9BB${code}`, // YAGEO, 50 V
   '0603|X5R': code => `CL10A${code}KB8NNNC`, // Samsung, 50 V
+  '0603|X5R 10V': code => `CL10A${code}KP8NNNC`, // Samsung, 10 V: the only basic 10 µF in 0603 the library returned on 2026-12-10
   '0805|X5R': code => `CL21A${code}KAYNNNE`, // Samsung, 25 V
 });
 
@@ -68,11 +68,14 @@ const parsePercent = text => {
   return match ? Number(match[1]) : null;
 };
 
+/** A library name with its LCSC-number suffix removed: real basic parts are named CL21A106KAYNNNE_C15850. */
+const baseName = text => String(text ?? '').toUpperCase().replace(/_C\d+$/, '');
+
 /** Why one library candidate does or does not satisfy the spec; an empty list means it does. */
 function rejectionReasons(spec, candidate) {
   const attributes = candidate.attributes ?? {};
   const reasons = [];
-  if (String(candidate.name ?? '').toUpperCase() !== String(candidate.manufacturerPart ?? '').toUpperCase() || !candidate.manufacturer) reasons.push('不是带厂商信息的真实料号');
+  if (baseName(candidate.name) !== baseName(candidate.manufacturerPart) || !candidate.manufacturer) reasons.push('不是带厂商信息的真实料号');
   if (spec.kind === 'resistor') {
     const ohms = parseOhms(attributes.Value);
     if (ohms !== spec.ohms) reasons.push(`阻值 ${attributes.Value ?? '未知'} 不等于 ${spec.ohms} Ω`);
@@ -84,7 +87,9 @@ function rejectionReasons(spec, candidate) {
     const volts = parseVolts(attributes['Voltage Rating']);
     if (volts === null) reasons.push('耐压未知');
     else if (volts < spec.minVoltageV) reasons.push(`耐压 ${attributes['Voltage Rating']} 低于 ${spec.minVoltageV} V`);
-    if (!String(attributes['Temperature Coefficient'] ?? '').toUpperCase().includes(spec.dielectric)) reasons.push(`介质 ${attributes['Temperature Coefficient'] ?? '未知'} 不是 ${spec.dielectric}`);
+    // Without a dielectric of its own a capacitor still has to be a stable X-class MLCC, never Y5V or Z5U.
+    const dielectric = String(attributes['Temperature Coefficient'] ?? '').toUpperCase();
+    if (!(spec.dielectric ? dielectric.includes(spec.dielectric) : /^X\d[A-Z]$/.test(dielectric))) reasons.push(`介质 ${attributes['Temperature Coefficient'] ?? '未知'} 不是 ${spec.dielectric ?? 'X5R、X7R 一类'}`);
   }
   if (!String(attributes['Supplier Footprint'] ?? '').includes(spec.package)) reasons.push(`封装 ${attributes['Supplier Footprint'] ?? '未知'} 不是 ${spec.package}`);
   if (attributes['JLCPCB Part Class'] !== 'Basic Part') reasons.push(`不是基础库器件（${attributes['JLCPCB Part Class'] ?? '未知'}）`);

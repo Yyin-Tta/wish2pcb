@@ -1,18 +1,23 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createResponsesParser } = require('../src/openai-responses');
+const { PARSE_INSTRUCTIONS, REQUIREMENTS_SCHEMA, createRequirementParser, createResponsesParser } = require('../src/openai-responses');
+
+const PARSED = { schemaVersion: 2, description: 'x', power: { inputVoltageV: 5, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1, device: 'LED' }], connections: [], constraints: {} };
+const okResponse = (requirements, extra = {}) => async () => new Response(JSON.stringify({ id: 'resp_test', model: 'test-model-2026-01', output_text: JSON.stringify(requirements), ...extra }), { status: 200, headers: { 'content-type': 'application/json' } });
 
 test('Responses parser uses configured endpoint/model and retains returned model provenance', async () => {
   let request;
   const parse = createResponsesParser({ apiKey: 'test-key', model: 'test-model', baseUrl: 'https://example.test/v1/', fetchImpl: async (url, init) => {
     request = { url, init };
-    return new Response(JSON.stringify({ id: 'resp_test', model: 'test-model-2026-01', output_text: JSON.stringify({ schemaVersion: 1, description: 'x', power: { inputVoltageV: 5, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1 }], constraints: {} }) }), { status: 200, headers: { 'content-type': 'application/json' } });
+    return okResponse(PARSED)();
   } });
   const result = await parse('3.3V LED');
   assert.equal(request.url, 'https://example.test/v1/responses');
   assert.equal(request.init.headers.Authorization, 'Bearer test-key');
-  assert.equal(JSON.parse(request.init.body).model, 'test-model');
+  const body = JSON.parse(request.init.body);
+  assert.equal(body.model, 'test-model');
+  assert.equal(body.instructions, PARSE_INSTRUCTIONS);
   assert.equal(result.model.version, 'test-model-2026-01');
   assert.equal(result.model.responseId, 'resp_test');
   assert.equal(result.requirements.power.outputVoltageV, 3.3);
@@ -28,22 +33,46 @@ test('Responses parser reports provider errors without inventing requirements', 
   await assert.rejects(parse('anything'), /HTTP 401: bad key/);
 });
 
-const { validateRequirements } = require('../src/requirements');
-test('nullable input voltage is treated as unspecified while output remains a clarification gate', () => {
-  const missing = validateRequirements({ schemaVersion: 1, description: 'board', power: { inputVoltageV: null, outputVoltageV: null }, functions: [{ type: 'indicator_led', count: 1 }] });
-  assert.equal(missing.status, 'needs_clarification');
-  const specified = validateRequirements({ schemaVersion: 1, description: 'board', power: { inputVoltageV: null, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1 }] });
-  assert.equal(specified.status, 'ready');
-  assert.equal(specified.requirements.power.inputVoltageV, null);
-});
-
 test('Responses parser tells the model which lines are answers to the Agent when clarification answers exist', async () => {
   let input;
   const parse = createResponsesParser({ apiKey: 'k', model: 'm', fetchImpl: async (_url, init) => {
     input = JSON.parse(init.body).input;
-    return new Response(JSON.stringify({ model: 'm', output_text: JSON.stringify({ schemaVersion: 1, description: 'x', power: { inputVoltageV: 5, outputVoltageV: 3.3 }, functions: [], constraints: {} }) }), { status: 200 });
+    return okResponse(PARSED)();
   } });
   await parse('原始需求', { answers: ['ALERT 接 GPIO'] });
   assert.match(input, /之后每一行是用户对 Agent 提问的回答/);
   assert.ok(input.endsWith('原始需求\nALERT 接 GPIO'));
+});
+
+// The requirement has to be able to say "ALERT 接 GPIO", and it must not force a voltage the user never gave.
+test('the schema offered to the model carries wiring requests and nullable voltages, and the instructions say when to fill them', () => {
+  const { required, properties } = REQUIREMENTS_SCHEMA;
+  assert.deepEqual(required, ['schemaVersion', 'description', 'power', 'functions', 'connections', 'constraints']);
+  assert.deepEqual(properties.connections.items.required, ['from', 'to']);
+  assert.deepEqual(properties.connections.items.properties.from.properties.device.type, ['string', 'null']);
+  assert.deepEqual(properties.power.properties.outputVoltageV.type, ['number', 'null']);
+  assert.match(PARSE_INSTRUCTIONS, /“ALERT 接 GPIO”记为 from \{device:null, pin:"ALERT"\}、to \{device:null, pin:"GPIO"\}/);
+  assert.match(PARSE_INSTRUCTIONS, /用户没有说的填 null，禁止猜测/);
+});
+
+// A real run ended with "invalid" because the model answered a power board with an empty list of functions.
+// The check stands, but the model gets the errors back and one more chance before the run gives up.
+test('a requirement the validator refuses is handed back to the model with the errors, before the run gives up', async () => {
+  const requests = [];
+  const answers = [{ ...PARSED, functions: [] }, { ...PARSED, functions: [], schemaVersion: 1 }, PARSED];
+  const parse = createRequirementParser({ apiKey: 'k', model: 'm', fetchImpl: async (_url, init) => {
+    requests.push(JSON.parse(init.body));
+    return okResponse(answers[requests.length - 1])();
+  } });
+  const result = await parse('USB-C 供电的稳压电源板');
+  assert.equal(result.requirements.functions.length, 1);
+  assert.equal(requests.length, 3);
+  assert.equal(requests[0].instructions, PARSE_INSTRUCTIONS);
+  assert.match(requests[1].instructions, /functions 必须是非空数组。请修正后重新输出/);
+  assert.match(requests[2].instructions, /schemaVersion 必须为 2。 functions 必须是非空数组。请修正后重新输出/);
+
+  // Still invalid after the last attempt: the last answer goes back and the caller reports it.
+  const stuck = createRequirementParser({ apiKey: 'k', model: 'm', maxAttempts: 2, fetchImpl: async () => okResponse({ ...PARSED, functions: [] })() });
+  assert.deepEqual((await stuck('x')).requirements.functions, []);
+  assert.throws(() => createRequirementParser({ apiKey: 'k', model: 'm', maxAttempts: 0 }), /maxAttempts/);
 });

@@ -8,7 +8,7 @@ const refs = new Set();
 for (const item of design) {
   if (!item || typeof item.ref !== 'string' || typeof item.part !== 'string' ||
       !Number.isFinite(item.x) || !Number.isFinite(item.y) || !item.nets || typeof item.nets !== 'object') {
-    throw new Error('every design item needs ref, part, finite coordinates and pin connections');
+    throw new Error('every design item needs ref, finite coordinates and pin connections');
   }
   if (refs.has(item.ref)) throw new Error(`duplicate designator ${item.ref}`);
   refs.add(item.ref);
@@ -16,6 +16,57 @@ for (const item of design) {
     if (!pin || !(net === null || (typeof net === 'string' && net.length > 0))) {
       throw new Error(`invalid connection declaration ${item.ref}.${pin}`);
     }
+  }
+}
+// A revision brings a schematic that already holds a design to the target one: components that are already right
+// stay exactly where they are, the others are removed and placed again below. `expectBefore` is the netlist the
+// schematic must still read back as before anything is touched; `null` trusts whatever is there.
+const converge = args.converge;
+if (converge !== undefined && (!converge || typeof converge !== 'object' || Array.isArray(converge) ||
+    !Object.hasOwn(converge, 'expectBefore') || !(converge.expectBefore === null || (typeof converge.expectBefore === 'object' && !Array.isArray(converge.expectBefore))))) {
+  throw new Error('converge must be { expectBefore: { ref: { pin: net } } | null } when given');
+}
+const revision = { kept: [], removed: [], before: null };
+if (converge) {
+  // The schematic is found by its UUID: a project can hold more than one schematic with the same name.
+  if (typeof args.schematicUuid !== 'string' || !args.schematicUuid) throw new Error('converge requires schematicUuid');
+  if (!(await eda.dmt_Project.openProject(projectId))) throw new Error('openProject failed for ' + projectId);
+  if (!(await eda.dmt_Project.waitForReady(projectId, 60000))) throw new Error('project did not become ready');
+  const opened = await eda.dmt_Schematic.getSchematicInfo(args.schematicUuid);
+  if (opened?.parentProjectUuid !== projectId || opened.name !== schematicName) throw new Error('the delivered schematic is no longer in the project under that name: ' + args.schematicUuid);
+  const page = opened.page?.find(item => item.name === pageName);
+  if (!page?.uuid) throw new Error('schematic page not found in the open project: ' + schematicName + '/' + pageName);
+  const tabId = await eda.dmt_EditorControl.openDocument(page.uuid);
+  if (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId, 60000))) throw new Error('schematic page did not open');
+  if (!(await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 120000 }))?.ok) throw new Error('schematic did not settle before the revision');
+  // The netlist as it stands, pin by pin, with the part each component was placed as.
+  const current = {};
+  for (const component of Object.values(JSON.parse(await eda.sch_Netlist.getNetlist('JLCEDA')).components ?? {})) {
+    if (!component.props?.Designator) throw new Error('a component in the schematic has no designator');
+    current[component.props.Designator] = {
+      supplierPart: component.props['Supplier Part'] ?? null,
+      pins: Object.fromEntries(Object.entries(component.pinInfoMap ?? {}).map(([key, info]) => [String(info.number ?? key), String(info.net ?? '')])),
+    };
+  }
+  const samePins = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([pin, net]) => String(b[pin] ?? '') === net);
+  if (converge.expectBefore) {
+    const drift = [...new Set([...Object.keys(current), ...Object.keys(converge.expectBefore)])]
+      .filter(ref => !current[ref] || !converge.expectBefore[ref] || !samePins(current[ref].pins, converge.expectBefore[ref]));
+    if (drift.length) throw new Error('the project no longer matches the delivered design; differing components: ' + drift.join('、') + '. Nothing was changed.');
+  }
+  revision.before = Object.fromEntries(Object.entries(current).map(([ref, existing]) => [ref, existing.pins]));
+  for (const [ref, existing] of Object.entries(current)) {
+    const target = design.find(item => item.ref === ref);
+    if (target && target.part === existing.supplierPart && samePins(existing.pins, target.nets)) {
+      revision.kept.push(ref);
+      continue;
+    }
+    const found = await eda.sch_SourcePrimitiveComponent.get({ projectId, schematicName, pageName, designator: ref });
+    if (!found?.ok || !found.value?.primitiveId) throw new Error('component ' + ref + ' could not be looked up: ' + JSON.stringify(found?.error));
+    // The lead wires carry the pin nets, so they go with the component.
+    const removedResult = await eda.sch_SourcePrimitiveComponent.remove({ projectId, schematicName, pageName, primitiveId: found.value.primitiveId, withWires: true });
+    if (!removedResult?.ok) throw new Error('removing ' + ref + ' failed: ' + JSON.stringify(removedResult?.error));
+    revision.removed.push(ref);
   }
 }
 
@@ -26,6 +77,7 @@ const placed = {};
 const pinSummary = {};
 const standardizations = [];
 for (const item of design) {
+  if (revision.kept.includes(item.ref)) continue;
   const device = byPart.get(item.part);
   const props = device.otherProperty ?? {};
   if (props['Supplier Part'] !== item.part || !device.libraryUuid || !device.name) {
@@ -102,6 +154,7 @@ return {
   placed,
   pinSummary,
   standardizations,
+  ...(converge ? { revision } : {}),
   persisted: persisted.value,
   claims: { boardCreated: false, pcbCreated: false, dsnReviewed: false, productionReady: false },
 };

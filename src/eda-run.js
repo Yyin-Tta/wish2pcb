@@ -4,6 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 
+// Stages whose failure says something about the design; every other stage fails on the Agent, the CLI, or the account.
+const DESIGN_FAULT_STAGES = new Set(['placement_precheck', 'verify', 'pcb_placement', 'pcb_outline', 'pcb_route']);
+// Schematic DRC rules about where the Agent put the symbols, as opposed to rules about the circuit.
+const SHEET_DRAWING_RULES = new Set(['OBJECTOUTSIDESHEET', 'OVERLAPPIN']);
+
 function summarizeError(error, depth = 0) {
   if (!error || depth > 2) return null;
   const summary = { name: error.name ?? 'Error', message: error.message ?? String(error) };
@@ -148,4 +153,4 @@ function saveManufacturingExports(run, exported) {
   return { drc: { state: exported.drc.state, totalCount: exported.drc.totalCount }, files, validatedForManufacture: false };
 }
 
-module.exports = { createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError };
+module.exports = { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError };

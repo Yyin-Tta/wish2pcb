@@ -4,6 +4,7 @@ const path = require('node:path');
 const { parseCliEnvelope } = require('./lceda-cli');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
+const PROJECT_UUID = /^[0-9a-f]{32}$/;
 
 const ACTION_CONTRACTS = Object.freeze({
   doctor: Object.freeze({
@@ -65,12 +66,48 @@ const ACTION_CONTRACTS = Object.freeze({
     timeoutMs: 135000,
     preconditions: ['doctor.connected', 'doctor.versionMatch', 'queryMode.mode=online', 'selectedSession.alive', 'selectedSession.origin=user'],
     validateInput(input) {
-      if (input !== undefined && (typeof input?.label !== 'string' || !/^[A-Za-z0-9_ -]{1,40}$/.test(input.label))) throw new TypeError('createScratchSchematic only takes an optional { label } of 1-40 letters, digits, spaces, or dashes.');
+      if (input === undefined) return;
+      if (typeof input?.label !== 'string' || !/^[A-Za-z0-9_ -]{1,40}$/.test(input.label)) throw new TypeError('createScratchSchematic only takes an optional { label } of 1-40 letters, digits, spaces, or dashes.');
+      if (input.reuseProjectUuid !== undefined && !PROJECT_UUID.test(input.reuseProjectUuid)) throw new TypeError('createScratchSchematic reuseProjectUuid must be a project UUID.');
     },
     validateOutput(value) {
-      if (!value?.projectUuid || !value?.schematicUuid || !value?.schematicName || !value?.page?.name) {
+      if (!value?.projectUuid || !value?.schematicUuid || !value?.schematicName || !value?.page?.name || typeof value.reused !== 'boolean') {
         throw new Error('createScratchSchematic returned incomplete project/schematic identity.');
       }
+    },
+  }),
+  // A failed execution empties its own scratch project of the documents it created, so the project can be reused.
+  wipeProjectDocuments: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'eda', 'wipe-project-documents.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive'],
+    validateInput(input) {
+      const lists = [input?.schematicUuids, input?.pcbUuids, input?.boardNames];
+      if (typeof input?.projectId !== 'string' || !input.projectId || lists.some(list => !Array.isArray(list) || list.some(item => typeof item !== 'string' || !item)) || !lists.some(list => list.length)) {
+        throw new TypeError('wipeProjectDocuments requires projectId and the schematicUuids, pcbUuids and boardNames the run created.');
+      }
+    },
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || typeof value.empty !== 'boolean' ||
+          !['boards', 'pcbs', 'schematics'].every(key => Array.isArray(value.remaining?.[key]))) {
+        throw new Error('wipeProjectDocuments did not report what is left in the project.');
+      }
+    },
+  }),
+  // Only wish2pcb scratch projects can be deleted; the script refuses anything else by name.
+  deleteProject: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'eda', 'delete-project.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive'],
+    validateInput(input) {
+      if (typeof input?.projectUuid !== 'string' || !PROJECT_UUID.test(input.projectUuid)) throw new TypeError('deleteProject requires a project UUID.');
+    },
+    validateOutput(value, input) {
+      if (value?.projectUuid !== input.projectUuid || typeof value.deleted !== 'boolean') throw new Error('deleteProject did not report whether the project is gone.');
     },
   }),
   populateSchematic: Object.freeze({
@@ -86,12 +123,42 @@ const ACTION_CONTRACTS = Object.freeze({
           !Array.isArray(input.design) || input.design.length === 0) {
         throw new TypeError('populateSchematic requires project identity and a non-empty compiled placement plan.');
       }
+      // A revision may only name a netlist it expects the schematic to still have, or say it trusts what is there.
+      if (input.converge !== undefined && (typeof input.schematicUuid !== 'string' || !input.schematicUuid ||
+          !input.converge || typeof input.converge !== 'object' || Array.isArray(input.converge) ||
+          !Object.hasOwn(input.converge, 'expectBefore') || !(input.converge.expectBefore === null || (typeof input.converge.expectBefore === 'object' && !Array.isArray(input.converge.expectBefore))))) {
+        throw new TypeError('populateSchematic converge needs schematicUuid and is { expectBefore: { ref: { pin: net } } | null }.');
+      }
     },
     validateOutput(value, input) {
       if (value?.projectId !== input.projectId || !value.persisted ||
-          !value.placed || typeof value.placed !== 'object' || Array.isArray(value.placed) ||
-          Object.keys(value.placed).length !== input.design.length) {
+          !value.placed || typeof value.placed !== 'object' || Array.isArray(value.placed)) {
         throw new Error('populateSchematic did not confirm project identity, all placements, and persistence.');
+      }
+      // Everything is placed, except the components a revision found already right and left untouched.
+      const untouched = input.converge ? value.revision?.kept : [];
+      if (!Array.isArray(untouched) || Object.keys(value.placed).length + untouched.length !== input.design.length) {
+        throw new Error('populateSchematic did not confirm the fate of every component.');
+      }
+    },
+  }),
+  // Takes the copper, outline and keepout regions off the PCB of a delivered board before it is revised.
+  resetPcb: Object.freeze({
+    surface: 'editor',
+    writesEda: true,
+    script: path.join(REPO_ROOT, 'scripts', 'eda', 'reset-pcb.js'),
+    timeoutMs: 135000,
+    preconditions: ['selectedSession.alive', 'schematicVerified'],
+    validateInput(input) {
+      if (!input || typeof input.projectId !== 'string' || !input.projectId || typeof input.pcbUuid !== 'string' || !input.pcbUuid ||
+          typeof input.boardName !== 'string' || !input.boardName) {
+        throw new TypeError('resetPcb requires projectId, pcbUuid, and boardName.');
+      }
+    },
+    validateOutput(value, input) {
+      if (value?.projectId !== input.projectId || value?.pcbUuid !== input.pcbUuid || value?.boardName !== input.boardName || value.saved !== true ||
+          !value.removed || !['tracks', 'vias', 'outlines', 'regions'].every(key => Number.isInteger(value.removed[key]) && Number.isInteger(value.remaining?.[key]))) {
+        throw new Error('resetPcb did not confirm the identity of the board and what was removed from it.');
       }
     },
   }),
@@ -182,6 +249,11 @@ const ACTION_CONTRACTS = Object.freeze({
           ['left', 'right', 'bottom', 'top'].some(key => value.outline?.bounds?.[key] !== input.bounds[key]) ||
           value.outline?.layerId !== 11 || value.outline?.layerName !== 'Board Outline Layer' || value.saved !== true) {
         throw new Error('createPcbOutline did not confirm the requested outline geometry and save.');
+      }
+      // Each keepout has to exist on the board as a rule region, or the router is free to run copper through it.
+      if (!Array.isArray(value.keepoutRegions) || value.keepoutRegions.length !== input.keepouts.length ||
+          value.keepoutRegions.some((region, index) => !region?.primitiveId || region.name !== input.keepouts[index].name)) {
+        throw new Error('createPcbOutline did not confirm a rule region for every keepout.');
       }
       if (input.antenna && value.antennaCheck?.facesKeepout !== true) throw new Error('createPcbOutline did not confirm that the antenna-side pads face the keepout.');
     },

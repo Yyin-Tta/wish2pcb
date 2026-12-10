@@ -9,7 +9,11 @@
     "agent:parse": "node scripts/parse-request.js",
     "agent:parse:env": "node --env-file=.env scripts/parse-request.js",
     "agent:device": "node scripts/run-agent-device.js",
-    "agent:device:env": "node --env-file=.env scripts/run-agent-device.js"
+    "agent:device:env": "node --env-file=.env scripts/run-agent-device.js",
+    "agent:design": "node scripts/run-agent-design.js",
+    "agent:design:env": "node --env-file=.env scripts/run-agent-design.js",
+    "agent:revise": "node scripts/run-agent-revise.js",
+    "agent:revise:env": "node --env-file=.env scripts/run-agent-revise.js"
   },
   "engines": {
     "node": ">=20"

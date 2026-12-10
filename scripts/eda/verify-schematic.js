@@ -33,6 +33,9 @@ for (const [ref, pins] of Object.entries(expected)) {
     checks.push({ ref, pin, expected: expectedNet, actual: actualNet, ok: actualNet === expectedNet });
   }
 }
+// The netlist as the EDA built it, pin by pin: the user's requirements are checked against this readback.
+const netlistReadback = Object.fromEntries(components.map(component => [component.props?.Designator ?? component.designator ?? '?',
+  Object.fromEntries(Object.entries(component.pinInfoMap ?? {}).map(([pin, info]) => [pin, info?.net ?? '']))]));
 const actualRefs = components.map(component => component.props?.Designator ?? component.designator ?? '?').sort();
 const expectedRefs = Object.keys(expected).sort();
 const componentSetCheck = { expected: expectedRefs, actual: actualRefs, unknownDesignators: actualRefs.filter(ref => ref === '?'), ok: actualRefs.every(ref => ref !== '?') && expectedRefs.length === actualRefs.length && expectedRefs.every((ref, index) => ref === actualRefs[index]) };
@@ -49,6 +52,7 @@ return {
   tabId,
   consistency,
   componentDesignators: Object.keys(byRef),
+  netlist: netlistReadback,
   componentSetCheck,
   connectionChecks: {
     total: checks.length,

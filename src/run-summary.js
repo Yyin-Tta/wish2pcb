@@ -1,0 +1,71 @@
+'use strict';
+
+const { describeRequirements } = require('./requirements');
+
+/**
+ * What a person needs in order to know how a run went; the complete record is written next to it.
+ * `request` is the sentence a design started from, or { original, revision } for a revision of a delivered board.
+ */
+function summarizeRun(result, { request, revision = null } = {}) {
+  const execution = result.execution ?? null;
+  const routing = execution?.pcb?.routing ?? null;
+  const failed = !execution || execution.status !== 'manufacturing_exported';
+  const summary = {
+    status: result.status,
+    request,
+    requirements: result.requirements ? describeRequirements(result.requirements) : null,
+    questions: result.questions ?? null,
+    clarifications: result.clarifications ?? [],
+    design: execution?.design ?? null,
+    requirementChecks: execution?.requirementChecks ?? null,
+    attempts: execution?.attempts ?? [],
+    project: execution?.project ? { friendlyName: execution.project.friendlyName, uuid: execution.project.uuid } : null,
+    verification: execution?.verification ? {
+      connectionChecks: execution.verification.connectionChecks,
+      schematicDrcCount: execution.verification.schematicDrcCount,
+    } : null,
+    pcb: execution?.pcb ? {
+      created: Boolean(execution.pcb.pcbUuid),
+      routing: routing ? { completed: routing.routingCompleted, terminalState: routing.terminalState } : null,
+      pcbDrc: routing?.postDrc ? { state: routing.postDrc.state, totalCount: routing.postDrc.totalCount } : null,
+      keepoutViolations: execution.pcb.keepoutViolations?.length ?? 0,
+    } : null,
+    manufacturing: execution?.manufacturing ? {
+      drc: execution.manufacturing.drc,
+      files: Object.fromEntries(Object.entries(execution.manufacturing.files).map(([key, file]) => [key, { name: file.name, size: file.size }])),
+      validatedForManufacture: execution.manufacturing.validatedForManufacture,
+    } : null,
+    cleanup: execution?.cleanup ?? null,
+    reason: result.reason ?? execution?.reason ?? null,
+    error: execution?.error ?? null,
+    errors: result.errors ?? null,
+    // A design the validators never accepted: where it got stuck and what was wrong, as reported by the designer.
+    ...(result.status === 'design_failed' ? { designFailure: { stage: result.stage, errors: result.errors, history: result.designHistory } } : {}),
+    scope: execution?.scope ?? null,
+    feedback: execution?.feedback ?? null,
+    redesign: execution?.redesign ?? null,
+    caveats: [
+      '电气正确性没有独立签核：嘉立创EDA 没有电气仿真，电路只经过了确定性规则、EDA 回读和 DRC 检查，投板前需要人工对照数据手册审核。',
+      '制造输出未经电气、热、机械和库存签核，不可直接投板。',
+      // A device the Agent learned from a datasheet has its pins checked against the library symbol, nothing more.
+      ...(execution?.design?.unaudited?.length ? [`用到了未经工程复核的器件条目（引脚只与器件库符号核对过）：${execution.design.unaudited.join('、')}。`] : []),
+    ],
+  };
+  if (revision) {
+    Object.assign(summary, {
+      revisionOf: { project: revision.project.friendlyName, request: revision.request, record: revision.record },
+      changePlan: execution?.design?.changePlan ?? result.planResult?.changePlan ?? null,
+      declaredChanges: execution?.design?.declaredChanges ?? null,
+      // Whether the netlist read back after the revision differs from the one read before only on the change plan.
+      scopeCheck: execution?.scopeCheck ?? null,
+      rollback: execution?.rollback ?? null,
+    });
+    summary.caveats.push('改版把 PCB 上的走线、过孔、板框和净空区全部重做了一遍；网表对比只能证明器件和网络的改动都在改动清单里，不能证明没变的网络在板上的走线和上一版相同。');
+  }
+  if (execution?.cleanup && !execution.cleanup.deleted && failed) {
+    summary.leftoverProject = `临时工程 ${execution.cleanup.friendlyName} 留在了账户里：这个客户端不能通过接口删除工程。它是空的，下一次运行会复用它。`;
+  }
+  return summary;
+}
+
+module.exports = { summarizeRun };

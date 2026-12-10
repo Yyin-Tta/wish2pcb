@@ -75,7 +75,9 @@ const padSummary = components.map(component => ({
   y: component.getState_Y(),
   rotation: component.getState_Rotation(),
   padCount: (component.getState_Pads() ?? []).length,
-  pads: (component.getState_Pads() ?? []).map(pad => ({ number: pad.padNumber, net: pad.net })),
+  // A DRC violation names a pad by the component's primitive id followed by the pad's own short id, so both are kept.
+  primitiveId: component.getState_PrimitiveId(),
+  pads: (component.getState_Pads() ?? []).map(pad => ({ number: pad.padNumber, net: pad.net, primitiveId: pad.primitiveId ?? null })),
 })).sort((a, b) => a.designator.localeCompare(b.designator));
 const saved = await eda.pcb_Document.save();
 if (!saved) throw new Error('PCB save returned false');

@@ -10,7 +10,8 @@ if (!tabId || !(await eda.dmt_EditorControl.waitForDocumentReady(tabId, 60000)))
 const layers = await eda.pcb_Layer.getAllLayers();
 const outlineLayer = layers.find(layer => layer.id === 11);
 if (!outlineLayer || outlineLayer.name !== 'Board Outline Layer' || outlineLayer.layerStatus !== 1) throw new Error('unexpected outline layer: ' + JSON.stringify(outlineLayer));
-const existing = await eda.pcb_PrimitivePolyline.getAll('', 11);
+// Outline polylines carry no net, so a lookup filtered by net name never returns them: they are found by layer.
+const existing = (await eda.pcb_PrimitivePolyline.getAll()).filter(polyline => polyline.getState_Layer() === 11);
 if (existing.length > 0) throw new Error('refusing to overwrite existing outline layer geometry: ' + existing.length);
 const components = await eda.pcb_PrimitiveComponent.getAll();
 const refs = Object.fromEntries(components.map(component => [component.getState_Designator(), { x: component.getState_X(), y: component.getState_Y() }]));
@@ -20,7 +21,7 @@ if (!bounds || !['left', 'right', 'bottom', 'top'].every(key => Number.isFinite(
 if (!Number.isInteger(args.expectedComponentCount) || components.length !== args.expectedComponentCount) throw new Error('unexpected component count before outline creation: ' + components.length);
 const outside = Object.entries(refs).filter(([, position]) => position.x <= bounds.left || position.x >= bounds.right || position.y <= bounds.bottom || position.y >= bounds.top);
 if (outside.length) throw new Error('components outside the requested outline: ' + outside.map(([ref]) => ref).join(', '));
-// Keepouts are checked geometrically (no EDA rule area is created): component anchors now, copper after routing.
+// Keepouts are checked geometrically on the component anchors here; they are created as rule regions below.
 const keepouts = Array.isArray(args.keepouts) ? args.keepouts : [];
 for (const box of keepouts) {
   if (typeof box?.name !== 'string' || !box.name || !['left', 'right', 'bottom', 'top'].every(key => Number.isFinite(box[key])) ||
@@ -62,7 +63,23 @@ const readback = await eda.pcb_PrimitivePolyline.get(primitiveId);
 if (!readback || readback.getState_Layer() !== 11) throw new Error('outline layer readback failed');
 const readbackPath = readback.getState_Polygon()?.getSource?.();
 if (!Array.isArray(readbackPath) || readbackPath.length < 8) throw new Error('outline geometry readback failed');
+// Every keepout becomes a rule region of the board, on all layers: the router has to go around it and the DRC
+// reports copper inside it. The geometric check after routing then only confirms what the board already enforces.
+// 12 is EPCB_LayerId.MULTI; the rules are EPCB_PrimitiveRegionRuleType NO_WIRES, NO_FILLS, NO_POURS and
+// NO_INNER_ELECTRICAL_LAYERS. NO_COMPONENTS is left out on purpose: an antenna module's own body lies inside its
+// antenna keepout, and with that rule the DRC rejects every such board (seen on 2026-12-10). Components are kept
+// out of keepouts by the Agent's own geometric checks instead.
+const REGION_ALL_LAYERS = 12;
+const REGION_RULES = [5, 6, 7, 8];
+const keepoutRegions = [];
+for (const box of keepouts) {
+  const polygon = eda.pcb_MathPolygon.createPolygon([box.left, box.bottom, 'L', box.right, box.bottom, box.right, box.top, box.left, box.top, box.left, box.bottom]);
+  const region = await eda.pcb_PrimitiveRegion.create(REGION_ALL_LAYERS, polygon, REGION_RULES, box.name, 10, false);
+  const primitiveId = region?.getState_PrimitiveId?.();
+  if (!primitiveId) throw new Error('keepout region creation returned no primitive ID: ' + box.name);
+  keepoutRegions.push({ name: box.name, primitiveId, layer: region.getState_Layer(), ruleType: region.getState_RuleType() });
+}
 const saved = await eda.pcb_Document.save();
 if (!saved) throw new Error('PCB save returned false');
 const drc = await eda.pcb_Drc.checkDetailed({ includeGroups: true });
-return { projectId, pcbUuid, boardName, tabId, clientVersion: eda.sys_Environment.getEditorCurrentVersion(), outline: { primitiveId, layerId: 11, layerName: outlineLayer.name, path: readbackPath, bounds, units: 'mil' }, keepouts, antennaCheck, components: refs, drc, saved, scope: { outlineCreated: true, connectorEdgeFitFinalized: false, routingComplete: false, manufacturingExports: false, productionReady: false }, limitations: ['Rectangular ' + (bounds.right - bounds.left) + ' x ' + (bounds.top - bounds.bottom) + ' mil outline; mechanical fit is unverified.', 'Keepouts are not EDA rule areas; they are only checked geometrically (anchors here, copper after routing).'] };
+return { projectId, pcbUuid, boardName, tabId, clientVersion: eda.sys_Environment.getEditorCurrentVersion(), outline: { primitiveId, layerId: 11, layerName: outlineLayer.name, path: readbackPath, bounds, units: 'mil' }, keepouts, keepoutRegions, antennaCheck, components: refs, drc, saved, scope: { outlineCreated: true, connectorEdgeFitFinalized: false, routingComplete: false, manufacturingExports: false, productionReady: false }, limitations: ['Rectangular ' + (bounds.right - bounds.left) + ' x ' + (bounds.top - bounds.bottom) + ' mil outline; mechanical fit is unverified.', 'Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review.'] };

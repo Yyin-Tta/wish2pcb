@@ -64,8 +64,10 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
   const validation = validateRequirements(parsed.requirements);
   if (validation.status !== 'ready') return { ...validation, model };
 
-  const context = { model, requestText, revision: parsed.revision ?? null };
+  // The dialogue is handed on as questions and answers: what the user was asked is what a designer may rely on.
+  const context = { model, requestText, revision: parsed.revision ?? null, dialogue: answers.map(({ questions, answer }) => ({ questions, answer })) };
   let designPlan = null;
+  let designInfo = null;
   let planValidation = null;
   if (typeof validateDesignPlan === 'function') {
     let planned = parsed.designPlan ? { status: 'planned', designPlan: parsed.designPlan } : null;
@@ -83,6 +85,10 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
         missing: planned?.missing ?? ['designPlan'],
         questions: planned?.questions ?? ['缺少可机器校验的设计计划；在计划明确前不会调用 EDA。'],
       };
+    }
+    // A design that did not survive the validators is the run's outcome: nothing was written, and why is reported.
+    if (planned.status === 'design_failed') {
+      return { status: 'design_failed', model, requirements: validation.requirements, stage: planned.stage ?? null, errors: planned.errors ?? [], designHistory: planned.history ?? null, reason: '模型给出的设计没有通过校验，Agent 没有写入 EDA。' };
     }
     if (planned.status !== 'planned' || !planned.designPlan || typeof planned.designPlan !== 'object') {
       return { status: 'design_plan_invalid', model, requirements: validation.requirements, planResult: planned, reason: '设计规划器必须返回 planned 设计计划或 needs_clarification。' };
@@ -106,6 +112,7 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
       };
     }
     designPlan = planned.designPlan;
+    designInfo = planned.design ?? null;
   }
   if (typeof executeRequirements !== 'function') {
     return {
@@ -116,8 +123,12 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
     };
   }
 
-  const execution = await executeRequirements(validation.requirements, { ...context, designPlan, planValidation });
+  const execution = await executeRequirements(validation.requirements, { ...context, designPlan, planValidation, design: designInfo });
   const executionStatus = execution && typeof execution === 'object' ? execution.status : undefined;
+  // A design loop that only got stuck because the model needs something from the user asks here.
+  if (executionStatus === 'needs_clarification' && execution.missing?.length) {
+    return { status: 'needs_clarification', model, requirements: validation.requirements, designPlan, missing: execution.missing, questions: execution.questions ?? [], execution };
+  }
   if (TERMINAL_EXECUTION_STATUSES.has(executionStatus)) {
     return { status: executionStatus, requirements: validation.requirements, model, execution };
   }
