@@ -11,9 +11,14 @@ const TERMINAL_EXECUTION_STATUSES = new Set([
   'failed',
   'unsupported',
 ]);
+const MAX_CLARIFICATION_ROUNDS = 3;
 
-/** Model/EDA-neutral orchestration with deterministic validation as the write gate. */
-async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, executeRequirements }) {
+/**
+ * Model/EDA-neutral orchestration with deterministic validation as the write gate.
+ * With askClarification, each needs_clarification result is handed to the user once;
+ * the answer is appended to the request text and parsing/planning starts over.
+ */
+async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, executeRequirements, askClarification }) {
   if (typeof text !== 'string' || text.trim() === '') {
     return { status: 'invalid', errors: ['text 必须是非空字符串。'] };
   }
@@ -21,7 +26,22 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     return { status: 'unavailable', reason: '尚未配置自然语言解析模型。' };
   }
 
-  const requestText = text.trim();
+  let requestText = text.trim();
+  const clarifications = [];
+  for (let round = 0; ; round += 1) {
+    const result = await attemptRequest({ requestText, parseRequest, planDesign, validateDesignPlan, executeRequirements });
+    // Only concrete missing fields are worth asking about; unresolved review items are not questions for the user.
+    if (result.status !== 'needs_clarification' || !result.missing?.length || typeof askClarification !== 'function' || round >= MAX_CLARIFICATION_ROUNDS) {
+      return clarifications.length ? { ...result, clarifications } : result;
+    }
+    const answer = await askClarification(result);
+    if (typeof answer !== 'string' || answer.trim() === '') return { ...result, clarifications };
+    clarifications.push({ questions: result.questions ?? [], missing: result.missing ?? [], answer: answer.trim() });
+    requestText = `${requestText}\n${answer.trim()}`;
+  }
+}
+
+async function attemptRequest({ requestText, parseRequest, planDesign, validateDesignPlan, executeRequirements }) {
   const parsed = await parseRequest(requestText);
   if (!parsed || typeof parsed !== 'object') {
     return { status: 'invalid', errors: ['模型适配器必须返回结构化对象。'] };
@@ -34,15 +54,17 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
   const validation = validateRequirements(parsed.requirements);
   if (validation.status !== 'ready') return { ...validation, model };
 
+  const context = { model, requestText, revision: parsed.revision ?? null };
   let designPlan = null;
   if (typeof validateDesignPlan === 'function') {
     let planned = parsed.designPlan ? { status: 'planned', designPlan: parsed.designPlan } : null;
     if (typeof planDesign === 'function') {
-      planned = await planDesign(validation.requirements, { model, requestText });
+      planned = await planDesign(validation.requirements, context);
     }
     if (planned?.status === 'unsupported') {
       return { status: 'unsupported', model, requirements: validation.requirements, reason: planned.reason ?? '当前 Agent 尚无适用的设计规划模板。' };
-    }    if (!planned || planned.status === 'needs_clarification') {
+    }
+    if (!planned || planned.status === 'needs_clarification') {
       return {
         status: 'needs_clarification',
         model,
@@ -54,7 +76,7 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     if (planned.status !== 'planned' || !planned.designPlan || typeof planned.designPlan !== 'object') {
       return { status: 'design_plan_invalid', model, requirements: validation.requirements, planResult: planned, reason: '设计规划器必须返回 planned 设计计划或 needs_clarification。' };
     }
-    const planValidation = validateDesignPlan(planned.designPlan, validation.requirements, { requestText });
+    const planValidation = validateDesignPlan(planned.designPlan, validation.requirements, context);
     if (!planValidation || typeof planValidation !== 'object') {
       return { status: 'failed', model, requirements: validation.requirements, designPlan: planned.designPlan, reason: '设计计划校验器未返回有效结果。' };
     }
@@ -73,7 +95,8 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
       };
     }
     designPlan = planned.designPlan;
-  }  if (typeof executeRequirements !== 'function') {
+  }
+  if (typeof executeRequirements !== 'function') {
     return {
       status: 'validated',
       requirements: validation.requirements,
@@ -82,7 +105,7 @@ async function runRequest({ text, parseRequest, planDesign, validateDesignPlan, 
     };
   }
 
-  const execution = await executeRequirements(validation.requirements, { model, requestText, designPlan });
+  const execution = await executeRequirements(validation.requirements, { ...context, designPlan });
   const executionStatus = execution && typeof execution === 'object' ? execution.status : undefined;
   if (TERMINAL_EXECUTION_STATUSES.has(executionStatus)) {
     return { status: executionStatus, requirements: validation.requirements, model, execution };

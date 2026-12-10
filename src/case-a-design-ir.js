@@ -1,6 +1,14 @@
 'use strict';
 
-const { matchCaseA } = require('./case-a-template');
+const { matchCaseA, MAX_LED_COUNT } = require('./case-a-template');
+
+// shortcut: the Case C editor scripts pin this branch's schematic and PCB geometry (R4=(800,200), D2=(960,200);
+// PCB R4=(810,-730), D2=(920,-730)); pass IR-derived deltas to them once a third branch is needed.
+const SECOND_LED_BRANCH = Object.freeze({
+  net: 'LED_B',
+  resistor: { ref: 'R4', supplierPart: 'C21190', placement: { x: 800, y: 200 } },
+  led: { ref: 'D2', supplierPart: 'C2286', placement: { x: 960, y: 200 } },
+});
 
 const CASE_A_IR_TEMPLATE = {
   schema: 'wish2pcb.design-ir',
@@ -94,15 +102,39 @@ const CASE_A_IR_TEMPLATE = {
 };
 
 function buildCaseAIr(requirements) {
-  const match = matchCaseA(requirements);
+  const match = matchCaseA(requirements, MAX_LED_COUNT);
   if (!match.supported) throw new Error(match.reason);
   const ir = structuredClone(CASE_A_IR_TEMPLATE);
+  if (requirements.functions[0].count === 2) {
+    const { net, resistor, led } = SECOND_LED_BRANCH;
+    ir.designId = 'case-a-usbc-5v-3v3-dual-led';
+    ir.nets.push({ name: net, kind: 'indicator_branch' });
+    ir.components.push(
+      { ref: resistor.ref, supplierPart: resistor.supplierPart, placement: { ...resistor.placement }, connections: [
+        { symbolPin: '1', netlistPins: ['1'], type: 'net', net: '+3V3' },
+        { symbolPin: '2', netlistPins: ['2'], type: 'net', net },
+      ] },
+      { ref: led.ref, supplierPart: led.supplierPart, placement: { ...led.placement }, connections: [
+        { symbolPin: '1', netlistPins: ['1'], type: 'net', net },
+        { symbolPin: '2', netlistPins: ['2'], type: 'net', net: 'GND' },
+      ] },
+    );
+    ir.blocks.find(block => block.type === 'indicator_led').componentRefs.push(resistor.ref, led.ref);
+  }
   ir.source = {
     requirementsSchemaVersion: requirements.schemaVersion,
     templateVersion: match.templateId,
     requirements: structuredClone(requirements),
   };
   return ir;
+}
+
+/** Case A planner: ask about a missing value, refuse a mismatch, otherwise build the IR. */
+function planCaseA(requirements) {
+  const match = matchCaseA(requirements);
+  if (match.questions) return { status: 'needs_clarification', missing: match.missing, questions: match.questions };
+  if (!match.supported) return { status: 'unsupported', reason: match.reason };
+  return { status: 'planned', designPlan: buildCaseAIr(requirements) };
 }
 
 function validateDesignIr(ir) {
@@ -220,4 +252,4 @@ function compileExpectedNetlist(ir) {
   ]));
 }
 
-module.exports = { buildCaseAIr, compileExpectedNetlist, compilePlacementPlan, validateDesignIr };
+module.exports = { SECOND_LED_BRANCH, buildCaseAIr, compileExpectedNetlist, compilePlacementPlan, planCaseA, validateDesignIr };

@@ -15,7 +15,7 @@ if (!projectUuid) {
     if (project?.friendlyName === friendlyName) matches.push(project.uuid);
   }
   if (matches.length !== 1) {
-    throw new Error('createProject returned no project UUID; project tree reconciliation found ' + matches.length + ' exact matches (friendlyName=' + friendlyName + ')');
+    throw new Error('createProject returned no project UUID; project tree reconciliation found ' + matches.length + ' exact matches (friendlyName=' + friendlyName + '). Check that the editor is still signed in to the online account.');
   }
   projectUuid = matches[0];
   recoveredFromProjectTree = true;

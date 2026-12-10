@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { runRequest } = require('../src/agent');
 const { validateSht30PinPlan } = require('../src/case-b-sht30-pin-plan');
 const { CASE_B } = require('../src/cases');
-const { buildCaseAIr, validateDesignIr } = require('../src/case-a-design-ir');
+const { buildCaseAIr, planCaseA, validateDesignIr } = require('../src/case-a-design-ir');
 const { matchCaseA } = require('../src/case-a-template');
 const { createCaseAExecutor } = require('../src/case-a-eda-executor');
 
@@ -28,6 +28,65 @@ test('D: orchestration stops before EDA execution when model output needs clarif
   });
   assert.equal(result.status, 'needs_clarification');
   assert.equal(result.model.name, 'test-parser');
+  assert.equal(executeCalls, 0);
+});
+
+test('Agent asks the user about missing input and continues with the answer', async () => {
+  const asked = [];
+  let executorContext;
+  const result = await runRequest({
+    text: 'USB-C 供电，驱动一个 LED',
+    parseRequest: async text => ({ model, requirements: {
+      schemaVersion: 1,
+      description: text,
+      power: { inputVoltageV: 5, outputVoltageV: /3\.3/.test(text) ? 3.3 : null },
+      functions: [{ type: 'indicator_led', count: 1 }],
+    } }),
+    executeRequirements: async (_requirements, context) => {
+      executorContext = context;
+      return { status: 'manufacturing_exported', wroteToEda: true };
+    },
+    askClarification: async clarification => { asked.push(clarification.questions); return '输出 3.3V'; },
+  });
+  assert.equal(result.status, 'manufacturing_exported');
+  assert.equal(asked.length, 1);
+  assert.match(asked[0][0], /输出电压/);
+  assert.deepEqual(result.clarifications, [{ questions: asked[0], missing: ['power.outputVoltageV'], answer: '输出 3.3V' }]);
+  assert.equal(executorContext.requestText, 'USB-C 供电，驱动一个 LED\n输出 3.3V');
+});
+
+test('Case A template asks for an unspecified input voltage instead of refusing the request', async () => {
+  const asked = [];
+  const result = await runRequest({
+    text: 'USB-C 供电，驱动一个 LED',
+    parseRequest: async text => ({ model, requirements: {
+      schemaVersion: 1,
+      description: text,
+      power: { inputVoltageV: /输入 5V/.test(text) ? 5 : null, outputVoltageV: 3.3 },
+      functions: [{ type: 'indicator_led', count: 1 }],
+    } }),
+    planDesign: planCaseA,
+    validateDesignPlan: validateDesignIr,
+    executeRequirements: async () => ({ status: 'manufacturing_exported' }),
+    askClarification: async ({ questions }) => { asked.push(questions); return '输入 5V'; },
+  });
+  assert.equal(result.status, 'manufacturing_exported');
+  assert.match(asked[0][0], /输入电压/);
+  assert.equal(planCaseA({ ...CASE_B, description: 'USB-C 供电', power: { inputVoltageV: 12, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1 }] }).status, 'unsupported');
+});
+
+test('Clarification ends without writing when the user gives no answer or repeats unhelpful answers', async () => {
+  let executeCalls = 0;
+  const parseRequest = async text => ({ model, requirements: { schemaVersion: 1, description: text, power: { inputVoltageV: 5 }, functions: [{ type: 'indicator_led', count: 1 }] } });
+  const executeRequirements = async () => { executeCalls += 1; return { status: 'manufacturing_exported' }; };
+  const silent = await runRequest({ text: 'USB-C 供电小板', parseRequest, executeRequirements, askClarification: async () => '  ' });
+  assert.equal(silent.status, 'needs_clarification');
+  assert.deepEqual(silent.clarifications, []);
+  let asked = 0;
+  const exhausted = await runRequest({ text: 'USB-C 供电小板', parseRequest, executeRequirements, askClarification: async () => { asked += 1; return '不知道'; } });
+  assert.equal(exhausted.status, 'needs_clarification');
+  assert.equal(asked, 3);
+  assert.equal(exhausted.clarifications.length, 3);
   assert.equal(executeCalls, 0);
 });
 
