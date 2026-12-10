@@ -1,0 +1,71 @@
+{
+  "projectId": "3b02581291ca4f408e9fc0766a2c8859",
+  "pcbUuid": "fe82027e7da63234",
+  "boardName": "Board1_1",
+  "tabId": "fe82027e7da63234@3b02581291ca4f408e9fc0766a2c8859",
+  "edaVersion": "4.1.126",
+  "drc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": [],
+    "checkedAt": 1796869223991,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "files": {
+    "gerber": {
+      "name": "wish2pcb-case-a-agent-provisional-gerber",
+      "type": "application/zip",
+      "size": 28027
+    },
+    "bom": {
+      "name": "wish2pcb-case-a-agent-provisional-bom.csv",
+      "type": "text/csv",
+      "size": 1164
+    },
+    "pickAndPlace": {
+      "name": "wish2pcb-case-a-agent-provisional-pnp",
+      "type": "text/csv",
+      "size": 4516
+    }
+  },
+  "scope": {
+    "exportsGenerated": true,
+    "validatedForManufacture": false,
+    "connectorEdgeFitVerified": false,
+    "productionReady": false
+  }
+}

@@ -8,8 +8,24 @@ wish2pcb 面向不熟悉 EDA 的创客、学生和软件工程师：把一句话
 
 本项目报名 **AI Agent 赛道**，目标不是用模型直接“画电路”，而是让模型负责需求澄清、规格约束和流程编排，由经过验证的电路模板、器件规则及 EDA 工具执行设计，并以网表、DRC 和制造文件回读作为证据。
 
-## 当前状态（2026-12-09）
+## 与通用 Agent 的差异
 
+通用 Agent 加上 EDA CLI 也能“画板子”，但硬件开发里真正繁琐的部分它做不稳。wish2pcb 把这部分做进 Agent，用户不需要提供数据手册、引脚表或封装图：
+
+| 硬件开发中的繁琐环节 | 通用 Agent 的做法 | wish2pcb 的做法 | 状态 |
+|---|---|---|---|
+| 查引脚表、典型应用电路 | 让用户提供数据手册，或模型凭记忆写（本项目实测：模型手写 53 焊盘表，被校验器以 57 条错误拒绝） | 内置带出处的器件知识（[`src/device-knowledge.js`](src/device-knowledge.js)），引脚表与外围电路由代码编译，模型只负责理解意图 | 已实现，现有 ESP32-C3-MINI-1、SHT30、TLV75533 |
+| 定上拉阻值、ADDR、复位、下载口、电源预算 | 逐条向用户提工程问题 | 按数据手册给出建议值，附依据和计算，一次确认；例如 I2C 上拉按 UM10204 算出取值范围后选标准值 | 已实现 |
+| 用户没说、但器件已经定下来的事 | 继续追问，例如 ESP32-C3 板的输出电压 | 由器件知识补全，不问用户 | 已实现 |
+| 校验设计是否自洽 | 靠模型自述 | 确定性闸门：引脚与网络一致、引脚不冲突、每项决策都有用户原文出处 | 已实现 |
+| 写入 EDA、回读、DRC 闭环、导出制造文件 | 用户自己串 CLI | Agent 执行器调用官方 lceda-pro，逐动作留证 | 案例 A、C 已实现；案例 B 执行器未实现 |
+| 封装与数据手册焊盘图核对 | 用户手工量 | Agent 读取库几何，与知识条目比对 | 下一步；已发现 SHT30 库封装焊盘比手册推荐更长，验收口径待定 |
+| 模板的工程审核、天线净空、热与库存 | 无 | 仍需人工签核，Agent 如实保留为审查项 | 未实现 |
+
+## 当前状态（2026-12-10）
+
+- 2026-12-10：Agent 新增多轮澄清和模型驱动的增量改版，下列运行均由仓库 Agent 入口发起并调用官方 lceda-pro CLI。需求缺少输出电压时，入口用 `--clarify` 提问、读取回答并在同一次运行内继续生成整板（[证据](docs/evidence/case-a-agent-clarification-2026-12-10/summary.json)）；“把 LED 换成两个”由模型解析为功能数量修改，经目标 design IR 闸门后在原工程上增量完成原理图、PCB、布线和导出（[证据](docs/evidence/case-c-agent-revision-2026-12-10/summary.json)）。注入摆位冲突后，布线前 fresh DRC 闸门拦截，Agent 做一次有界恢复并复检通过（[证据](docs/evidence/case-c-agent-recovery-2026-12-10/summary.json)）；受保护器件的冲突无法由该策略消除时返回 `failed_partial_write`、保留真实违规且不启动布线（[证据](docs/evidence/case-c-agent-unrepairable-2026-12-10/summary.json)）。
+- 2026-12-10：Agent 开始自带器件知识。案例 B 规划改为“模型抽取意图、代码按数据手册条目编译计划”：用户一句话，Agent 只提一个带依据的建议问题，回复“按建议”后得到通过结构校验的 53 焊盘计划，闸门 0 条错误（改造前是 8 个工程问题、57 条错误），见 [`docs/evidence/case-b-agent-knowledge-2026-12-10.json`](docs/evidence/case-b-agent-knowledge-2026-12-10.json)。案例 B 仍没有 EDA 执行器。
 - 通用 CLI/API 工程处理链曾由 [`spike/README.md`](spike/README.md) 验证，但它不是案例 A 的电气设计。
 - 开发期人工 CLI/API 验证（非 wish2pcb Agent 执行）：2026-12-08 通过真实 JLCEDA Pro 创建 A 的独立 scratch 原理图：8 个器件，37 项引脚网络/NC 对账全通过，原理图 DRC 0 违规。结构化证据见 [`docs/evidence/case-a-schematic-2026-12-08.json`](docs/evidence/case-a-schematic-2026-12-08.json)，审查记录见 [`docs/case-a-design-review.md`](docs/case-a-design-review.md)。同日由开发者直接调用官方 `lceda-pro` CLI 完成 PCB 候选布局、临时矩形板框、自动布线及 fresh readback：8 个器件、68 段走线、1 个过孔，PCB DRC 0 项；Gerber、BOM、坐标文件也已实际导出。板框和 Type-C 插口板边/插合机械关系仍属候选，电气/热设计与库存尚未签核，因此制造文件仅用于流程验证，**不可直接投板**。连接器封装与莱联推荐焊盘尺寸核对 30/30 通过；保护器件候选 TPD6S300 的实时库封装则发现与 TI land pattern 尺寸不一致，未放行。保护筛选及官方 CLI 回读见 `docs/case-a-protection-screening.md`。
 - 当前 spike 是工程接入与链路可行性证据，**不等于**一句话需求到制造文件的 Agent 成品。已实现离线需求校验、器件硬约束筛选、Responses API 解析适配器，以及案例 A 的受限 EDA 执行器。2026-12-09 已真实调用 DeepSeek 解析需求，并将该结构化结果交给受限 Agent 执行器；Agent 规划阶段构造并校验案例 A design IR，再将同一份计划交给执行器；执行器通过官方 lceda-pro CLI 完成 scratch 原理图、关联 PCB、候选布局、自动布线和 Gerber/BOM/坐标导出：8 个器件，37/37 个 pin→net/NC 对账，原理图与 PCB fresh DRC 均为 0。Gerber、BOM、坐标文件及运行证据见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)。 本次完成 Agent 规划阶段先生成/校验 design IR、执行器复用同一 IR 的改造后，再次只通过 `npm run agent:case-a:env` Agent 入口实跑成功；完整运行、动作和导出物见 [`docs/evidence/case-a-agent-plan-reuse-2026-12-09/summary.json`](docs/evidence/case-a-agent-plan-reuse-2026-12-09/summary.json)。本轮规划前置闸门与 IR 复用路径已由 Agent 入口重新对接现场 EDA 集成复跑，新增的脱敏证据见验收文档。板框和整板尚未完成生产签核，输出不可直接投板。
@@ -38,17 +54,21 @@ npm run case -- E  # no_match：4 针候选不满足 2 针约束
 npm run case -- F  # failed_unresolved：保留不可修复 DRC 违规
 ```
 
-A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。B 还校验 SHT30 九个引脚映射、ADDR strap、100 nF 去耦声明和未解决项；新增 `npm run agent:case-b -- "需求"` 可调用模型进行独立规划/澄清，但目前不连接 CLI、不写入 EDA。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 `npm test` 共 63 项，全部通过；Agent 核心具有设计规划/计划校验闸门。Case B 已接入 SHT30 Responses API 规划适配器和独立规划命令，模型可返回计划或澄清；并已将 ESP32-C3-MINI-1-H4X 焊盘结构校验器纳入组合计划校验；确定性 SHT30 校验仍会阻止未解决的上拉/电气/布局审查项。目前 Case B 没有 CLI 执行器，规划命令不会写入 EDA，也未宣称端到端完成。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
+A/B/D 是确定性结构化输入；C/F 是合成前后快照/违规的固定策略夹具；E 使用 `docs/device-catalog-probe.md` 中现场记录的搜索形状作为固定回归夹具，不会重新查询 EDA，也不表示当前库存。B 还校验 SHT30 九个引脚映射、ADDR strap、100 nF 去耦声明和未解决项；新增 `npm run agent:case-b -- "需求"` 可调用模型进行独立规划/澄清，但目前不连接 CLI、不写入 EDA。每个命令输出 JSON 并以退出码 0 表示该离线断言通过。当前 `npm test` 共 81 项，全部通过；Agent 核心具有设计规划/计划校验闸门。Case B 已接入 SHT30 Responses API 规划适配器和独立规划命令，模型可返回计划或澄清；并已将 ESP32-C3-MINI-1-H4X 焊盘结构校验器纳入组合计划校验；确定性 SHT30 校验仍会阻止未解决的上拉/电气/布局审查项。目前 Case B 没有 CLI 执行器，规划命令不会写入 EDA，也未宣称端到端完成。离线案例不调用真实模型、不写入 EDA；现有制造文件是临时流程证据且不可投板。完整状态以验收表为准。
 
-## 案例 C：真实工程增量改版
+## 案例 C：Agent 增量改版
 
-此入口需要 Node.js 20+、已打开的嘉立创 EDA 工程和存活的官方 CLI session。目标工程必须与案例 A 基线网表一致；脚本会先回读器件/网络并确认原理图、PCB DRC 均为 0，再执行改版。基线不匹配时会在任何写入前退出。
+此入口由模型理解改版请求，再由代码规划、闸门校验并调用官方 CLI。需要 Node.js 20+、`.env` 中的模型配置、存活的官方 CLI session，以及一个由案例 A 入口生成且尚未改版的工程（须是编辑器当前工程；工程、原理图、PCB 标识取自案例 A 运行结果）。
 
 ```powershell
-npm run agent:case-c -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME>
+npm run agent:case-c:env -- --session <SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board <BOARD_NAME> "把 LED 换成两个"
 ```
 
-入口按阶段运行原理图增量修改、PCB 导入与摆放、布线前 DRC 闸门、受影响网络布线、最终回读、allow-list 网表 diff 和制造草稿导出。布线前要求 3 项预期 Connection Error（新增焊盘尚未布线），其他 DRC 分组为 0；若只有 Clearance Error 与该预期连接数，则 runner 会把 R4/D2 回退到已验证坐标，保存后另起 CLI 阶段重新检查，仍不满足条件就停止并保留违规明细。布线后要求 fresh DRC 全部为 0。每阶段结果、证据及 Gerber/BOM/坐标文件保存在被 Git 忽略的 `out/case-c-runs/<run-id>/` 目录。首次运行前确认使用未改成双 LED 的案例 A 基线工程；本仓库留存的演示工程已经完成改版，重复运行会被前置网表检查拒绝。真实冲突注入、摆位恢复和后续布线证据见 `docs/evidence/case-c-drc-placement-recovery-2026-12-09/`。另以全新 Case A 工程验证普通分支：恢复阶段未执行，fresh pre-route DRC 为 Clearance Error 0/预期 Connection Error 3，布线后最终 fresh DRC 0，归档及原始 CLI 阶段记录见 `docs/evidence/case-c-normal-path-2026-12-09/`。该恢复策略只覆盖 Case C 已知 LED 摆位，不是通用 DRC 自动修复；两类制造导出均为流程证据，不代表生产签核通过。
+流程：模型只输出“把哪个功能改成多少个”（`set_function_count`）；代码据此生成目标 design IR，并校验它等于已验证的单 LED 基线加新增器件。执行器先回读真实工程，逐引脚确认它是单 LED 基线且原理图、PCB DRC 均为 0，否则不写入；随后写入原理图增量、导入并摆放 PCB、在独立 CLI 调用中做布线前 fresh DRC、只对受影响网络布线、最终回读并与基线做 allow-list 网表 diff，通过后导出 Gerber/BOM/坐标草稿。布线前闸门要求新增支路处于已验证坐标、Clearance Error 为 0 且只有 3 项预期 Connection Error；若仅新增支路位置冲突，Agent 会把它放回已验证坐标并复检一次，仍不通过则返回 `failed_partial_write`、保留违规明细且不启动布线。运行记录保存在被 Git 忽略的 `out/agent-runs/<run-id>/`。
+
+2026-12-10 由该入口实际运行：10 个器件、41/41 引脚对账、schematic DRC 0、fresh PCB DRC 0，网表 diff 为 `within_scope`（只新增 R4/D2，受影响网络 `+3V3`、`GND`、`LED_B`），见 [`docs/evidence/case-c-agent-revision-2026-12-10/`](docs/evidence/case-c-agent-revision-2026-12-10/summary.json)；该目录可用 `node scripts/compare-case-c-netlists.js docs/evidence/case-c-agent-revision-2026-12-10/baseline-netlist.json docs/evidence/case-c-agent-revision-2026-12-10/netlist-evidence.json` 独立复算。超出模板（如“换成四个”）返回 `unsupported`，对已改版工程重复运行会在基线回读时被拒且不写入，见 [`docs/evidence/case-c-agent-refusals-2026-12-10/`](docs/evidence/case-c-agent-refusals-2026-12-10/summary.json)。
+
+`--fault placement-conflict|protected-conflict` 只用于在一次性工程上验证失败路径，注入内容记入 `run.json`：前者被闸门拦截并经一次有界恢复后完成（[证据](docs/evidence/case-c-agent-recovery-2026-12-10/summary.json)），后者无法由该策略消除，Agent 如实返回失败（[证据](docs/evidence/case-c-agent-unrepairable-2026-12-10/summary.json)）。该恢复只覆盖新增 LED 支路的已知坐标，不是通用 DRC 自动修复；制造导出均为流程证据，不代表生产签核通过。2026-12-09 由开发者脚本 runner 产生的 Case C 记录（`case-c-*-2026-12-09`，未调用模型）保留为开发期参考，Agent 端到端口径以 2026-12-10 的运行为准。
 
 ## 现场只读器件筛选（需要已连接的 EDA）
 
@@ -68,6 +88,8 @@ npm run eda:select -- --session YOUR_SESSION_ID --pin-count 2 --query "排针 2.
 npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，输出 3.3V，驱动一个 LED"
 ```
 
+需求缺少输出电压时返回 `needs_clarification`；加 `--clarify` 后 Agent 在终端提出澄清问题、读取一行回答并继续，最多 3 轮。案例 A 模板按 5V 输入设计：模型未给出输入电压时 Agent 会继续追问，给出其他电压则返回 `unsupported`。2026-12-10 以缺输出电压的请求实际运行：Agent 先后追问输出电压和输入电压，读到“输出 3.3V”“输入 5V”后完成整板（37/37 引脚对账、schematic DRC 0、fresh PCB DRC 0），见 [`docs/evidence/case-a-agent-clarification-2026-12-10/`](docs/evidence/case-a-agent-clarification-2026-12-10/summary.json)。回答通过管道写入 stdin；交互式终端下的按键输入尚未在该次运行中验证。每次成功运行都会在账户里新建一个 scratch 工程；编辑器登录态失效时 `createProject` 不返回工程 UUID，入口如实返回 `failed_partial_write`，重新登录后重试即可。
+
 当前仓库 Agent 执行器只接受 USB-C/Type-C、5V 输入、3.3V 输出、一个 LED 的受限案例；只验证过 2 层板，不支持额外接口或 USB 编程要求。超出这些边界会返回 `unsupported`，且不会进入 EDA 写入。Agent 会在指定会话中新建 scratch 工程，并由 Agent 自己通过官方 CLI 写入原理图、生成 PCB 候选、布线和 Gerber/BOM/坐标草稿；已有一次 Agent 运行完成 8 个器件及 37/37 pin→net/NC 对账、schematic DRC 0、PCB fresh DRC 0。初次完整运行见 [`docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json`](docs/evidence/case-a-agent-manufacturing-exported-2026-12-09.json)；统一 Agent 的最新完整复跑、失败诊断及可核验导出文件见 [`docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json`](docs/evidence/case-a-agent-integrated-rerun-2026-12-09/summary.json)。当前完整需求的真实模型解析、不执行 EDA 证据见 [`docs/evidence/case-a-model-parse-2026-12-09.json`](docs/evidence/case-a-model-parse-2026-12-09.json)。开发期间若使用 CLI 做单项只读核查或 API 调试，结果只作为开发证据，不得冒充 Agent 端到端执行。
 
 执行会切换编辑器当前工程；逐阶段记录写入 `out/agent-runs/<run-id>/`。制造输出仍是候选草稿，电气、热、机械和库存签核未完成，`productionReady=false`，不可直接投板。其他需求返回 `unsupported`，不会进入 EDA 写入。
@@ -75,7 +97,7 @@ npm run agent:case-a:env -- --session YOUR_ALIVE_SESSION_ID "USB-C 5V 输入，�
 详细边界见 [`docs/agent-contract.md`](docs/agent-contract.md)。
 ## 计划交付方式
 
-CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的真实 EDA 改版脚本已由 `npm run agent:case-c -- ...` 整合为单入口；一键入口已在独立干净工程完整复跑，涵盖 allow-list 对账、fresh DRC 和 Gerber/BOM/坐标草稿导出；证据及哈希校验导出物见验收表。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
+CLI / API 操作脚本与 Agent 逻辑逐步补充。当前尚无可供第三方从零安装运行的正式版本；案例 A 的统一 Agent 命令处于实验阶段。案例 C 的增量改版已由 `npm run agent:case-c:env -- ... "改版请求"` 接入同一 Agent 核心：模型解析请求、代码规划并校验、执行器调用官方 CLI，涵盖基线回读、allow-list 网表对账、布线前 fresh DRC 闸门和 Gerber/BOM/坐标草稿导出；证据及哈希校验导出物见验收表。请勿把 spike 中依赖现场编辑器的脚本当作独立安装包。
 
 欢迎关注开发记录、试用并提交可复现的问题。README 与演示视频简介按赛事要求保留话题：#嘉立创EDA AI生态热身赛
 ## 可配置模型解析（真实 API，需自行配置密钥）
@@ -110,7 +132,13 @@ npm run case-b:probe -- --session YOUR_ALIVE_SESSION_ID
 npm run agent:case-b:env -- "ESP32-C3 + SHT30 温湿度板，输入 5V 输出 3.3V"
 ```
 
-命令调用模型解析需求和生成 SHT30 计划，再由确定性校验器检查。缺少信息或存在未关闭审查项时返回 `needs_clarification`；本命令没有 EDA 执行器，因此不会新建/修改工程。2026-12-09 已用配置模型完成真实 API 规划复跑，模型如实提出澄清并停止；脱敏记录见 `docs/evidence/case-b-agent-planning-2026-12-09.json`。
+模型只负责从原话中抽取用户的明确决定（每条附原文引用）；引脚映射、去耦、上拉、EN 复位电路等由代码按 [`src/device-knowledge.js`](src/device-knowledge.js) 里的数据手册条目编译。用户没有决定的事项，Agent 给出带依据的建议值并只问一次；回复“按建议”后计划即带上用户出处。例如：
+
+```powershell
+printf '按建议\n' | npm run agent:case-b:env -- --clarify "ESP32-C3 + SHT30 温湿度板，USB-C 5V 供电"
+```
+
+2026-12-10 实跑：Agent 没有追问输出电压（取自 ESP32-C3 的供电要求），只提出一个包含 13 项建议的问题；回答后编译出 53 焊盘计划和 8 个外围器件，确定性闸门 0 条错误（[`docs/evidence/case-b-agent-knowledge-2026-12-10.json`](docs/evidence/case-b-agent-knowledge-2026-12-10.json)）。改造前的版本让模型手写引脚表，向用户提了 8 个工程问题，计划被 57 条错误拒绝，保留为对照（[`docs/evidence/case-b-agent-clarification-2026-12-10.json`](docs/evidence/case-b-agent-clarification-2026-12-10.json)）。本命令没有 EDA 执行器，不会新建或修改工程；返回 `needs_clarification` 表示仍有 Agent 待办（SHT30 封装核对）和 7 条需要工程签核的审查项。器件知识条目是按数据手册章节录入的，尚未经过独立的工程审核。
 
 ### Case B 符号引脚与封装焊盘编号审计
 

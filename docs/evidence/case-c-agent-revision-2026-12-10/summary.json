@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "case": "C",
+  "exitCode": 0,
+  "method": "Repository Agent entry only: the model turned the revision request into a function-count change, code built and gated the target design IR, and the executor called lceda-pro, read back the live baseline, applied the delta, and verified with fresh DRC and netlists.",
+  "eda": {
+    "cliBridge": "4.1.126.e878aa07",
+    "endpoint": "JLCEDAPro76ce44e0",
+    "mode": "ONLINE"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "1d641616-dfdc-4e45-b220-703459c24e58"
+  },
+  "run": {
+    "runId": "2026-12-10T02-49-45-744Z-7ac38056-9042-4749-8221-68017d662e51",
+    "startedAt": "2026-12-10T02:49:45.747Z",
+    "finishedAt": "2026-12-10T02:50:14.553Z",
+    "status": "manufacturing_exported",
+    "exitCode": 0,
+    "stages": [
+      "preflight:completed",
+      "revision_plan:completed",
+      "baseline_readback:completed",
+      "schematic_delta:completed",
+      "pcb_delta:completed",
+      "pre_route_drc:completed",
+      "route:completed",
+      "final_readback:completed",
+      "manufacturing_export:completed"
+    ],
+    "actions": [
+      "doctor[doctor]:completed",
+      "queryMode[queryMode]:completed",
+      "listSessions[listSessions]:completed",
+      "readback[baseline_readback]:completed",
+      "applySchematicDelta[schematic_delta]:completed",
+      "applyPcbDelta[pcb_delta]:completed",
+      "verifyPreRouteDrc[pre_route_drc]:completed",
+      "routeAffectedNets[route]:completed",
+      "readback[final_readback]:completed",
+      "exportManufacturing[manufacturing_export]:completed"
+    ]
+  },
+  "requestText": "把 LED 换成两个",
+  "revision": {
+    "operations": [
+      {
+        "type": "set_function_count",
+        "function": "indicator_led",
+        "count": 2
+      }
+    ],
+    "faultInjection": null
+  },
+  "design": {
+    "baseline": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "case-a-usbc-5v-3v3-single-led",
+      "templateId": "case-a-usbc-5v-3v3-single-led-schematic-v1",
+      "sha256": "9f9150e4605cc46f15f76627836b09884688a39783c29c2bac10270deca599e5",
+      "componentCount": 8,
+      "artifact": "baseline-ir.json"
+    },
+    "target": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "case-a-usbc-5v-3v3-dual-led",
+      "templateId": "case-a-usbc-5v-3v3-single-led-schematic-v1",
+      "sha256": "7cf2922ab833e8f9a54ec3166aa2ec5745ac9c09259af5fbb3c0fe52da7033f2",
+      "componentCount": 10,
+      "artifact": "design-ir.json"
+    },
+    "diff": {
+      "addedComponents": [
+        "R4",
+        "D2"
+      ],
+      "addedNets": [
+        "LED_B"
+      ],
+      "affectedNets": [
+        "+3V3",
+        "GND",
+        "LED_B"
+      ]
+    }
+  },
+  "project": {
+    "uuid": "56a648b6de1542d78c077e5155145ab7",
+    "schematicUuid": "fa5cc71d97b2df24",
+    "schematicName": "Schematic1",
+    "pcbUuid": "0096f07ef579037c",
+    "boardName": "Board1_1"
+  },
+  "baseline": {
+    "pinConnections": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0,
+      "unexpectedComponents": []
+    },
+    "schematicDrcCount": 0,
+    "pcb": {
+      "componentCount": 8,
+      "trackCount": 60,
+      "viaCount": 2,
+      "drc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      }
+    }
+  },
+  "schematic": {
+    "pinConnections": {
+      "total": 41,
+      "passed": 41,
+      "failed": 0,
+      "unexpectedComponents": []
+    },
+    "drcCount": 0,
+    "netlistDiffStatus": "within_scope",
+    "changedComponents": [
+      "D2",
+      "R4"
+    ],
+    "changedNets": [
+      "+3V3",
+      "GND",
+      "LED_B"
+    ]
+  },
+  "pcb": {
+    "deltaDrc": {
+      "state": "failed",
+      "totalCount": 6,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "recovery": {
+      "attempted": false
+    },
+    "preRouteGate": {
+      "placed": true,
+      "clearanceErrors": 0,
+      "connectionErrors": 3,
+      "otherViolations": [],
+      "recoverable": false,
+      "ok": true
+    },
+    "preRouteDrc": {
+      "state": "failed",
+      "totalCount": 6,
+      "groups": [
+        {
+          "name": "Clearance Error",
+          "count": 0
+        },
+        {
+          "name": "Clearance Error in the same footprint",
+          "count": 0
+        },
+        {
+          "name": "Physical Error",
+          "count": 0
+        },
+        {
+          "name": "Differential Pair Error",
+          "count": 0
+        },
+        {
+          "name": "Connection Error",
+          "count": 3
+        },
+        {
+          "name": "Netlist Error",
+          "count": 0
+        },
+        {
+          "name": "Panel Interference",
+          "count": 0
+        },
+        {
+          "name": "Creepage Error",
+          "count": 0
+        }
+      ]
+    },
+    "routing": {
+      "jobId": "autoroute-2",
+      "terminalState": "completed",
+      "elapsedMs": 4859,
+      "routingCompleted": true,
+      "trackCount": 68,
+      "viaCount": 2,
+      "requestedNets": [
+        "GND",
+        "+3V3",
+        "LED_B"
+      ],
+      "protectedPlacementsPreserved": true,
+      "beforeDrc": {
+        "state": "failed",
+        "totalCount": 6,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 3
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      },
+      "afterDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "saved": true
+    }
+  },
+  "final": {
+    "pinConnections": {
+      "total": 41,
+      "passed": 41,
+      "failed": 0,
+      "unexpectedComponents": []
+    },
+    "schematicDrcCount": 0,
+    "pcb": {
+      "componentCount": 10,
+      "trackCount": 68,
+      "viaCount": 2,
+      "drc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      }
+    },
+    "protectedPlacementsPreserved": true
+  },
+  "netlistDiff": {
+    "status": "within_scope",
+    "changedComponents": [
+      "D2",
+      "R4"
+    ],
+    "changedNets": [
+      "+3V3",
+      "GND",
+      "LED_B"
+    ],
+    "disallowedNets": []
+  },
+  "writes": {
+    "writeAttempted": true,
+    "wroteToEda": true
+  },
+  "error": null,
+  "scope": {
+    "baselineVerified": true,
+    "schematicDeltaVerified": true,
+    "pcbDeltaApplied": true,
+    "routingCompleted": true,
+    "pcbVerified": true,
+    "manufacturingExports": true,
+    "productionReady": false
+  },
+  "productionReady": false,
+  "purpose": "验证 Agent 增量改版入口：模型把“把 LED 换成两个”解析为功能数量修改，代码生成目标 IR 并校验为基线加新增，执行器回读基线、写入增量、通过布线前 fresh DRC 闸门、增量布线、回读并导出。",
+  "command": "npm run agent:case-c:env -- --session <ALIVE_SESSION_ID> --project <PROJECT_UUID> --schematic <SCHEMATIC_UUID> --pcb <PCB_UUID> --board Board1_1 \"把 LED 换成两个\"",
+  "baselineSource": "工程由 case-a-agent-clarification-2026-12-10 的 Agent 运行创建。",
+  "limitations": [
+    "增量模板只支持在单 LED 基线上增加第二个 LED 支路（R4/D2）；其他修改返回 unsupported。",
+    "有界摆位恢复未触发（正常路径）；恢复路径见 case-c-agent-recovery-2026-12-10。",
+    "制造导出是流程证据，不可投板。"
+  ],
+  "independentRecompute": "node scripts/compare-case-c-netlists.js docs/evidence/case-c-agent-revision-2026-12-10/baseline-netlist.json docs/evidence/case-c-agent-revision-2026-12-10/netlist-evidence.json",
+  "evidenceFiles": [
+    {
+      "path": "actions/baseline_readback.json",
+      "size": 16593,
+      "sha256": "bd0629d7ba1c1870ef11167ecd59586e0e5ccc7ac1a09b2b68d175adcad02abd"
+    },
+    {
+      "path": "actions/doctor.json",
+      "size": 147,
+      "sha256": "a9c79ae952c8709ab1388fd4fe149484534c63cbfd758d925f68beb24a7bb8d6"
+    },
+    {
+      "path": "actions/final_readback.json",
+      "size": 17039,
+      "sha256": "5fe37ee02482b466a281ce0d7edb060e9d95f457836834c1d1988a908cfdf594"
+    },
+    {
+      "path": "actions/listSessions.json",
+      "size": 558,
+      "sha256": "7113614254948df78b3896cda7d4ffad81ac4a24a767fe3a3969591bcab9b4c2"
+    },
+    {
+      "path": "actions/manufacturing_export.json",
+      "size": 1518,
+      "sha256": "8413dde829f0f5799543b89e234772c7fa298a0a5ea0080558cd4fdc3b34240d"
+    },
+    {
+      "path": "actions/pcb_delta.json",
+      "size": 11764,
+      "sha256": "440669a749c03cad2da0681e2fcd73e35eec67eb4b5d0a4ef78f651c38492b30"
+    },
+    {
+      "path": "actions/pre_route_drc.json",
+      "size": 3277,
+      "sha256": "845e3e7702b0a2be92ea45eb540fa66cc43836dc5bba6271ae090eca910fb800"
+    },
+    {
+      "path": "actions/queryMode.json",
+      "size": 23,
+      "sha256": "0748f1cc02d273c4330f89fc04b481e0a3d560bf9e064d6ecf0ee9e5dfebc194"
+    },
+    {
+      "path": "actions/route.json",
+      "size": 5125,
+      "sha256": "6cf270004c20f8a0d4d0241cf6ee37b79becfff7366b6ef9fc7f3acc593f6e53"
+    },
+    {
+      "path": "actions/schematic_delta.json",
+      "size": 78405,
+      "sha256": "9de877ef93274955401ed346cab8532319a65947c452d1453d2fe8758b739c41"
+    },
+    {
+      "path": "agent-result.json",
+      "size": 9197,
+      "sha256": "b4cf49fed1122e07265c1bbcedd5a5a9957bd3f0803e978c61d66527d86a34eb"
+    },
+    {
+      "path": "baseline-ir.json",
+      "size": 9814,
+      "sha256": "837e4ea6aa46891b8cf982f0219b2d76cec384253fab94ea7a975af9a38d848b"
+    },
+    {
+      "path": "baseline-netlist.json",
+      "size": 1485,
+      "sha256": "e15496aa3b81a1b277d5536a8842083e5898b80ccb266032a98089be74d1cb57"
+    },
+    {
+      "path": "design-ir.json",
+      "size": 10843,
+      "sha256": "2a18971a459f5117bf67a1c7ebe94902fed6295701da87c0b523a8f7c80c0417"
+    },
+    {
+      "path": "exports/wish2pcb-case-a-agent-provisional-bom.csv",
+      "size": 1164,
+      "sha256": "dc47b43b489669210eb1fde306896f86f0ffcfbf91d3c095ec1b71062d185991"
+    },
+    {
+      "path": "exports/wish2pcb-case-a-agent-provisional-gerber",
+      "size": 28064,
+      "sha256": "66f080e12931242852f5398e9006f4ce2c54133542e1e5a9cd7e8827cccad8d7"
+    },
+    {
+      "path": "exports/wish2pcb-case-a-agent-provisional-pnp",
+      "size": 4516,
+      "sha256": "1c41e5b9e069e4214389e14b245856bc8936b006216ca0ef4c0468ba9fa002e7"
+    },
+    {
+      "path": "netlist-evidence.json",
+      "size": 2000,
+      "sha256": "00589060730c903805dc88f6845a9019c188fd88723fd2265d04f42d2821ea51"
+    },
+    {
+      "path": "run.json",
+      "size": 19995,
+      "sha256": "6fd2bbf0778a44f4c0f93f8cc4b592abab872df5e97b37fab4d71dbdb3fc747d"
+    }
+  ]
+}

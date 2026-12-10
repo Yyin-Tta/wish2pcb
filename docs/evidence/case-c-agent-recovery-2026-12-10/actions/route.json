@@ -1,0 +1,246 @@
+{
+  "projectId": "3b02581291ca4f408e9fc0766a2c8859",
+  "pcbUuid": "fe82027e7da63234",
+  "boardName": "Board1_1",
+  "tabId": "fe82027e7da63234@3b02581291ca4f408e9fc0766a2c8859",
+  "jobId": "autoroute-2",
+  "terminalState": "completed",
+  "statuses": [
+    {
+      "jobId": "autoroute-2",
+      "state": "running",
+      "progress": 0
+    },
+    {
+      "jobId": "autoroute-2",
+      "state": "completed",
+      "progress": 100
+    }
+  ],
+  "elapsedMs": 4875,
+  "requestedNets": [
+    "GND",
+    "+3V3",
+    "LED_B"
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "name": "Top Layer",
+      "type": "SIGNAL",
+      "color": "#ff0000",
+      "transparency": 0,
+      "inactiveColor": "#7f0000",
+      "inactiveTransparency": 50,
+      "layerStatus": 1,
+      "locked": false
+    },
+    {
+      "id": 2,
+      "name": "Bottom Layer",
+      "type": "SIGNAL",
+      "color": "#0000ff",
+      "transparency": 0,
+      "inactiveColor": "#00007f",
+      "inactiveTransparency": 50,
+      "layerStatus": 1,
+      "locked": false
+    }
+  ],
+  "beforeDrc": {
+    "state": "failed",
+    "totalCount": 6,
+    "failedItems": 0,
+    "violations": [
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 890.4719999999999,
+          "y": -730.0020000000001
+        },
+        "obj1": "411048766c12db54e15",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err159"
+      },
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 770.472,
+          "y": -630.002
+        },
+        "obj1": "bd5e27d08ae73350e15",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err160"
+      },
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 780.34,
+          "y": -730
+        },
+        "obj1": "834015d0d78e9d80e8",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err161"
+      },
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 650.34,
+          "y": -630
+        },
+        "obj1": "a38300810a7d0f75e8",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err162"
+      },
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 839.6600000000001,
+          "y": -730
+        },
+        "obj1": "834015d0d78e9d80e7",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err163"
+      },
+      {
+        "ruleName": "Common",
+        "errorType": "No Connection",
+        "layerIds": [
+          1
+        ],
+        "position": {
+          "x": 949.5319999999999,
+          "y": -730.0020000000001
+        },
+        "obj1": "411048766c12db54e16",
+        "obj1Type": "SMD Pad",
+        "explanation": "Common",
+        "globalIndex": "err164"
+      }
+    ],
+    "checkedAt": 1796869212831,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 3
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "afterDrc": {
+    "state": "passed",
+    "totalCount": 0,
+    "failedItems": 0,
+    "violations": [],
+    "checkedAt": 1796869217757,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ]
+  },
+  "beforeTrackCount": 68,
+  "afterTrackCount": 76,
+  "beforeViaCount": 1,
+  "afterViaCount": 1,
+  "protectedRefsPreserved": true,
+  "newComponentPositions": {
+    "R4": {
+      "supplierId": "C21190",
+      "x": 810,
+      "y": -730,
+      "rotation": 0
+    },
+    "D2": {
+      "supplierId": "C2286",
+      "x": 920,
+      "y": -730,
+      "rotation": 0
+    }
+  },
+  "saved": true,
+  "routingCompleted": true,
+  "pcbVerified": true,
+  "productionReady": false
+}

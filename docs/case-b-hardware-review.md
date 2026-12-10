@@ -61,7 +61,7 @@
 
 Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/频率/总线电容/上拉，SHT30 ADDR/ALERT/nRESET，稳压器料号/电流预算，编程接口，PCB 层数/板框及 SHT30 footprint 核验状态。未确认值应为 null；确定性校验返回字段路径，不允许模型只靠自然语言声称“已完成”。此外，确定性校验会检查计划中的 SDA/SCL GPIO 与两器件 pin-to-net 一致，ADDR/ALERT/nRESET 决策与传感器引脚映射一致。该逻辑仍是生成前资料完整性闸门，不等于元件参数或电气正确性签核。
 
-本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 63 项，详见 `npm test`。
+本轮模型真实运行按新版 JSON Schema 成功返回澄清；缺失字段由代码规范为稳定路径，且完整 Agent 运行状态为 `needs_clarification`。无 CLI 执行器、无 EDA 写入。当前完整自动化测试为 81 项，详见 `npm test`。
 
 
 ## 2026-12-09 应用 GPIO 冲突硬闸门
@@ -80,3 +80,16 @@ Agent 的组合计划现在必须携带明确的 `decisions` 对象：I2C GPIO/�
 ## 计划与用户约束一致性
 
 组合校验使用 Agent 传入的已校验 requirements：若用户给定 `constraints.layers` 或 `constraints.usbProgramming`，则拒绝不一致的 PCB 层数或编程接口决定，避免规划模型覆盖显式需求。此检查只对已表达约束作一致性对账，不补全未指定的层数/接口，也不替代电路审核。
+
+
+## 2026-12-10 器件知识改由 Agent 自带
+
+此前规划器让模型手写 ESP32-C3 的 53 焊盘映射，而引脚表只在事后校验时使用，没有交给模型，也没有由代码使用。真实运行中，模型向用户提出 8 个工程问题，回答后的计划被 57 条错误拒绝（`docs/evidence/case-b-agent-clarification-2026-12-10.json`）。现在 `src/device-knowledge.js` 按数据手册章节保存器件事实并注明出处，`src/case-b-planner.js` 让模型只抽取用户明确决定的事实（每条附原文引用），再由代码编译引脚表与外围电路：
+
+- ESP32-C3-MINI-1-H4X（Datasheet v2.2）：Table 3-1 的 53 焊盘表；EN 不得悬空，建议 RC 延迟 R = 10 kΩ、C = 1 µF（图 9-1 注）；供电 3.0–3.6 V，外部电源应能提供 ≥0.5 A，Wi-Fi 发射峰值 350 mA（Table 6-2、6-4）；strap 默认值 GPIO9 弱上拉、GPIO8 浮空、GPIO2 浮空且建议上拉（Table 4-1、4-3）；电源去耦 10 µF + 0.1 µF（图 9-1）。库符号的 53 个引脚号与 Table 3-1 一致（`docs/evidence/case-b-library-geometry-2026-12-09.json`）。
+- SHT30-DIS（Datasheet v7）：Table 7 引脚、100 nF 去耦、ADDR 不得悬空且接 VSS 为 0x44（Table 8）、ALERT 与 nRESET 不用时悬空、I2C 最高 1 MHz。
+- I2C 上拉按 NXP UM10204 §7.1 计算取值范围后选 E24 标准值（100 kHz、100 pF 时 0.97–11.8 kΩ，取 4.7 kΩ）。
+
+用户没有决定的事项由 Agent 给出带依据的建议值，只问一次；回复“按建议”后，这些值以该回复为出处进入 `confirmations`。实跑结果见 `docs/evidence/case-b-agent-knowledge-2026-12-10.json`：一个问题、0 条闸门错误。3.3 V 电源轨取自 ESP32-C3 的供电要求，不再向用户追问。
+
+尚未完成：知识条目是按章节人工录入的，没有经过独立的工程审核；7 条审查项仍开放；Case B 仍无 EDA 执行器。另外，用 2026-12-09 的库回读数据对照 SHT30 datasheet v7 Figure 15，发现库封装 I/O 焊盘为 0.25×0.7 mm、中心焊盘 1.8×1.1 mm，而推荐焊盘图为 0.25×0.2 mm、整体宽 2.35 mm、中心焊盘 1.7×1.0 mm。宽度与 0.5 mm 间距一致，但库焊盘更长，因此 `pcb.sht30FootprintVerified` 保持为空，需要先确定验收口径，再做成 Agent 的封装核对工具。

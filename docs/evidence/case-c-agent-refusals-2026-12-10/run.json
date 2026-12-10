@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-12-10T02-50-18-431Z-4ac47759-a7f4-4e0a-a701-ef8fabce3a90",
+  "startedAt": "2026-12-10T02:50:18.433Z",
+  "source": {
+    "cli": "lceda-pro",
+    "sessionId": "[redacted]",
+    "templateId": "case-a-usbc-5v-3v3-single-led-schematic-v1"
+  },
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "7132ddce-30b4-4999-9dff-f86ab1fa9771"
+  },
+  "requestText": "把 LED 换成两个",
+  "revision": {
+    "operations": [
+      {
+        "type": "set_function_count",
+        "function": "indicator_led",
+        "count": 2
+      }
+    ],
+    "faultInjection": null
+  },
+  "requirements": {
+    "schemaVersion": 1,
+    "description": "USB-C 5V 输入，3.3V 输出，一个 LED",
+    "power": {
+      "inputVoltageV": 5,
+      "outputVoltageV": 3.3
+    },
+    "functions": [
+      {
+        "type": "indicator_led",
+        "count": 1
+      }
+    ],
+    "constraints": {
+      "layers": 2
+    }
+  },
+  "scope": {
+    "baselineVerified": false,
+    "schematicDeltaVerified": false,
+    "pcbDeltaApplied": false,
+    "routingCompleted": false,
+    "pcbVerified": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  },
+  "stages": [
+    {
+      "id": "preflight",
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:18.433Z",
+      "finishedAt": "2026-12-10T02:50:20.979Z",
+      "artifacts": [
+        "actions/doctor.json",
+        "actions/queryMode.json",
+        "actions/listSessions.json"
+      ]
+    },
+    {
+      "id": "revision_plan",
+      "status": "completed",
+      "finishedAt": "2026-12-10T02:50:20.980Z",
+      "artifacts": [
+        "baseline-ir.json",
+        "design-ir.json"
+      ]
+    },
+    {
+      "id": "baseline_readback",
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:20.983Z",
+      "finishedAt": "2026-12-10T02:50:24.336Z",
+      "artifact": "actions/baseline_readback.json"
+    },
+    {
+      "id": "baseline_readback",
+      "status": "failed",
+      "finishedAt": "2026-12-10T02:50:24.336Z",
+      "error": "Target project is not the verified single-LED Case A baseline (0 pin mismatches, unexpected: D2, R4); no EDA write was attempted."
+    }
+  ],
+  "actions": [
+    {
+      "id": "doctor",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:18.433Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/doctor.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T02:50:19.254Z"
+    },
+    {
+      "id": "queryMode",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:19.255Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/queryMode.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T02:50:20.121Z"
+    },
+    {
+      "id": "listSessions",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:20.121Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/listSessions.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T02:50:20.978Z"
+    },
+    {
+      "id": "readback",
+      "surface": "editor",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T02:50:20.983Z",
+      "preconditions": [
+        "selectedSession.alive"
+      ],
+      "input": {
+        "projectId": "56a648b6de1542d78c077e5155145ab7",
+        "schematicUuid": "fa5cc71d97b2df24",
+        "pcbUuid": "0096f07ef579037c",
+        "boardName": "Board1_1"
+      },
+      "artifact": "actions/baseline_readback.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T02:50:24.336Z"
+    }
+  ],
+  "writeAttempted": false,
+  "wroteToEda": false,
+  "versions": {
+    "cliBridge": "4.1.126.e878aa07",
+    "endpoint": "JLCEDAPro76ce44e0",
+    "mode": "ONLINE"
+  },
+  "design": {
+    "baseline": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "case-a-usbc-5v-3v3-single-led",
+      "templateId": "case-a-usbc-5v-3v3-single-led-schematic-v1",
+      "sha256": "9f9150e4605cc46f15f76627836b09884688a39783c29c2bac10270deca599e5",
+      "componentCount": 8,
+      "artifact": "baseline-ir.json"
+    },
+    "target": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "case-a-usbc-5v-3v3-dual-led",
+      "templateId": "case-a-usbc-5v-3v3-single-led-schematic-v1",
+      "sha256": "7cf2922ab833e8f9a54ec3166aa2ec5745ac9c09259af5fbb3c0fe52da7033f2",
+      "componentCount": 10,
+      "artifact": "design-ir.json"
+    },
+    "diff": {
+      "addedComponents": [
+        "R4",
+        "D2"
+      ],
+      "addedNets": [
+        "LED_B"
+      ],
+      "affectedNets": [
+        "+3V3",
+        "GND",
+        "LED_B"
+      ]
+    }
+  },
+  "project": {
+    "uuid": "56a648b6de1542d78c077e5155145ab7",
+    "schematicUuid": "fa5cc71d97b2df24",
+    "schematicName": "Schematic1",
+    "pcbUuid": "0096f07ef579037c",
+    "boardName": "Board1_1"
+  },
+  "baseline": {
+    "pinConnections": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0,
+      "unexpectedComponents": [
+        "D2",
+        "R4"
+      ],
+      "failures": []
+    },
+    "schematicDrcCount": 0,
+    "pcb": {
+      "componentCount": 10,
+      "trackCount": 68,
+      "viaCount": 2,
+      "drc": {
+        "state": "passed",
+        "totalCount": 0,
+        "groups": [
+          {
+            "name": "Clearance Error",
+            "count": 0
+          },
+          {
+            "name": "Clearance Error in the same footprint",
+            "count": 0
+          },
+          {
+            "name": "Physical Error",
+            "count": 0
+          },
+          {
+            "name": "Differential Pair Error",
+            "count": 0
+          },
+          {
+            "name": "Connection Error",
+            "count": 0
+          },
+          {
+            "name": "Netlist Error",
+            "count": 0
+          },
+          {
+            "name": "Panel Interference",
+            "count": 0
+          },
+          {
+            "name": "Creepage Error",
+            "count": 0
+          }
+        ]
+      }
+    }
+  },
+  "status": "failed",
+  "error": "Target project is not the verified single-LED Case A baseline (0 pin mismatches, unexpected: D2, R4); no EDA write was attempted.",
+  "errorDetails": {
+    "name": "Error",
+    "message": "Target project is not the verified single-LED Case A baseline (0 pin mismatches, unexpected: D2, R4); no EDA write was attempted."
+  },
+  "finishedAt": "2026-12-10T02:50:24.336Z"
+}

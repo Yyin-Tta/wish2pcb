@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "case": "B",
+  "purpose": "验证 Agent 自带器件知识后的案例 B 规划：模型只抽取用户意图，引脚表与外围电路由代码按数据手册条目编译，用户一句话加一次确认即可得到通过结构校验的计划。",
+  "command": "printf '按建议\n' | npm run agent:case-b:env -- --clarify \"ESP32-C3 + SHT30 温湿度板，USB-C 5V 供电\"",
+  "model": {
+    "provider": "api.deepseek.com",
+    "name": "deepseek-flash",
+    "version": "deepseek-flash",
+    "responseId": "fb4a5e06-4590-4fe9-af41-d332cc358a4a"
+  },
+  "requestText": "ESP32-C3 + SHT30 温湿度板，USB-C 5V 供电",
+  "requirements": {
+    "schemaVersion": 1,
+    "description": "ESP32-C3 主控与 SHT30 I2C 温湿度传感器板，USB-C 5V 供电；未明确项不猜测。",
+    "power": {
+      "inputVoltageV": 5,
+      "outputVoltageV": 3.3
+    },
+    "functions": [
+      {
+        "type": "mcu_esp32c3",
+        "count": 1
+      },
+      {
+        "type": "i2c_temperature_sensor",
+        "count": 1
+      }
+    ],
+    "constraints": {
+      "layers": null,
+      "interfaces": [
+        "USB-C",
+        "I2C"
+      ],
+      "usbProgramming": null
+    }
+  },
+  "inferredFromKnowledge": "power.outputVoltageV=3.3 取自 ESP32-C3 供电范围 3.0–3.6 V（Table 6-2），模型留空后由代码补上，因此没有再向用户追问输出电压。",
+  "clarifications": [
+    {
+      "missing": [
+        "proposal"
+      ],
+      "answer": "按建议",
+      "questionsAsked": [
+        "建议按下面的方案设计，破折号后是依据。回复“按建议”全部采用，或说明要改哪一项：\n1. SDA=GPIO0 —— 避开 strap、USB、UART、JTAG 引脚（ESP32-C3 表 3-1、表 4-1、图 9-1）\n2. SCL=GPIO1 —— 同 SDA\n3. I2C 频率=100 kHz —— SHT30 支持到 1 MHz，100 kHz 最稳妥\n4. 总线电容估算=100 pF —— 假设传感器紧邻 MCU、走线很短，布局后需复核\n5. SDA/SCL 上拉=4.7 kΩ —— 按频率和电容算得 Rp 应在 0.97 kΩ–11.8 kΩ（NXP UM10204 §7.1）\n6. SHT30 ADDR=VSS —— ADDR 不得悬空，接 VSS 为地址 0x44（SHT30 表 7、表 8）\n7. SHT30 ALERT=NC —— 不用时悬空（SHT30 表 7）\n8. SHT30 nRESET=NC —— 不用时悬空（SHT30 表 7）\n9. 稳压器=TLV75533PDBVR —— 3.3 V/500 mA；ESP32-C3 要求外部电源能提供 ≥0.5 A（表 6-2）\n10. 电源预算=500 mA —— 等于稳压器额定值，峰值热耗散仍需复核\n11. 下载接口=USB —— 模组内置 USB Serial/JTAG（IO18/IO19），不需要外部下载电路\n12. 层数=2 层 —— 项目目前只验证过两层板\n13. 板框=25.4x25.4mm —— 与案例 A 相同的临时矩形，天线净空在 PCB 阶段处理"
+      ]
+    }
+  ],
+  "questionCount": 1,
+  "compiledPlan": {
+    "mcu": {
+      "part": "ESP32-C3-MINI-1-H4X",
+      "padCount": 53,
+      "assigned": [
+        {
+          "pad": "8",
+          "net": "EN"
+        },
+        {
+          "pad": "12",
+          "net": "SDA"
+        },
+        {
+          "pad": "13",
+          "net": "SCL"
+        },
+        {
+          "pad": "26",
+          "net": "USB_D-"
+        },
+        {
+          "pad": "27",
+          "net": "USB_D+"
+        }
+      ]
+    },
+    "sensor": {
+      "part": "SHT30-DIS",
+      "supplierPart": "C77361",
+      "pinToNet": {
+        "1": "SDA",
+        "2": "VSS",
+        "3": "NC",
+        "4": "SCL",
+        "5": "VDD",
+        "6": "NC",
+        "7": "VSS",
+        "8": "VSS",
+        "9": "VSS"
+      }
+    },
+    "components": {
+      "C1": {
+        "kind": "capacitor",
+        "valueNF": 100,
+        "between": [
+          "VDD",
+          "VSS"
+        ],
+        "placement": "near_sensor",
+        "basis": "SHT30 §3.1：100 nF，尽量靠近传感器"
+      },
+      "R1": {
+        "kind": "pullup",
+        "line": "SDA",
+        "to": "VDD",
+        "resistanceOhm": 4700
+      },
+      "R2": {
+        "kind": "pullup",
+        "line": "SCL",
+        "to": "VDD",
+        "resistanceOhm": 4700
+      },
+      "U2": {
+        "kind": "regulator",
+        "partNumber": "TLV75533PDBVR"
+      },
+      "R3": {
+        "kind": "resistor",
+        "role": "en_pullup",
+        "from": "EN",
+        "to": "3V3",
+        "resistanceOhm": 10000,
+        "basis": "ESP32-C3 Table 3-1 注、图 9-1 注、Table 4-6"
+      },
+      "C2": {
+        "kind": "capacitor",
+        "valueNF": 1000,
+        "between": [
+          "EN",
+          "GND"
+        ],
+        "basis": "ESP32-C3 Table 3-1 注、图 9-1 注、Table 4-6"
+      },
+      "C3": {
+        "kind": "capacitor",
+        "valueNF": 10000,
+        "between": [
+          "3V3",
+          "GND"
+        ],
+        "placement": "near_module",
+        "basis": "ESP32-C3 Figure 9-1（C1、C2）"
+      },
+      "C4": {
+        "kind": "capacitor",
+        "valueNF": 100,
+        "between": [
+          "3V3",
+          "GND"
+        ],
+        "placement": "near_module",
+        "basis": "ESP32-C3 Figure 9-1（C1、C2）"
+      }
+    },
+    "decisions": {
+      "i2c": {
+        "sdaGpio": "GPIO0",
+        "sclGpio": "GPIO1",
+        "frequencyHz": 100000,
+        "busCapacitancePF": 100,
+        "pullupOhm": 4700
+      },
+      "sensor": {
+        "addrNet": "VSS",
+        "alertStrategy": "NC",
+        "alertGpio": null,
+        "nresetStrategy": "NC"
+      },
+      "power": {
+        "regulatorPart": "TLV75533PDBVR",
+        "currentBudgetMA": 500
+      },
+      "programming": {
+        "interface": "USB"
+      },
+      "pcb": {
+        "layers": 2,
+        "outline": "25.4x25.4mm",
+        "sht30FootprintVerified": null
+      }
+    },
+    "confirmations": [
+      {
+        "field": "i2c.sdaGpio",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.sclGpio",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.frequencyHz",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.busCapacitancePF",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.pullupOhm",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.addrNet",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.alertStrategy",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.nresetStrategy",
+        "quote": "按建议"
+      },
+      {
+        "field": "power.regulatorPart",
+        "quote": "按建议"
+      },
+      {
+        "field": "power.currentBudgetMA",
+        "quote": "按建议"
+      },
+      {
+        "field": "programming.interface",
+        "quote": "按建议"
+      },
+      {
+        "field": "pcb.layers",
+        "quote": "按建议"
+      },
+      {
+        "field": "pcb.outline",
+        "quote": "按建议"
+      }
+    ],
+    "provenance": [
+      {
+        "field": "i2c.sdaGpio",
+        "source": "confirmed default",
+        "basis": "避开 strap、USB、UART、JTAG 引脚（ESP32-C3 表 3-1、表 4-1、图 9-1）",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.sclGpio",
+        "source": "confirmed default",
+        "basis": "同 SDA",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.frequencyHz",
+        "source": "confirmed default",
+        "basis": "SHT30 支持到 1 MHz，100 kHz 最稳妥",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.busCapacitancePF",
+        "source": "confirmed default",
+        "basis": "假设传感器紧邻 MCU、走线很短，布局后需复核",
+        "quote": "按建议"
+      },
+      {
+        "field": "i2c.pullupOhm",
+        "source": "confirmed default",
+        "basis": "按频率和电容算得 Rp 应在 0.97 kΩ–11.8 kΩ（NXP UM10204 §7.1）",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.addrNet",
+        "source": "confirmed default",
+        "basis": "ADDR 不得悬空，接 VSS 为地址 0x44（SHT30 表 7、表 8）",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.alertStrategy",
+        "source": "confirmed default",
+        "basis": "不用时悬空（SHT30 表 7）",
+        "quote": "按建议"
+      },
+      {
+        "field": "sensor.nresetStrategy",
+        "source": "confirmed default",
+        "basis": "不用时悬空（SHT30 表 7）",
+        "quote": "按建议"
+      },
+      {
+        "field": "power.regulatorPart",
+        "source": "confirmed default",
+        "basis": "3.3 V/500 mA；ESP32-C3 要求外部电源能提供 ≥0.5 A（表 6-2）",
+        "quote": "按建议"
+      },
+      {
+        "field": "power.currentBudgetMA",
+        "source": "confirmed default",
+        "basis": "等于稳压器额定值，峰值热耗散仍需复核",
+        "quote": "按建议"
+      },
+      {
+        "field": "programming.interface",
+        "source": "confirmed default",
+        "basis": "模组内置 USB Serial/JTAG（IO18/IO19），不需要外部下载电路",
+        "quote": "按建议"
+      },
+      {
+        "field": "pcb.layers",
+        "source": "confirmed default",
+        "basis": "项目目前只验证过两层板",
+        "quote": "按建议"
+      },
+      {
+        "field": "pcb.outline",
+        "source": "confirmed default",
+        "basis": "与案例 A 相同的临时矩形，天线净空在 PCB 阶段处理",
+        "quote": "按建议"
+      }
+    ]
+  },
+  "planValidation": {
+    "status": "structurally_valid_needs_review",
+    "errors": [],
+    "reviewItems": [
+      "需要用户确认或提供证据：pcb.sht30FootprintVerified。",
+      "MCU: GPIO2/GPIO8/GPIO9 涉及启动 strap；必须对照预期启动模式、复位采样电平和外部负载审核。",
+      "MCU: 3V3 电源方案及瞬态电流、入口保护/电容、去耦和 EN 上电/复位时序尚未审核。",
+      "MCU: USB D-/D+、UART 下载/调试选择及相应保护/布线要求尚未审核。",
+      "MCU: ESP32-C3-MINI-1 PCB 天线净空、模块方向、板边/外壳关系和推荐 land pattern 几何尚未验证。",
+      "MCU: GPIO 网络分配仅完成结构声明；功能复用冲突、启动期行为及整板电气规则尚未验证。",
+      "SHT30: 去耦靠近传感器仅为声明，实际 PCB 距离尚未由几何/EDA 回读验证。"
+    ],
+    "missing": [
+      "pcb.sht30FootprintVerified"
+    ]
+  },
+  "status": "needs_clarification",
+  "exitCode": 0,
+  "before": "同日早些时候由模型手写引脚表的版本（case-b-agent-clarification-2026-12-10.json）：模型向用户提出 8 个工程问题，回答后的计划被闸门以 57 条错误拒绝。",
+  "footprintFinding": {
+    "source": "docs/evidence/case-b-library-geometry-2026-12-09.json 与 SHT30 datasheet v7 Figure 15",
+    "libraryIoPadMM": [
+      0.25,
+      0.7
+    ],
+    "libraryCenterPadMM": [
+      1.8,
+      1.1
+    ],
+    "datasheetIoPadMM": [
+      0.25,
+      0.2
+    ],
+    "datasheetOverallMM": 2.35,
+    "datasheetCenterPadMM": [
+      1.7,
+      1
+    ],
+    "note": "库封装 I/O 焊盘宽度和 0.5 mm 间距与数据手册一致，但焊盘更长（向外延伸），中心焊盘大 0.1 mm。是否可接受需要工程确认，因此 pcb.sht30FootprintVerified 仍为空。"
+  },
+  "writesAttempted": false,
+  "productionReady": false,
+  "limitations": [
+    "本入口没有 CLI 执行器：未调用 EDA，未写入任何工程，也没有读取实时器件库。",
+    "器件知识条目按数据手册章节人工录入，尚未经过独立的工程审核；它们让计划自洽，不等于电气签核。",
+    "7 条审查项仍然开放（strap、电源瞬态与热、USB 保护、天线净空、PCB 去耦距离等），需要后续的 Agent 核对工具或人工签核。",
+    "回答经管道写入 stdin；交互式终端输入未在本次运行中验证。"
+  ]
+}
