@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-10",
+  "entry": "npm run agent:parse:env -- \"需求\"",
+  "purpose": "整理仓库之后，用解析入口在真实模型上复核：只调用模型并做确定性校验，没有连接 EDA，也没有写入任何工程。",
+  "limits": [
+    "这里只验证解析入口。从设计到导出的回路还没有接上入口。",
+    "解析结果不是电气签核。"
+  ],
+  "runs": [
+    {
+      "id": "missing-output-voltage",
+      "purpose": "需求缺少输出电压时应当提问，而不是猜一个电压",
+      "input": "USB-C 5V 输入，驱动一个 LED",
+      "exitCode": 0,
+      "result": {
+        "status": "needs_clarification",
+        "questions": [
+          "请确认需要的输出电压（例如 3.3V 或 5V）。"
+        ],
+        "missing": [
+          "power.outputVoltageV"
+        ],
+        "model": {
+          "provider": "api.deepseek.com",
+          "name": "deepseek-flash",
+          "version": "deepseek-flash",
+          "responseId": "29d35f03-818b-4a9d-852b-95ff45508d65"
+        }
+      }
+    },
+    {
+      "id": "complete-requirement",
+      "purpose": "完整需求应当通过确定性校验",
+      "input": "USB-C 供电，3.3V，一个 LED",
+      "exitCode": 0,
+      "result": {
+        "status": "validated",
+        "requirements": {
+          "schemaVersion": 1,
+          "description": "USB-C 供电的 3.3V 小板，包含 1 个 LED 指示灯。未提及主控、传感器或其他功能，故不纳入。",
+          "power": {
+            "inputVoltageV": 5,
+            "outputVoltageV": 3.3
+          },
+          "functions": [
+            {
+              "type": "indicator_led",
+              "count": 1
+            }
+          ],
+          "constraints": {
+            "layers": null,
+            "interfaces": null,
+            "usbProgramming": null
+          }
+        },
+        "model": {
+          "provider": "api.deepseek.com",
+          "name": "deepseek-flash",
+          "version": "deepseek-flash",
+          "responseId": "6c41e965-25f0-4f0f-9d00-a94ca8f1773d"
+        },
+        "execution": "not_configured"
+      }
+    },
+    {
+      "id": "alert-to-gpio",
+      "purpose": "旧做法会因为这个电路不在模板里而拒绝；现在只应当追问缺少的输出电压",
+      "input": "ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO",
+      "exitCode": 0,
+      "result": {
+        "status": "needs_clarification",
+        "questions": [
+          "请确认需要的输出电压（例如 3.3V 或 5V）。"
+        ],
+        "missing": [
+          "power.outputVoltageV"
+        ],
+        "model": {
+          "provider": "api.deepseek.com",
+          "name": "deepseek-flash",
+          "version": "deepseek-flash",
+          "responseId": "d75e41a4-17e2-4fff-bb42-a2ac1f2a7af7"
+        }
+      }
+    }
+  ]
+}

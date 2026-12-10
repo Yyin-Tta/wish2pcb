@@ -1,11 +1,9 @@
 # 活动页截图等本地参考资料
 *.png
-!docs/**/*.png
-# 运行产物与临时文件
+# 运行产物、临时文件和本地配置
 tmp/
 out/
-__pycache__/
 node_modules/
 .env
-# Agent 运行时自动入库、尚未审核的器件知识
+# Agent 运行时自学、尚未复核的器件知识
 devices.local/
