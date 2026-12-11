@@ -26,8 +26,14 @@ if (!board) {
     pcbUuid = added[0].uuid;
   }
   createdPcb = true;
-  if (!(await eda.dmt_Project.waitForReady())) throw new Error('project tree did not become ready after PCB creation');
-  const pcbInfo = await eda.dmt_Pcb.getPcbInfo(pcbUuid);
+  // The project tree updates on its own schedule. Read back at once, a new PCB now and then is not there yet
+  // (seen once in about 80 runs), so the read is tried a few times before it counts.
+  let pcbInfo = null;
+  for (let attempt = 0; attempt < 5 && !(pcbInfo && pcbInfo.parentProjectUuid === projectId); attempt += 1) {
+    if (attempt) await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('wish2pcb-pcb-readback-' + Date.now().toString(36), 1500, resolve));
+    if (!(await eda.dmt_Project.waitForReady())) throw new Error('project tree did not become ready after PCB creation');
+    pcbInfo = await eda.dmt_Pcb.getPcbInfo(pcbUuid);
+  }
   if (!pcbInfo || pcbInfo.parentProjectUuid !== projectId) throw new Error('new PCB failed project readback');
   const boardName = await eda.dmt_Board.createBoard(schematicUuid, pcbUuid);
   if (!boardName) {

@@ -9,9 +9,9 @@ const { validateDesignIr } = require('../src/design-ir');
 const model = { provider: 'fixture', name: 'test-parser', version: '1' };
 const REQUEST = 'ESP32-C3 + SHT30 温湿度板，输入 5V 输出 3.3V';
 const REQUIREMENTS = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   description: 'ESP32-C3 最小系统加 I2C 温度传感器',
-  power: { inputVoltageV: 5, outputVoltageV: 3.3 },
+  power: { inputVoltageV: 5, outputVoltageV: [3.3] },
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_sensor', count: 1, device: null }],
   connections: [],
   constraints: { interfaces: ['I2C'], layers: 2, usbProgramming: true },
@@ -36,7 +36,7 @@ test('D: a request that leaves the designer unable to settle the design stops be
   let executeCalls = 0;
   const result = await runRequest({
     text: 'USB-C 供电的稳压电源板',
-    parseRequest: async () => ({ model, requirements: { ...REQUIREMENTS, power: { inputVoltageV: null, outputVoltageV: null } } }),
+    parseRequest: async () => ({ model, requirements: { ...REQUIREMENTS, power: { inputVoltageV: null, outputVoltageV: [] } } }),
     planDesign: askingPlanner(['这块板要输出多少伏？']),
     validateDesignPlan: validateDesignIr,
     executeRequirements: async () => { executeCalls += 1; },
@@ -59,7 +59,7 @@ test('valid parsed requirements reach the injected executor only after validatio
     },
   });
   assert.equal(result.status, 'failed');
-  assert.equal(received.power.outputVoltageV, 3.3);
+  assert.deepEqual(received.power.outputVoltageV, [3.3]);
   assert.equal(result.execution.wroteToEda, false);
   assert.match(result.executionContractError, /终态 status/);
 });
@@ -171,7 +171,7 @@ test('the designer asks the user itself, and the answers come back to it as a di
   let executorContext;
   const result = await runRequest({
     text: 'USB-C 供电的稳压电源板',
-    parseRequest: async text => ({ model, requirements: { ...REQUIREMENTS, description: text, power: { inputVoltageV: 5, outputVoltageV: /3\.3/.test(text) ? 3.3 : null } } }),
+    parseRequest: async text => ({ model, requirements: { ...REQUIREMENTS, description: text, power: { inputVoltageV: 5, outputVoltageV: /3\.3/.test(text) ? [3.3] : [] } } }),
     planDesign: async (_requirements, context) => {
       seen.push(context.dialogue);
       return askingPlanner(['这块板要输出多少伏？'])(_requirements, context);

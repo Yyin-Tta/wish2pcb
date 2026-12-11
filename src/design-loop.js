@@ -30,6 +30,7 @@ const attemptSummary = result => ({
 const designSummary = design => design ? {
   summary: design.summary, rails: design.rails, bindings: design.bindings, passives: design.passives, catalogUsed: design.catalogUsed, unaudited: design.unaudited ?? [], history: design.history,
   changePlan: design.changePlan ?? null, declaredChanges: design.declaredChanges ?? null,
+  learned: design.learned ?? [],
 } : null;
 
 /**

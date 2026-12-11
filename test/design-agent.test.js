@@ -43,12 +43,19 @@ test('circuit rules accept a sound design and name what is wrong in an unsound o
     [c => { c.components[0].connections.push({ pin: '6', net: 'GND' }); }, /U1: 引脚 6 不存在/],
     [c => { c.components[1].part.value = 'about 1 uF maybe'; }, /C1: 无法识别的容值/],
     [c => { c.components[1].part = { supplierPart: 'C999999999', kind: null, value: null, package: null }; }, /不在可用器件里/],
+    [c => { c.components[1].part = { supplierPart: null, kind: null, value: null, package: null, need: null }; }, /用 need 写明需要什么/],
   ];
   for (const [edit, expected] of edits) {
     const broken = circuit();
     edit(broken);
     assert.match(validateCircuit(broken, CATALOG).errors.join('\n'), expected);
   }
+
+  // A device the model could only describe is not an error: it is what the designer goes and learns.
+  const described = circuit();
+  described.components.push({ ref: 'U2', part: { supplierPart: null, kind: null, value: null, package: null, need: ' 5 V 负载开关 ' }, connections: [{ pin: '1', net: 'VIN' }, { pin: '99', net: 'GND' }] });
+  const looked = validateCircuit(described, CATALOG);
+  assert.deepEqual([looked.errors, looked.missing], [[], [{ ref: 'U2', need: '5 V 负载开关' }]]);
 
   // The module's 3V3 pin (pad 3) on the 5 V rail is outside its 3–3.6 V supply range.
   const onFiveVolt = circuit();
@@ -79,17 +86,18 @@ const libraryCandidate = name => {
   return { supplierPart: part.supplierPart, name, manufacturerPart: name, manufacturer: 'fixture',
     attributes: { Value: part.value, Tolerance: part.tolerance ?? null, 'Voltage Rating': part.volts ?? null, 'Temperature Coefficient': part.dielectric ?? null, 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': part.package ?? '0603' }, ...TWO_PINS };
 };
-function fakeEda() {
+function fakeEda(extraDevices = []) {
   const calls = [];
   const scriptOf = args => path.basename(args[args.indexOf('--code-file') + 1]);
+  const library = [...LIBRARY, ...extraDevices];
   return { calls, scriptOf, invoke: (executable, args) => {
     calls.push(args);
     const input = JSON.parse(args[args.indexOf('--args') + 1]);
     const value = scriptOf(args) === 'select-passives.js'
       ? { readOnly: true, parts: input.parts.map(part => ({ ref: part.ref, candidates: part.candidates.filter(name => PARTS[name]).map(name => libraryCandidate(name)) })) }
       : { readOnly: true, devices: input.partNumbers.map(partNumber => ({ partNumber,
-        symbolPins: LIBRARY.find(device => device.partNumber === partNumber)?.symbolPins ?? PASSIVE_PINS,
-        footprintPads: LIBRARY.find(device => device.partNumber === partNumber)?.footprintPads ?? PASSIVE_PADS })) };
+        symbolPins: library.find(device => device.partNumber === partNumber)?.symbolPins ?? PASSIVE_PINS,
+        footprintPads: library.find(device => device.partNumber === partNumber)?.footprintPads ?? PASSIVE_PADS })) };
     return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value, logs: [], durationMs: 1 })) };
   } };
 }
@@ -112,7 +120,7 @@ function fakeModel() {
 
 const REQUEST = 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO';
 const REQUIREMENT = {
-  schemaVersion: 2, description: REQUEST, power: { inputVoltageV: null, outputVoltageV: null }, constraints: {},
+  schemaVersion: 3, description: REQUEST, power: { inputVoltageV: null, outputVoltageV: [] }, constraints: {},
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
   connections: [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }],
 };
@@ -211,6 +219,96 @@ test('a circuit whose symbols do not fit on one sheet is refused before anything
   assert.ok(eda.calls.every(args => ['read-library-geometry.js', 'select-passives.js'].includes(eda.scriptOf(args))));
 });
 
+// The eighth real run of B-prime, on the Agent as it then stood, never reached the EDA. Its circuit was sound
+// (a module, a Type-C socket, an LDO, the sensor and 14 two-terminal parts), but the Agent's own packing wanted
+// a fourth row of symbols and the sheet has room for three when every row is given lead wires above and below it.
+const TYPE_C_SIDES = [-60, -30, -20, -10, 0, 10, 20, 30, 50];
+const TYPE_C_PINS = [
+  ...TYPE_C_SIDES.map((y, index) => ({ pinNumber: `L${index}`, pinName: `L${index}`, side: 'left', x: -60, y })),
+  ...TYPE_C_SIDES.map((y, index) => ({ pinNumber: `R${index}`, pinName: `R${index}`, side: 'right', x: 60, y })),
+  ...[-10, 10].map(x => ({ pinNumber: `T${x}`, pinName: 'EH', side: 'top', x, y: 90 })),
+  ...[-10, 10].map(x => ({ pinNumber: `B${x}`, pinName: 'EH', side: 'bottom', x, y: -90 })),
+];
+const TYPE_C_PADS = Array.from({ length: 20 }, (_, index) => ({ padNumber: `P${index}`, x: Math.round(-150 + index * (300 / 19)), y: index % 2 ? 75 : -75, width: 34, height: 70 }));
+const fullBoard = () => {
+  const circuit = board();
+  circuit.power = [{ net: 'VBUS', voltageV: 5 }, ...circuit.power];
+  circuit.nets = [...circuit.nets, 'VBUS', 'CC1', 'CC2', 'EN', 'GPIO8', 'GPIO9'];
+  // The module's enable pin gets its own RC, and two strap pins their pull-ups, as the datasheet asks.
+  circuit.components[0].connections = ESP.pins.map(pin => ({ pin: pin.number, net: pin.name === 'GND' ? 'GND' : pin.name === '3V3' ? '3V3' : ['EN', 'GPIO8', 'GPIO9'].includes(pin.name) ? pin.name : pin.name === 'GPIO0' ? 'ALERT' : null }));
+  circuit.components.push(
+    { ref: 'J1', part: { supplierPart: 'C55111723', kind: null, value: null, package: null, need: null }, connections: [
+      { pin: 'L0', net: 'GND' }, { pin: 'L1', net: 'VBUS' }, { pin: 'L2', net: 'CC1' }, { pin: 'R0', net: 'GND' }, { pin: 'R1', net: 'VBUS' }, { pin: 'R2', net: 'CC2' },
+      ...TYPE_C_PINS.filter(pin => !['L0', 'L1', 'L2', 'R0', 'R1', 'R2'].includes(pin.pinNumber)).map(pin => ({ pin: pin.pinNumber, net: pin.pinName === 'EH' ? 'GND' : null })),
+    ] },
+    { ref: 'U3', part: { supplierPart: 'C404027', kind: null, value: null, package: null, need: null }, connections: [{ pin: '1', net: 'VBUS' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'VBUS' }, { pin: '4', net: null }, { pin: '5', net: '3V3' }] },
+    passive('R3', 'resistor', '4.7kΩ', '3V3', 'SDA'), passive('R4', 'resistor', '4.7kΩ', '3V3', 'SCL'), passive('R5', 'resistor', '4.7kΩ', '3V3', 'GPIO8'), passive('R6', 'resistor', '4.7kΩ', '3V3', 'GPIO9'),
+    passive('R7', 'resistor', '4.7kΩ', '3V3', 'EN'), passive('C4', 'capacitor', '1uF', 'EN', 'GND'),
+  );
+  // Two-terminal parts as the fake library knows them: 4.7 kOhm, 100 nF and 10 uF.
+  circuit.components.find(component => component.ref === 'C4').part.value = '100nF';
+  circuit.components.push(passive('C5', 'capacitor', '100nF', '3V3', 'GND'), passive('C6', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C7', 'capacitor', '100nF', 'VBUS', 'GND'));
+  // R1 and R2 are the I2C pull-ups of board(); R3 and R4 take their place so that R1 and R2 can be the CC resistors.
+  for (const [ref, net] of [['R1', 'CC1'], ['R2', 'CC2']]) circuit.components.find(component => component.ref === ref).connections = [{ pin: '1', net }, { pin: '2', net: 'GND' }];
+  return circuit;
+};
+const fullLayout = () => ({ outline: { left: 0, right: 2000, bottom: 0, top: 1400 }, keepouts: [{ name: 'antenna', left: 740, right: 1260, bottom: 914, top: 1400 }], placements: [
+  { ref: 'U1', x: 1000, y: 700, rotation: 0 }, { ref: 'U2', x: 400, y: 400, rotation: 0 }, { ref: 'J1', x: 1500, y: 900, rotation: 0 }, { ref: 'U3', x: 1600, y: 400, rotation: 0 },
+  { ref: 'R1', x: 300, y: 1000, rotation: 0 }, { ref: 'R2', x: 500, y: 1000, rotation: 0 }, { ref: 'C1', x: 300, y: 1150, rotation: 0 }, { ref: 'C2', x: 600, y: 1150, rotation: 0 }, { ref: 'C3', x: 800, y: 400, rotation: 0 },
+  ...['C4', 'C5', 'C6', 'C7'].map((ref, index) => ({ ref, x: 1400 + index * 150, y: 600, rotation: 0 })),
+  ...['R3', 'R4', 'R5', 'R6'].map((ref, index) => ({ ref, x: 1400 + index * 150, y: 1250, rotation: 0 })),
+  { ref: 'R7', x: 1400, y: 700, rotation: 0 },
+] });
+
+test('eighteen symbols fit on one sheet: a row of two-terminal parts is only as tall as the parts in it', async () => {
+  const model = fakeModel();
+  const eda = fakeEda([{ partNumber: 'C55111723', symbolPins: TYPE_C_PINS, footprintPads: TYPE_C_PADS }]);
+  const typeC = { supplierPart: 'C55111723', title: 'Type-C 16P', manufacturerPart: 'TYPE-C-TEST', crossCheck: { status: 'match' }, knowledge: { supplyV: null, pins: TYPE_C_PINS.map(pin => ({ number: pin.pinNumber, name: pin.pinName, kind: pin.pinName === 'EH' ? 'ground' : 'io' })), facts: [] } };
+  model.enqueue({ wish2pcb_circuit: [fullBoard()], wish2pcb_layout: [fullLayout()] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => [typeC] })(REQUIREMENT, { requestText: REQUEST });
+
+  assert.equal(result.status, 'planned');
+  assert.equal(validateDesignIr(result.designPlan).status, 'ready');
+  const drawn = Object.fromEntries(result.designPlan.components.map(component => [component.ref, component.placement]));
+  assert.equal(Object.keys(drawn).length, 18);
+  // Five rows here, four with the real library's narrower two-terminal symbols: the two tall symbols share the
+  // lowest one, and the Type-C socket keeps room for its shell pins above and below. The old packing stopped at
+  // "four rows, up to 900 mil, the sheet ends near 770".
+  assert.deepEqual([...new Set(Object.values(drawn).map(placement => placement.y))].sort((a, b) => a - b), [200, 390, 470, 550, 630]);
+  assert.equal(drawn.J1.y, drawn.U1.y);
+  // No symbol's body leaves the measured sheet, pin ends and lead wires included.
+  for (const [ref, { y }] of Object.entries(drawn)) assert.ok(y + (ref === 'J1' ? 120 : ref === 'U1' ? 130 : 20) <= 770 && y - (ref === 'J1' ? 120 : ref === 'U1' ? 130 : 20) >= 40, `${ref} at ${JSON.stringify(drawn[ref])}`);
+});
+
+// The ninth real run of B-prime wrote its first wires and stopped: the model had named a net nRESET, the editor
+// keeps net names in upper case, and the Agent compared what came back with what the model had written.
+test('a design says its net names the way the editor keeps them, and names that differ only in case are one net', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const mixed = board();
+  mixed.nets.push('nRESET');
+  mixed.components[1].connections.find(connection => connection.pin === '6').net = 'nRESET';
+  mixed.components.push(passive('R3', 'resistor', '4.7kΩ', 'nRESET', '3V3'));
+  model.enqueue({ wish2pcb_circuit: [mixed], wish2pcb_layout: [{ ...layout(false), placements: [...layout(false).placements, { ref: 'R3', x: 300, y: 1300, rotation: 0 }] }] });
+  const rounds = [];
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, record: round => rounds.push(round) })(REQUIREMENT, { requestText: REQUEST });
+
+  assert.equal(result.status, 'planned');
+  assert.deepEqual([result.designPlan.nets.map(net => net.name).filter(name => /reset/i.test(name)), result.designPlan.components.find(component => component.ref === 'R3').connections[0].net], [['NRESET'], 'NRESET']);
+  // The record keeps the model's own spelling.
+  assert.ok(rounds[0].output.nets.includes('nRESET'));
+  assert.equal(rounds[0].output.components[1].connections.find(connection => connection.pin === '6').net, 'nRESET');
+
+  // Two names that were different only to the model are one net in the editor: it is told, not left guessing.
+  const colliding = board();
+  colliding.nets.push('sda');
+  colliding.components.push(passive('R3', 'resistor', '4.7kΩ', 'sda', 'GND'));
+  model.enqueue({ wish2pcb_circuit: [colliding] });
+  const failed = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 1 })(REQUIREMENT, { requestText: REQUEST });
+  assert.equal(failed.status, 'design_failed');
+  assert.match(failed.errors.join('\n'), /网络 SDA、sda 只差大小写，编辑器把它们当成同一个网络；请换成不同的名字。/);
+});
+
 // The fourth real run failed here: the model copied a series spelling that used to be listed in the prompt into
 // the package field, and five rounds of "not found" never told it what to write instead.
 test('a passive whose package comes with its dielectric is still selected, and a package that is not a size is refused with what to write', async () => {
@@ -278,6 +376,88 @@ test('a design that never passes is reported as such, and nothing is looked up w
   assert.equal(result.history.length, 3);
   assert.match(result.errors.join('\n'), /U1: 缺少引脚 \d+/);
   assert.equal(eda.calls.length, 0);
+});
+
+// ---- Devices the catalog does not have ------------------------------------------------------------------------------
+// The model describes the device it needs, the Agent looks for it and learns it, and the model finishes the circuit
+// with the real pins. The lookup and the learned entries are fakes: what is pinned here is the flow around them.
+const SWITCH_NEED = '5 V 电子负载开关，SOT-23-5';
+const LEARNED_ENTRY = {
+  supplierPart: 'C382319', title: '5 V 负载开关', manufacturerPart: 'APT3205', crossCheck: { status: 'match' },
+  knowledge: { supplyV: { min: 2.5, max: 5.5 }, pins: [{ number: '1', name: 'IN', kind: 'power' }, { number: '2', name: 'GND', kind: 'ground' }, { number: '3', name: 'EN', kind: 'input' }, { number: '4', name: 'OUT', kind: 'output' }], facts: [] },
+};
+const SWITCH_CANDIDATES = [{ supplierPart: 'C382319', title: 'APT3205' }, { supplierPart: 'C777777', title: 'another switch' }];
+const describedSwitch = () => ({ ref: 'U3', part: { supplierPart: null, kind: null, value: null, package: null, need: SWITCH_NEED }, connections: [] });
+const wiredSwitch = () => ({ ref: 'U3', part: { supplierPart: 'C382319', kind: null, value: null, package: null, need: null }, connections: [
+  { pin: '1', net: '5V' }, { pin: '2', net: 'GND' }, { pin: '3', net: '5V' }, { pin: '4', net: '5V' },
+] });
+const withSwitch = loadSwitch => {
+  const circuit = board();
+  circuit.nets.push('5V');
+  circuit.power.push({ net: '5V', voltageV: 5 });
+  circuit.components.push(loadSwitch, passive('C4', 'capacitor', '100nF', '5V', 'GND'));
+  return circuit;
+};
+const switchLayout = () => ({ ...layout(false), placements: [...layout(false).placements, { ref: 'U3', x: 1500, y: 400, rotation: 0 }, { ref: 'C4', x: 1000, y: 400, rotation: 0 }] });
+
+test('a device the catalog lacks is looked for and learned, and the model finishes the circuit with its real pins', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const asked = [];
+  const entries = [];
+  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(wiredSwitch())], wish2pcb_layout: [switchLayout()] });
+  const rounds = [];
+  const design = createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, record: round => rounds.push(round),
+    learnedDevices: () => entries,
+    learn: async needs => {
+      asked.push(needs);
+      entries.push(LEARNED_ENTRY);
+      return needs.map(need => ({ need, queries: ['负载开关 SOT-23-5'], candidates: SWITCH_CANDIDATES, choice: SWITCH_CANDIDATES[0], onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: 'devices.local/C382319.json' }, status: 'learned', reason: null }));
+    },
+  });
+
+  const result = await design(REQUIREMENT, { requestText: REQUEST });
+
+  assert.equal(result.status, 'planned');
+  // One lookup for the whole run, and only for what the catalog lacked.
+  assert.deepEqual(asked, [[SWITCH_NEED]]);
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt]), [['circuit', 1], ['circuit', 2], ['layout', 1]]);
+  // The first round came back with the learned device's real pins, which the model had not known to connect.
+  assert.match(result.design.history[0].errors.join('\n'), /U3: 缺少引脚 1（IN）的连接声明/);
+  assert.equal(model.inputs[0].context.catalog.some(device => device.supplierPart === 'C382319'), false);
+  assert.deepEqual(model.inputs[1].context.catalog.find(device => device.supplierPart === 'C382319').pins.map(pin => pin.name), ['IN', 'GND', 'EN', 'OUT']);
+  assert.equal(model.inputs[1].context.previous.components.find(component => component.ref === 'U3').part.supplierPart, 'C382319');
+  // The record keeps what the model wrote; the learned device is marked as not reviewed by anyone yet.
+  assert.equal(rounds.find(round => round.stage === 'circuit').output.components.find(component => component.ref === 'U3').part.supplierPart, null);
+  assert.deepEqual([rounds.find(round => round.stage === 'device_learning').outcomes[0].status, result.design.learned.length, result.design.learned[0].status], ['learned', 1, 'learned']);
+  assert.deepEqual(result.design.unaudited, ['C382319']);
+  assert.equal(result.designPlan.components.find(component => component.ref === 'U3').supplierPart, 'C382319');
+  assert.equal(validateDesignIr(result.designPlan).status, 'ready');
+});
+
+test('a device that cannot be had comes back to the model with the candidates that were considered, and a design that keeps needing it is reported', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const asked = [];
+  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(describedSwitch())] });
+  const result = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 2,
+    learn: async needs => { asked.push(needs); return needs.map(need => ({ need, queries: ['负载开关'], candidates: [{ supplierPart: 'C1', title: 'buck A' }, { supplierPart: 'C2', title: 'buck B' }], choice: null, onboarding: null, status: 'not_found', reason: '候选的效率最高 95%' })); },
+  })(REQUIREMENT, { requestText: REQUEST });
+
+  assert.equal(result.status, 'design_failed');
+  assert.equal(result.stage, 'circuit');
+  assert.equal(asked.length, 1);
+  assert.match(model.inputs[1].context.feedback.join('\n'), /U3: 没有找到可用的“5 V 电子负载开关，SOT-23-5”：候选的效率最高 95%。考虑过的候选：C1 buck A、C2 buck B。请换一种可用器件能实现的方案/);
+  assert.match(result.errors.join('\n'), /没有找到可用的/);
+  assert.deepEqual(result.learned.map(outcome => [outcome.need, outcome.status, outcome.candidates.map(candidate => candidate.supplierPart)]), [[SWITCH_NEED, 'not_found', ['C1', 'C2']]]);
+
+  // Without device learning there is nothing to look for, and the model is told that rather than left guessing.
+  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch())] });
+  const bare = await createDesigner({ apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 1 })(REQUIREMENT, { requestText: REQUEST });
+  assert.equal(bare.status, 'design_failed');
+  assert.match(bare.errors.join('\n'), /U3: 没有找到可用的“5 V 电子负载开关，SOT-23-5”：这个入口没有接器件入库。考虑过的候选：没有搜到候选/);
 });
 
 // ---- Revisions -----------------------------------------------------------------------------------------------------

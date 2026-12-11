@@ -1,6 +1,6 @@
 'use strict';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 const SNAKE_CASE = /^[a-z][a-z0-9_]*$/;
 const OPTIONAL_TEXT = value => value === null || (typeof value === 'string' && value.trim() !== '');
 
@@ -22,9 +22,12 @@ function validateRequirements(input) {
   if (!input.power || typeof input.power !== 'object' || Array.isArray(input.power)) {
     errors.push('power 必须是对象。');
   } else {
-    for (const key of ['inputVoltageV', 'outputVoltageV']) {
-      const value = input.power[key];
-      if (value != null && !(Number.isFinite(value) && value > 0 && value < 1000)) errors.push(`power.${key} 必须是大于 0 且小于 1000 的有限数值，或 null。`);
+    const inputVoltage = input.power.inputVoltageV;
+    if (inputVoltage != null && !(Number.isFinite(inputVoltage) && inputVoltage > 0 && inputVoltage < 1000)) errors.push('power.inputVoltageV 必须是大于 0 且小于 1000 的有限数值，或 null。');
+    // A list: "5V 和 3.3V 两路" could not be written with a single voltage, so one of the rails went unchecked.
+    const outputVoltages = input.power.outputVoltageV;
+    if (!Array.isArray(outputVoltages) || outputVoltages.some(value => !(Number.isFinite(value) && value > 0 && value < 1000))) {
+      errors.push('power.outputVoltageV 必须是数组，每一项是大于 0 且小于 1000 的有限数值；用户没有说输出电压时为空数组 []。');
     }
   }
   if (!Array.isArray(input.functions) || input.functions.length === 0) {
@@ -77,7 +80,7 @@ function validateRequirements(input) {
     requirements: {
       schemaVersion: SCHEMA_VERSION,
       description: input.description.trim(),
-      power: { inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: input.power.outputVoltageV ?? null },
+      power: { inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV] },
       functions: input.functions.map(({ type, count, device }) => ({ type: type.trim(), count, device: text(device) })),
       connections: input.connections.map(({ from, to }) => ({
         from: { device: text(from.device), pin: text(from.pin) },
@@ -89,6 +92,7 @@ function validateRequirements(input) {
 }
 
 const endpointText = end => `${end.device ? `${end.device} 的 ` : ''}${end.pin ?? '任意引脚'}`;
+const voltages = list => list.map(volts => `${volts} V`).join('、');
 
 /** The requirement as readable lines: what the Agent shows the user, and what the designer has to satisfy. */
 function describeRequirements(requirements) {
@@ -96,7 +100,7 @@ function describeRequirements(requirements) {
     ...requirements.functions.map((fn, index) => `功能 ${index}：${fn.type}${fn.device ? `（${fn.device}）` : ''} × ${fn.count}`),
     ...requirements.connections.map((link, index) => `连接 ${index}：${endpointText(link.from)} 接到 ${endpointText(link.to)}`),
     ...(requirements.power.inputVoltageV != null ? [`输入电压 ${requirements.power.inputVoltageV} V`] : []),
-    ...(requirements.power.outputVoltageV != null ? [`输出电压 ${requirements.power.outputVoltageV} V`] : []),
+    ...(requirements.power.outputVoltageV.length ? [`输出电压 ${voltages(requirements.power.outputVoltageV)}`] : []),
   ];
 }
 
@@ -167,15 +171,18 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
     });
   });
 
-  for (const [label, volts] of [['输入电压', requirements.power.inputVoltageV], ['输出电压', requirements.power.outputVoltageV]]) {
-    if (volts == null) continue;
-    const rail = (rails ?? []).find(item => Math.abs(item.voltageV - volts) <= 0.05);
-    const pins = rail ? Object.values(netlist ?? {}).flatMap(nets => Object.values(nets)).filter(net => net === rail.net).length : 0;
+  const pinsOn = rail => Object.values(netlist ?? {}).flatMap(nets => Object.values(nets)).filter(net => net === rail.net).length;
+  // Every voltage has to be a rail that at least two pins sit on: a floating binding does not count.
+  for (const [label, wanted] of [['输入电压', [requirements.power.inputVoltageV].filter(Boolean)], ['输出电压', requirements.power.outputVoltageV]]) {
+    if (!wanted.length) continue;
+    const found = wanted.map(volts => (rails ?? []).find(item => Math.abs(item.voltageV - volts) <= 0.05 && pinsOn(item) >= 2) ?? null);
     checks.push({
       id: `power.${label}`,
-      text: `${label} ${volts} V`,
-      ok: Boolean(rail) && pins >= 2,
-      evidence: rail ? `${rail.net}（${rail.voltageV} V，${pins} 个引脚）` : `设计里的电源轨：${(rails ?? []).map(item => `${item.net} ${item.voltageV} V`).join('、') || '无'}`,
+      text: `${label} ${voltages(wanted)}`,
+      ok: found.every(Boolean),
+      evidence: found.every(Boolean)
+        ? found.map(rail => `${rail.net}（${rail.voltageV} V，${pinsOn(rail)} 个引脚）`).join('、')
+        : `缺少 ${voltages(wanted.filter((_volts, index) => !found[index]))} 的电源轨；设计里的电源轨：${(rails ?? []).map(item => `${item.net} ${item.voltageV} V`).join('、') || '无'}`,
     });
   }
   return { ok: checks.every(check => check.ok), checks };

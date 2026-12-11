@@ -1,11 +1,13 @@
 // Removes the documents one run created inside its wish2pcb scratch project, so a failed run leaves the project
 // empty and a later run can reuse it. Only the documents named in the arguments are touched.
 const SCRATCH_NAME = /^wish2pcb [A-Za-z0-9_ -]{1,40} [0-9a-z]{8}$/;
-const { projectId, schematicUuids, pcbUuids, boardNames } = __CLI__.args ?? {};
+const { projectId, schematicUuids, pcbUuids, boardNames, thenOpenProjectUuid } = __CLI__.args ?? {};
 const isList = value => Array.isArray(value) && value.every(item => typeof item === 'string' && item);
 if (typeof projectId !== 'string' || !projectId || !isList(schematicUuids) || !isList(pcbUuids) || !isList(boardNames)) {
   throw new Error('args.projectId and the schematicUuids, pcbUuids and boardNames arrays are required');
 }
+// After wiping, the window can go back to the project it was on before the run.
+if (thenOpenProjectUuid !== undefined && (typeof thenOpenProjectUuid !== 'string' || thenOpenProjectUuid === projectId)) throw new Error('args.thenOpenProjectUuid must be the UUID of another project');
 if (![schematicUuids, pcbUuids, boardNames].some(list => list.length)) throw new Error('nothing to wipe');
 
 const current = await eda.dmt_Project.getCurrentProjectInfo();
@@ -48,11 +50,19 @@ const remaining = {
   schematics: [],
 };
 for (const uuid of schematicUuids) if (await eda.dmt_Schematic.getSchematicInfo(uuid)) remaining.schematics.push(uuid);
+const empty = !remaining.boards.length && !remaining.pcbs.length && !remaining.schematics.length;
+// With the project handed back, the window goes back to the project it was on before the run.
+let windowRestoredTo = null;
+if (empty && typeof thenOpenProjectUuid === 'string') {
+  if (!(await eda.dmt_Project.openProject(thenOpenProjectUuid))) throw new Error('could not put the window back on the project it was on before the run');
+  windowRestoredTo = thenOpenProjectUuid;
+}
 return {
   projectId,
   friendlyName: current.friendlyName,
   closedTabs,
   deleted,
   remaining,
-  empty: !remaining.boards.length && !remaining.pcbs.length && !remaining.schematics.length,
+  empty,
+  windowRestoredTo,
 };

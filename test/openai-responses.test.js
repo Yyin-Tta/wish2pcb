@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { PARSE_INSTRUCTIONS, REQUIREMENTS_SCHEMA, createRequirementParser, createResponsesParser } = require('../src/openai-responses');
 
-const PARSED = { schemaVersion: 2, description: 'x', power: { inputVoltageV: 5, outputVoltageV: 3.3 }, functions: [{ type: 'indicator_led', count: 1, device: 'LED' }], connections: [], constraints: {} };
+const PARSED = { schemaVersion: 3, description: 'x', power: { inputVoltageV: 5, outputVoltageV: [3.3] }, functions: [{ type: 'indicator_led', count: 1, device: 'LED' }], connections: [], constraints: {} };
 const okResponse = (requirements, extra = {}) => async () => new Response(JSON.stringify({ id: 'resp_test', model: 'test-model-2026-01', output_text: JSON.stringify(requirements), ...extra }), { status: 200, headers: { 'content-type': 'application/json' } });
 
 test('Responses parser uses configured endpoint/model and retains returned model provenance', async () => {
@@ -20,7 +20,7 @@ test('Responses parser uses configured endpoint/model and retains returned model
   assert.equal(body.instructions, PARSE_INSTRUCTIONS);
   assert.equal(result.model.version, 'test-model-2026-01');
   assert.equal(result.model.responseId, 'resp_test');
-  assert.equal(result.requirements.power.outputVoltageV, 3.3);
+  assert.deepEqual(result.requirements.power.outputVoltageV, [3.3]);
 });
 
 test('Responses parser fails closed when credentials or model are missing', () => {
@@ -50,9 +50,12 @@ test('the schema offered to the model carries wiring requests and nullable volta
   assert.deepEqual(required, ['schemaVersion', 'description', 'power', 'functions', 'connections', 'constraints']);
   assert.deepEqual(properties.connections.items.required, ['from', 'to']);
   assert.deepEqual(properties.connections.items.properties.from.properties.device.type, ['string', 'null']);
-  assert.deepEqual(properties.power.properties.outputVoltageV.type, ['number', 'null']);
+  // A list: a user who answers "5V 和 3.3V 两路" has named two outputs, and both belong in the requirement.
+  assert.deepEqual(properties.power.properties.outputVoltageV, { type: 'array', items: { type: 'number' } });
+  assert.deepEqual(properties.power.properties.inputVoltageV.type, ['number', 'null']);
   assert.match(PARSE_INSTRUCTIONS, /“ALERT 接 GPIO”记为 from \{device:null, pin:"ALERT"\}、to \{device:null, pin:"GPIO"\}/);
-  assert.match(PARSE_INSTRUCTIONS, /用户没有说的填 null，禁止猜测/);
+  assert.match(PARSE_INSTRUCTIONS, /“5V 和 3.3V 两路”记为 \[5, 3\.3\]/);
+  assert.match(PARSE_INSTRUCTIONS, /用户没有说的填 null、\[\]，禁止猜测/);
 });
 
 // A real run ended with "invalid" because the model answered a power board with an empty list of functions.
@@ -69,7 +72,7 @@ test('a requirement the validator refuses is handed back to the model with the e
   assert.equal(requests.length, 3);
   assert.equal(requests[0].instructions, PARSE_INSTRUCTIONS);
   assert.match(requests[1].instructions, /functions 必须是非空数组。请修正后重新输出/);
-  assert.match(requests[2].instructions, /schemaVersion 必须为 2。 functions 必须是非空数组。请修正后重新输出/);
+  assert.match(requests[2].instructions, /schemaVersion 必须为 3。 functions 必须是非空数组。请修正后重新输出/);
 
   // Still invalid after the last attempt: the last answer goes back and the caller reports it.
   const stuck = createRequirementParser({ apiKey: 'k', model: 'm', maxAttempts: 2, fetchImpl: async () => okResponse({ ...PARSED, functions: [] })() });

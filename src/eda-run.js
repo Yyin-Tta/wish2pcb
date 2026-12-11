@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 
+
 // Stages whose failure says something about the design; every other stage fails on the Agent, the CLI, or the account.
 const DESIGN_FAULT_STAGES = new Set(['placement_precheck', 'verify', 'pcb_placement', 'pcb_outline', 'pcb_route']);
 // Schematic DRC rules about where the Agent put the symbols, as opposed to rules about the circuit.
@@ -136,6 +137,19 @@ function runPreflight(run, sessionId) {
   persistRecord();
 }
 
+/**
+ * Whether a board read back as designed after its project was left and opened again. `performed` is false when
+ * there was no other project to leave for: the board was then read again, but not reloaded, and the run says so
+ * instead of claiming the check.
+ */
+function reopenVerdict(readback) {
+  if (!readback.reloaded) return { performed: false, ok: false, reason: 'There was no other project to leave for, so the board was read again without being reloaded.' };
+  const failures = [...(readback.failures ?? []), ...(!readback.componentSetCheck.ok ? [{ componentSet: readback.componentSetCheck }] : [])];
+  const pcbOk = !readback.pcbDrc || (readback.pcbDrc.state === 'passed' && readback.pcbDrc.totalCount === 0);
+  const ok = readback.connectionChecks.failed === 0 && readback.componentSetCheck.ok && readback.drc.count === 0 && pcbOk;
+  return { performed: true, ok, connectionChecks: readback.connectionChecks, componentSetCheck: readback.componentSetCheck, drc: { count: readback.drc.count }, pcbDrc: readback.pcbDrc ? { state: readback.pcbDrc.state, totalCount: readback.pcbDrc.totalCount } : null, failures };
+}
+
 /** Decode returned manufacturing files into the run directory with hash evidence per file. */
 function saveManufacturingExports(run, exported) {
   const exportDirectory = path.join(run.runDirectory, 'exports');
@@ -153,4 +167,4 @@ function saveManufacturingExports(run, exported) {
   return { drc: { state: exported.drc.state, totalCount: exported.drc.totalCount }, files, validatedForManufacture: false };
 }
 
-module.exports = { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError };
+module.exports = { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, reopenVerdict, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError };

@@ -88,7 +88,7 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
     }
     // A design that did not survive the validators is the run's outcome: nothing was written, and why is reported.
     if (planned.status === 'design_failed') {
-      return { status: 'design_failed', model, requirements: validation.requirements, stage: planned.stage ?? null, errors: planned.errors ?? [], designHistory: planned.history ?? null, reason: '模型给出的设计没有通过校验，Agent 没有写入 EDA。' };
+      return { status: 'design_failed', model, requirements: validation.requirements, stage: planned.stage ?? null, errors: planned.errors ?? [], designHistory: planned.history ?? null, learned: planned.learned ?? [], reason: '模型给出的设计没有通过校验，Agent 没有写入 EDA。' };
     }
     if (planned.status !== 'planned' || !planned.designPlan || typeof planned.designPlan !== 'object') {
       return { status: 'design_plan_invalid', model, requirements: validation.requirements, planResult: planned, reason: '设计规划器必须返回 planned 设计计划或 needs_clarification。' };

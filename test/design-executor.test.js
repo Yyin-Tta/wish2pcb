@@ -15,6 +15,8 @@ const footprints = Object.fromEntries([recorded.find(device => device.partNumber
   { partNumber: 'C25804', footprintPads: [{ padNumber: '1', x: -30, y: 0, width: 32, height: 34 }, { padNumber: '2', x: 30, y: 0, width: 32, height: 34 }] }]
   .map(device => [device.partNumber, device.footprintPads]));
 const PROJECT = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+// The project the window was on before the run, which a delivered board is reopened through.
+const BEFORE = 'f1e2d3c4b5a69788796a5b4c3d2e1f00';
 
 const pin = (symbolPin, net) => ({ symbolPin, netlistPins: [symbolPin], ...(net === null ? { type: 'no_connect' } : { type: 'net', net }) });
 const pullUp = (placements = { U1: { x: 600, y: 600, rotation: 0 }, R1: { x: 1200, y: 1200, rotation: 0 } }) => ({
@@ -32,7 +34,7 @@ const pullUp = (placements = { U1: { x: 600, y: 600, rotation: 0 }, R1: { x: 120
 const exportFile = name => ({ name, type: 'application/octet-stream', base64: Buffer.from(`${name}\n`).toString('base64') });
 
 /** A stand-in for lceda-pro: records every call and answers from the script or command named in it. */
-function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDelete = false, sheetDrc = false, copperInKeepout = false } = {}) {
+function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDelete = false, sheetDrc = false, copperInKeepout = false, loseOnReopen = false } = {}) {
   const calls = [];
   const identity = { projectId: PROJECT, pcbUuid: 'pcb1', boardName: 'BOARD' };
   const answer = args => {
@@ -43,8 +45,14 @@ function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDel
     const input = args.includes('--args') ? JSON.parse(args[args.indexOf('--args') + 1]) : {};
     switch (script) {
       case 'read-library-geometry.js': return { readOnly: true, devices: input.partNumbers.map(partNumber => ({ partNumber, footprintPads: footprints[partNumber] })) };
-      case 'bootstrap-scratch-schematic.js': return { projectUuid: PROJECT, schematicUuid: 's1', schematicName: 'SCH', page: { name: 'PAGE', uuid: 'pg1' }, friendlyName: 'wish2pcb test mxh000000', reused: Boolean(input.reuseProjectUuid), reuseSkipped: null };
-      case 'populate-schematic.js': return { projectId: PROJECT, persisted: true, placed: Object.fromEntries(input.design.map(item => [item.ref, `id-${item.ref}`])), standardizations: [] };
+      case 'bootstrap-scratch-schematic.js': return { projectUuid: PROJECT, schematicUuid: 's1', schematicName: 'SCH', page: { name: 'PAGE', uuid: 'pg1' }, friendlyName: 'wish2pcb test mxh000000', reused: Boolean(input.reuseProjectUuid), reuseSkipped: null, previousProjectUuid: BEFORE };
+      case 'populate-schematic.js': return { projectId: PROJECT, persisted: true, placed: Object.fromEntries(input.design.map(item => [item.ref, `id-${item.ref}`])), standardizations: [], wiresDrawn: input.design.reduce((sum, item) => sum + Object.values(item.nets).filter(Boolean).length, 0) };
+      case 'reopen-readback.js': {
+        // The board reads back as it was left, unless what the run wrote did not survive the save.
+        const pins = Object.entries(input.expectedNetlist).flatMap(([ref, nets]) => Object.keys(nets).map(pin => ({ ref, pin, expected: nets[pin], actual: loseOnReopen ? '' : nets[pin] })));
+        const failures = pins.filter(pin => pin.expected !== pin.actual);
+        return { projectId: input.projectId, schematicUuid: 's1', reloaded: Boolean(input.viaProjectUuid), componentSetCheck: { ok: true }, connectionChecks: { total: pins.length, passed: pins.length - failures.length, failed: failures.length }, failures, drc: { count: 0 }, pcbDrc: { state: 'passed', totalCount: 0, groups: [], violations: [] } };
+      }
       case 'verify-schematic.js': {
         const pins = Object.values(input.expectedNetlist).flatMap(nets => Object.keys(nets));
         return { projectId: PROJECT, schematicUuid: 's1', componentSetCheck: { ok: true }, netlist: input.expectedNetlist, connectionChecks: { total: pins.length, passed: pins.length - failingSchematicPins, failed: failingSchematicPins }, failures: failingSchematicPins ? [{ ref: 'R1', pin: '2', expected: 'SDA', actual: '' }] : [], drc: { count: sheetDrc ? 1 : 0, ...(sheetDrc ? { violations: [{ type: 'warn', rule: 'OBJECTOUTSIDESHEET', primitives: [{ designator: 'U1', name: 'U1', primitiveId: 'c1', sheet: 'pg1' }] }] } : {}) }, saved: true, persisted: { ok: true } };
@@ -54,7 +62,7 @@ function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDel
       case 'create-pcb-outline.js': return { ...identity, outline: { bounds: input.bounds, layerId: 11, layerName: 'Board Outline Layer', units: 'mil' }, keepouts: input.keepouts, keepoutRegions: input.keepouts.map(box => ({ name: box.name, primitiveId: `region-${box.name}`, layer: 12, ruleType: [5, 6, 7, 8] })), limitations: [], saved: true };
       case 'route-pcb.js': return { ...identity, routingCompleted: !unrouted, terminalState: unrouted ? 'failed' : 'completed', pcbVerified: !unrouted && !copperInKeepout, saved: true, keepoutViolations: copperInKeepout ? [{ keepout: 'antenna', kind: 'track', net: 'GND' }] : [], postDrc: { state: unrouted ? 'failed' : 'passed', totalCount: unrouted ? 2 : 0, groups: [], violations: [] }, requestedNets: input.nets };
       case 'export-manufacturing.js': return { ...identity, drc: { state: 'passed', totalCount: 0 }, files: { gerber: exportFile('wish2pcb-provisional-gerber.zip'), bom: exportFile('wish2pcb-provisional-bom.csv'), pickAndPlace: exportFile('wish2pcb-provisional-pick-and-place.csv') } };
-      case 'wipe-project-documents.js': return { projectId: input.projectId, remaining: { boards: [], pcbs: [], schematics: [] }, empty: true };
+      case 'wipe-project-documents.js': return { projectId: input.projectId, remaining: { boards: [], pcbs: [], schematics: [] }, empty: true, windowRestoredTo: input.thenOpenProjectUuid ?? null };
       case 'delete-project.js': return { projectUuid: input.projectUuid, friendlyName: 'wish2pcb test mxh000000', deleteReturned: canDelete, deleted: canDelete };
       default: throw new Error(`the executor ran an unexpected script: ${script}`);
     }
@@ -81,8 +89,13 @@ test('one design IR runs the whole pipeline in order and ends as manufacturing_e
     assert.equal(result.wroteToEda, true);
     assert.deepEqual(editorScripts(fake.calls), [
       'read-library-geometry.js', 'bootstrap-scratch-schematic.js', 'populate-schematic.js', 'verify-schematic.js', 'create-pcb.js',
-      'place-pcb-components.js', 'create-pcb-outline.js', 'route-pcb.js', 'export-manufacturing.js',
+      'place-pcb-components.js', 'create-pcb-outline.js', 'route-pcb.js', 'export-manufacturing.js', 'reopen-readback.js',
     ]);
+    // The board is delivered only after it was reopened through the project the window was on before the run.
+    assert.deepEqual(inputOf(fake.calls, 'reopen-readback.js').viaProjectUuid, BEFORE);
+    assert.deepEqual(result.reopenCheck, { performed: true, ok: true, connectionChecks: { total: 8, passed: 8, failed: 0 }, componentSetCheck: { ok: true }, drc: { count: 0 }, pcbDrc: { state: 'passed', totalCount: 0 }, failures: [] });
+    assert.equal(inputOf(fake.calls, 'reopen-readback.js').pcbUuid, 'pcb1');
+    assert.equal(inputOf(fake.calls, 'populate-schematic.js').schematicUuid, 's1');
     assert.equal(result.cleanup, undefined);
     assert.deepEqual(Object.keys(result.manufacturing.files).sort(), ['bom', 'gerber', 'pickAndPlace']);
     assert.equal(result.manufacturing.validatedForManufacture, false);
@@ -104,8 +117,9 @@ test('a schematic that fails pin readback stops before any PCB work, hands its d
     assert.equal(result.fault, 'design');
     assert.equal(result.verification.connectionChecks.failed, 1);
     assert.deepEqual(editorScripts(fake.calls), ['read-library-geometry.js', 'bootstrap-scratch-schematic.js', 'populate-schematic.js', 'verify-schematic.js', 'wipe-project-documents.js', 'delete-project.js']);
-    // Only the documents this run created are named for removal: the schematic, and no PCB yet.
-    assert.deepEqual(inputOf(fake.calls, 'wipe-project-documents.js'), { projectId: PROJECT, schematicUuids: ['s1'], pcbUuids: [], boardNames: [] });
+    // Only the documents this run created are named for removal: the schematic, and no PCB yet. The window goes
+    // back to the project it was on before the run.
+    assert.deepEqual(inputOf(fake.calls, 'wipe-project-documents.js'), { projectId: PROJECT, schematicUuids: ['s1'], pcbUuids: [], boardNames: [], thenOpenProjectUuid: BEFORE });
     assert.equal(inputOf(fake.calls, 'delete-project.js').projectUuid, PROJECT);
     assert.deepEqual(result.cleanup, removed);
     const run = JSON.parse(fs.readFileSync(path.join(outputRoot, result.runId, 'run.json'), 'utf8'));
@@ -145,6 +159,47 @@ test('copper inside a keepout fails the board even with a clean DRC, and the out
   }
 });
 
+// On 2026-12-10 every board the Agent had delivered read back as designed inside the run and had not one wire
+// left once its project was reopened: what a run writes is not necessarily what the project keeps.
+test('a board that does not read back as designed after its project was reopened is not delivered', async () => {
+  const fake = fakeEda('session-1', { loseOnReopen: true });
+  const { result, outputRoot } = await runWith(fake);
+  try {
+    assert.equal(result.status, 'verification_failed');
+    assert.equal(result.fault, 'agent');
+    assert.equal(result.failedStage, 'reopen_check');
+    assert.equal(result.reopenCheck.performed, true);
+    assert.equal(result.reopenCheck.ok, false);
+    assert.equal(result.reopenCheck.connectionChecks.failed, 7); // the eighth pin is a no-connect, which reads '' either way
+    // The files had been exported; the scratch project is handed back like after any other failure.
+    assert.equal(result.scope.manufacturingExports, true);
+    assert.equal(result.cleanup.emptied, true);
+    assert.equal(editorScripts(fake.calls).includes('wipe-project-documents.js'), true);
+  } finally {
+    fs.rmSync(outputRoot, { recursive: true, force: true });
+  }
+
+  // Without another project to leave for, the board is read again without being reloaded, and the run says so.
+  const lone = fakeEda('session-1');
+  const plain = lone.invoke;
+  lone.invoke = (executable, args) => {
+    const child = plain(executable, args);
+    if (scriptOf(args) !== 'bootstrap-scratch-schematic.js') return child;
+    const envelope = JSON.parse(child.stdout.toString('utf8'));
+    envelope.value.previousProjectUuid = null;
+    return { ...child, stdout: Buffer.from(JSON.stringify(envelope)) };
+  };
+  const alone = await runWith(lone);
+  try {
+    assert.equal(alone.result.status, 'manufacturing_exported');
+    assert.deepEqual(inputOf(lone.calls, 'reopen-readback.js').viaProjectUuid, null);
+    assert.deepEqual(alone.result.reopenCheck, { performed: false, ok: false, reason: 'There was no other project to leave for, so the board was read again without being reloaded.' });
+    assert.equal(alone.result.scope.reopenReadback, false);
+  } finally {
+    fs.rmSync(alone.outputRoot, { recursive: true, force: true });
+  }
+});
+
 test('a sheet the Agent drew wrongly is not held against the circuit: every pin read back, only the drawing was flagged', async () => {
   const run = await runWith(fakeEda('session-1', { sheetDrc: true }));
   try {
@@ -165,7 +220,7 @@ test('an attempt the design loop will follow up reuses the scratch project and o
     assert.equal(inputOf(earlier.calls, 'bootstrap-scratch-schematic.js').reuseProjectUuid, PROJECT);
     assert.equal(editorScripts(earlier.calls).includes('delete-project.js'), false);
     // Once the PCB stage ran, the PCB and the board this run created are removed with the schematic.
-    assert.deepEqual(inputOf(earlier.calls, 'wipe-project-documents.js'), { projectId: PROJECT, schematicUuids: ['s1'], pcbUuids: ['pcb1'], boardNames: ['BOARD'] });
+    assert.deepEqual(inputOf(earlier.calls, 'wipe-project-documents.js'), { projectId: PROJECT, schematicUuids: ['s1'], pcbUuids: ['pcb1'], boardNames: ['BOARD'], thenOpenProjectUuid: BEFORE });
     assert.deepEqual(first.result.cleanup, { ...removed, deleteAttempted: false });
     assert.equal(first.result.fault, 'design');
     assert.deepEqual(last.result.cleanup, removed);

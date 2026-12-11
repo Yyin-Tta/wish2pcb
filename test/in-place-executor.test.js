@@ -63,7 +63,7 @@ function fakeEda(sessionId, { strayChange = false, unroutedOnAlert = false } = {
         const before = input.converge.expectBefore ?? compileExpectedNetlist(v1());
         const same = item => before[item.ref] && Object.keys(before[item.ref]).length === Object.keys(item.nets).length && Object.entries(item.nets).every(([pinNumber, net]) => String(before[item.ref][pinNumber] ?? '') === String(net ?? ''));
         const kept = input.design.filter(same).map(item => item.ref);
-        return { projectId: input.projectId, persisted: true, placed: Object.fromEntries(input.design.filter(item => !kept.includes(item.ref)).map(item => [item.ref, `id-${item.ref}`])), standardizations: [], revision: { kept, removed: Object.keys(before).filter(ref => !kept.includes(ref)), before } };
+        return { projectId: input.projectId, persisted: true, placed: Object.fromEntries(input.design.filter(item => !kept.includes(item.ref)).map(item => [item.ref, `id-${item.ref}`])), standardizations: [], wiresDrawn: 0, revision: { kept, removed: Object.keys(before).filter(ref => !kept.includes(ref)), before, previousProjectUuid: 'f1e2d3c4b5a69788796a5b4c3d2e1f00' } };
       }
       case 'verify-schematic.js': {
         const pins = Object.values(input.expectedNetlist).flatMap(nets => Object.keys(nets));
@@ -81,6 +81,10 @@ function fakeEda(sessionId, { strayChange = false, unroutedOnAlert = false } = {
         return { ...identity, routingCompleted: !unrouted, terminalState: unrouted ? 'failed' : 'completed', pcbVerified: !unrouted, saved: true, keepoutViolations: [], tracks: [], vias: [], postDrc: { state: unrouted ? 'failed' : 'passed', totalCount: unrouted ? 2 : 0, groups: [], violations: [] }, requestedNets: input.nets };
       }
       case 'export-manufacturing.js': return { ...identity, drc: { state: 'passed', totalCount: 0 }, files: { gerber: exportFile('wish2pcb-provisional-gerber'), bom: exportFile('wish2pcb-provisional-bom.csv'), pickAndPlace: exportFile('wish2pcb-provisional-pick-and-place.csv') } };
+      case 'reopen-readback.js': {
+        const pins = Object.entries(input.expectedNetlist).flatMap(([ref, nets]) => Object.keys(nets).map(pin => ({ ref, pin, expected: nets[pin] })));
+        return { projectId: input.projectId, schematicUuid: 's1', reloaded: Boolean(input.viaProjectUuid), componentSetCheck: { ok: true }, connectionChecks: { total: pins.length, passed: pins.length, failed: 0 }, failures: [], drc: { count: 0 }, pcbDrc: { state: 'passed', totalCount: 0, groups: [], violations: [] } };
+      }
       default: throw new Error(`the in-place executor ran an unexpected script: ${args.join(' ')}`);
     }
   };
@@ -107,10 +111,10 @@ test('a revision is written into the delivered board: the schematic is converged
   const fake = fakeEda('session-1');
   const { result, outputRoot } = await runWith(fake);
   try {
-    assert.equal(result.status, 'manufacturing_exported');
+    assert.equal(result.status, 'manufacturing_exported', JSON.stringify({ error: result.error, failedStage: result.failedStage }));
     assert.deepEqual(editorScripts(fake.calls), [
       'read-library-geometry.js', 'populate-schematic.js', 'verify-schematic.js', 'reset-pcb.js', 'create-pcb.js',
-      'place-pcb-components.js', 'create-pcb-outline.js', 'route-pcb.js', 'export-manufacturing.js',
+      'place-pcb-components.js', 'create-pcb-outline.js', 'route-pcb.js', 'export-manufacturing.js', 'reopen-readback.js',
     ]);
     // The first pass expects the delivered design in the schematic and keeps what it read as the baseline.
     const [populate] = inputsOf(fake.calls, 'populate-schematic.js');

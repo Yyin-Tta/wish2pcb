@@ -36,11 +36,18 @@ function summarizeRun(result, { request, revision = null } = {}) {
       validatedForManufacture: execution.manufacturing.validatedForManufacture,
     } : null,
     cleanup: execution?.cleanup ?? null,
+    // Whether the board still read back as designed after its project was left and opened again.
+    reopenCheck: execution?.reopenCheck ?? null,
     reason: result.reason ?? execution?.reason ?? null,
     error: execution?.error ?? null,
     errors: result.errors ?? null,
     // A design the validators never accepted: where it got stuck and what was wrong, as reported by the designer.
     ...(result.status === 'design_failed' ? { designFailure: { stage: result.stage, errors: result.errors, history: result.designHistory } } : {}),
+    // Devices the catalog lacked: what was looked for, what the library had, and whether the Agent learned one.
+    ...(execution?.design?.learned?.length || result.learned?.length ? { deviceLookups: (execution?.design?.learned ?? result.learned).map(outcome => ({
+      need: outcome.need, status: outcome.status, queries: outcome.queries, supplierPart: outcome.choice?.supplierPart ?? null,
+      candidates: outcome.candidates.map(candidate => `${candidate.supplierPart} ${candidate.title ?? ''}`.trim()), reason: outcome.reason,
+    })) } : {}),
     scope: execution?.scope ?? null,
     feedback: execution?.feedback ?? null,
     redesign: execution?.redesign ?? null,
@@ -51,6 +58,9 @@ function summarizeRun(result, { request, revision = null } = {}) {
       ...(execution?.design?.unaudited?.length ? [`用到了未经工程复核的器件条目（引脚只与器件库符号核对过）：${execution.design.unaudited.join('、')}。`] : []),
     ],
   };
+  if (execution?.reopenCheck?.performed === false) {
+    summary.caveats.push('没有做“重新打开后回读”的核对：账户里没有另一个工程可以让窗口先切过去，交付的板子只在不重新加载的情况下又读了一遍。');
+  }
   if (revision) {
     Object.assign(summary, {
       revisionOf: { project: revision.project.friendlyName, request: revision.request, record: revision.record },

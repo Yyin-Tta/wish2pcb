@@ -7,6 +7,9 @@ if (!/^[A-Za-z0-9_ -]{1,40}$/.test(label)) throw new Error('args.label must be 1
 const nonce = Date.now().toString(36).padStart(8, '0').slice(-8);
 const friendlyName = 'wish2pcb ' + label + ' ' + nonce;
 const reuseProjectUuid = args.reuseProjectUuid;
+// The project the window is on before this run opens its own. A failed run puts the window back on it, and a
+// successful one leaves for it once so that the delivered board can be reopened and read again.
+const previousProjectUuid = (await eda.dmt_Project.getCurrentProjectInfo())?.uuid ?? null;
 
 // A fresh project holds one empty board the editor creates on its own. Anything else in the project came from
 // an earlier run that did not clean up, so the project is not reused and nothing in it is touched.
@@ -46,12 +49,17 @@ if (!projectUuid) {
 
   projectUuid = await eda.dmt_Project.createProject(friendlyName);
   if (!projectUuid) {
-    await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('wish2pcb-project-reconcile-' + nonce, 1500, resolve));
-    const projectUuids = await eda.dmt_Project.getAllProjectsUuid(personalTeam.uuid);
+    // The client creates the project but now and then answers without its UUID, and the team's project list is
+    // not readable at once (it answers undefined): read the tree again until it answers, then match the name.
     const matches = [];
-    for (const uuid of projectUuids) {
-      const project = await eda.dmt_Project.getProjectInfo(uuid);
-      if (project?.friendlyName === friendlyName) matches.push(project.uuid);
+    for (let attempt = 0; attempt < 5 && matches.length !== 1; attempt += 1) {
+      await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('wish2pcb-project-reconcile-' + nonce, 1500, resolve));
+      const projectUuids = await eda.dmt_Project.getAllProjectsUuid(personalTeam.uuid);
+      matches.length = 0;
+      for (const uuid of Array.isArray(projectUuids) ? projectUuids : []) {
+        const project = await eda.dmt_Project.getProjectInfo(uuid);
+        if (project?.friendlyName === friendlyName) matches.push(project.uuid);
+      }
     }
     if (matches.length !== 1) {
       throw new Error('createProject returned no project UUID; project tree reconciliation found ' + matches.length + ' exact matches (friendlyName=' + friendlyName + '). Check that the editor is still signed in to the online account.');
@@ -78,6 +86,7 @@ return {
   friendlyName: (await eda.dmt_Project.getProjectInfo(projectUuid))?.friendlyName ?? friendlyName,
   reused,
   reuseSkipped,
+  previousProjectUuid,
   recoveredFromProjectTree,
   schematicUuid,
   schematicName: schematic.name,

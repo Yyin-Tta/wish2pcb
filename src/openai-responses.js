@@ -16,7 +16,7 @@ const REQUIREMENTS_SCHEMA = {
     power: {
       type: 'object', additionalProperties: false,
       required: ['inputVoltageV', 'outputVoltageV'],
-      properties: { inputVoltageV: { type: ['number', 'null'] }, outputVoltageV: { type: ['number', 'null'] } },
+      properties: { inputVoltageV: { type: ['number', 'null'] }, outputVoltageV: { type: 'array', items: { type: 'number' } } },
     },
     functions: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['type', 'count', 'device'], properties: { type: { type: 'string' }, count: { type: 'integer' }, device: { type: ['string', 'null'] } } } },
     connections: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['from', 'to'], properties: { from: ENDPOINT, to: ENDPOINT } } },
@@ -29,7 +29,7 @@ const PARSE_INSTRUCTIONS = [
   '- description：用一句话复述这块板要做什么。',
   '- functions：用户要求的功能，每项 {type, count, device}。type 是含义明确的 snake_case 功能 ID（例如 indicator_led、mcu_esp32c3、i2c_temperature_humidity_sensor），不要把器件名称直接当功能 ID；count 是数量；device 是用户为这个功能点名的器件型号或类别，按原文写（如 "ESP32-C3"、"SHT30"、"LED"），没有点名则为 null。给板上其他电路供电的事项（USB-C 供电、稳压、LDO）只写在 power 里，不要列为 functions；但这块板本身就是一个电源时（例如“稳压电源板”），稳压输出是它的功能，要列为一条（如 regulated_power_supply）。',
   '- connections：用户明确要求的接线，每项 {from:{device,pin}, to:{device,pin}}。device、pin 都按原文的写法填，只写名称本身（例如“ALERT 接 GPIO”记为 from {device:null, pin:"ALERT"}、to {device:null, pin:"GPIO"}）；用户没有点名的那一项填 null。没有接线要求时为 []。',
-  '- power：inputVoltageV、outputVoltageV 是用户明确说出的电压，单位 V；用户没有说的填 null，禁止猜测。',
+  '- power：inputVoltageV 是用户明确说出的输入电压，outputVoltageV 是用户明确说出的输出电压列表，单位 V，输出有几路就列几项（“5V 和 3.3V 两路”记为 [5, 3.3]）；用户没有说的填 null、[]，禁止猜测。',
   '无法确定的信息填 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。',
 ].join('\n');
 

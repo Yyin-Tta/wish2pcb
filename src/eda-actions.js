@@ -85,14 +85,17 @@ const ACTION_CONTRACTS = Object.freeze({
     preconditions: ['selectedSession.alive'],
     validateInput(input) {
       const lists = [input?.schematicUuids, input?.pcbUuids, input?.boardNames];
-      if (typeof input?.projectId !== 'string' || !input.projectId || lists.some(list => !Array.isArray(list) || list.some(item => typeof item !== 'string' || !item)) || !lists.some(list => list.length)) {
-        throw new TypeError('wipeProjectDocuments requires projectId and the schematicUuids, pcbUuids and boardNames the run created.');
+      const elsewhere = input?.thenOpenProjectUuid;
+      if (typeof input?.projectId !== 'string' || !input.projectId || lists.some(list => !Array.isArray(list) || list.some(item => typeof item !== 'string' || !item)) || !lists.some(list => list.length) ||
+          (elsewhere !== undefined && elsewhere !== null && (typeof elsewhere !== 'string' || elsewhere === input.projectId))) {
+        throw new TypeError('wipeProjectDocuments requires projectId, the schematicUuids, pcbUuids and boardNames the run created, and optionally the UUID of another project to open afterwards.');
       }
     },
     validateOutput(value, input) {
       if (value?.projectId !== input.projectId || typeof value.empty !== 'boolean' ||
-          !['boards', 'pcbs', 'schematics'].every(key => Array.isArray(value.remaining?.[key]))) {
-        throw new Error('wipeProjectDocuments did not report what is left in the project.');
+          !['boards', 'pcbs', 'schematics'].every(key => Array.isArray(value.remaining?.[key])) ||
+          !(value.windowRestoredTo === null || typeof value.windowRestoredTo === 'string')) {
+        throw new Error('wipeProjectDocuments did not report what is left in the project and where the window is.');
       }
     },
   }),
@@ -118,22 +121,22 @@ const ACTION_CONTRACTS = Object.freeze({
     preconditions: ['selectedSession.alive', 'validatedDesignIr'],
     validateInput(input) {
       if (!input || typeof input.projectId !== 'string' || !input.projectId ||
+          typeof input.schematicUuid !== 'string' || !input.schematicUuid ||
           typeof input.schematicName !== 'string' || !input.schematicName ||
           typeof input.pageName !== 'string' || !input.pageName ||
           !Array.isArray(input.design) || input.design.length === 0) {
-        throw new TypeError('populateSchematic requires project identity and a non-empty compiled placement plan.');
+        throw new TypeError('populateSchematic requires project and schematic identity and a non-empty compiled placement plan.');
       }
       // A revision may only name a netlist it expects the schematic to still have, or say it trusts what is there.
-      if (input.converge !== undefined && (typeof input.schematicUuid !== 'string' || !input.schematicUuid ||
-          !input.converge || typeof input.converge !== 'object' || Array.isArray(input.converge) ||
+      if (input.converge !== undefined && (!input.converge || typeof input.converge !== 'object' || Array.isArray(input.converge) ||
           !Object.hasOwn(input.converge, 'expectBefore') || !(input.converge.expectBefore === null || (typeof input.converge.expectBefore === 'object' && !Array.isArray(input.converge.expectBefore))))) {
-        throw new TypeError('populateSchematic converge needs schematicUuid and is { expectBefore: { ref: { pin: net } } | null }.');
+        throw new TypeError('populateSchematic converge must be { expectBefore: { ref: { pin: net } } | null }.');
       }
     },
     validateOutput(value, input) {
-      if (value?.projectId !== input.projectId || !value.persisted ||
+      if (value?.projectId !== input.projectId || !value.persisted || !Number.isInteger(value.wiresDrawn) || value.wiresDrawn < 0 ||
           !value.placed || typeof value.placed !== 'object' || Array.isArray(value.placed)) {
-        throw new Error('populateSchematic did not confirm project identity, all placements, and persistence.');
+        throw new Error('populateSchematic did not confirm project identity, the wires, and persistence.');
       }
       // Everything is placed, except the components a revision found already right and left untouched.
       const untouched = input.converge ? value.revision?.kept : [];
@@ -296,6 +299,35 @@ const ACTION_CONTRACTS = Object.freeze({
           value?.drc?.state !== 'passed' || value?.drc?.totalCount !== 0 ||
           !['gerber', 'bom', 'pickAndPlace'].every(key => typeof files?.[key]?.base64 === 'string' && files[key].base64.length > 0)) {
         throw new Error('exportManufacturing requires fresh zero-DRC evidence and all three export files.');
+      }
+    },
+  }),
+  // A board is only delivered when it still reads back as designed after the project was closed and opened again.
+  reopenReadback: Object.freeze({
+    surface: 'editor',
+    writesEda: false,
+    script: path.join(REPO_ROOT, 'scripts', 'eda', 'reopen-readback.js'),
+    timeoutMs: 180000,
+    preconditions: ['selectedSession.alive', 'pcbRouted'],
+    validateInput(input) {
+      if (typeof input?.projectId !== 'string' || !PROJECT_UUID.test(input.projectId)) throw new TypeError('reopenReadback requires a project UUID.');
+      if (typeof input.schematicUuid !== 'string' || !input.schematicUuid || !input.expectedNetlist || typeof input.expectedNetlist !== 'object' || Array.isArray(input.expectedNetlist)) {
+        throw new TypeError('reopenReadback requires the schematic and the expected netlist.');
+      }
+      if (input.pcbUuid !== null && input.pcbUuid !== undefined && typeof input.pcbUuid !== 'string') throw new TypeError('reopenReadback pcbUuid must be null or a UUID.');
+      // The project to leave for first: opening a project that is already open does not reload it.
+      if (input.viaProjectUuid !== null && input.viaProjectUuid !== undefined && (!PROJECT_UUID.test(input.viaProjectUuid) || input.viaProjectUuid === input.projectId)) {
+        throw new TypeError('reopenReadback viaProjectUuid must be null or the UUID of another project.');
+      }
+    },
+    validateOutput(value, input) {
+      const checks = value?.connectionChecks;
+      if (value?.projectId !== input.projectId || value?.schematicUuid !== input.schematicUuid || typeof value.reloaded !== 'boolean' ||
+          typeof value?.componentSetCheck?.ok !== 'boolean' ||
+          !checks || !Number.isInteger(checks.total) || !Number.isInteger(checks.passed) || !Number.isInteger(checks.failed) ||
+          !value.drc || !(Number.isInteger(value.drc.count) || value.drc.count === null) ||
+          !(value.pcbDrc === null || (typeof value.pcbDrc.state === 'string' && Number.isInteger(value.pcbDrc.totalCount)))) {
+        throw new Error('reopenReadback returned an incomplete readback of the reopened board.');
       }
     },
   }),

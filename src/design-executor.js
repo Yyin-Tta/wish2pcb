@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const { ACTION_CONTRACTS, createEdaActions } = require('./eda-actions');
 const { validateDesignIr, compilePlacementPlan, compileExpectedNetlist, routableNets } = require('./design-ir');
 const { placementIssues } = require('./placement-check');
-const { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError } = require('./eda-run');
+const { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, reopenVerdict, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError } = require('./eda-run');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 
@@ -77,7 +77,7 @@ function createDesignExecutor({
     const { runId, runDirectory, record, persistRecord, actionContext, write, runAction } = run;
 
     // `netlist` is what the EDA read back, pin by pin; the user's requirements are checked against it.
-    const result = extra => ({ status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project ?? null, verification: record.verification ?? null, netlist: record.verification?.netlist ?? null, pcb: record.pcb ?? null, manufacturing: record.manufacturing ?? null, scope: record.scope, ...extra });
+    const result = extra => ({ status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project ?? null, verification: record.verification ?? null, netlist: record.verification?.netlist ?? null, pcb: record.pcb ?? null, manufacturing: record.manufacturing ?? null, reopenCheck: record.reopenCheck ?? null, scope: record.scope, ...extra });
     // Everything the design loop needs to tell the model what went wrong, in the shape of the failure it was.
     const fault = (stage, extra = {}) => ({ fault: DESIGN_FAULT_STAGES.has(stage) ? 'design' : 'agent', failedStage: stage, ...extra });
 
@@ -91,6 +91,8 @@ function createDesignExecutor({
           schematicUuids: [project.schematicUuid],
           pcbUuids: record.pcb?.createdPcb ? [record.pcb.pcbUuid] : [],
           boardNames: record.pcb?.createdBoard ? [record.pcb.boardName] : [],
+          // The window goes back to the project it was on before the run.
+          ...(project.previousProjectUuid && project.previousProjectUuid !== project.uuid ? { thenOpenProjectUuid: project.previousProjectUuid } : {}),
         }, 'cleanup_wipe').empty === true;
       } catch (error) { cleanup.error = error.message; }
       if (finalAttempt) {
@@ -145,6 +147,9 @@ function createDesignExecutor({
           friendlyName: created.friendlyName ?? null,
           reused: created.reused,
           reuseSkipped: created.reuseSkipped ?? null,
+          // The project the window was on before the run: a failed run goes back to it, a delivered board is
+          // reopened through it to prove that it was saved.
+          previousProjectUuid: created.previousProjectUuid ?? null,
           schematicUuid: created.schematicUuid,
           schematicName: created.schematicName,
           pageName: created.page.name,
@@ -155,6 +160,7 @@ function createDesignExecutor({
         activeStage = 'populate';
         const populated = runAction('populateSchematic', {
           projectId: created.projectUuid,
+          schematicUuid: created.schematicUuid,
           schematicName: created.schematicName,
           pageName: created.page.name,
           design: placementPlan,
@@ -275,10 +281,26 @@ function createDesignExecutor({
         const exported = runAction('exportManufacturing', { projectId: pcbIdentity.projectId, pcbUuid: pcbIdentity.pcbUuid, boardName: pcbIdentity.boardName }, 'manufacturing_export');
         record.manufacturing = saveManufacturingExports(run, exported);
         record.scope.manufacturingExports = true;
-        record.status = 'manufacturing_exported';
+        persistRecord();
+
+        // The board is only delivered when it still reads back as designed once its project has been left and
+        // opened again: what a run writes is not necessarily what the project keeps.
+        activeStage = 'reopen_check';
+        record.reopenCheck = reopenVerdict(runAction('reopenReadback', {
+          projectId: created.projectUuid,
+          schematicUuid: created.schematicUuid,
+          expectedNetlist,
+          pcbUuid: pcbImport.pcbUuid,
+          viaProjectUuid: record.project.previousProjectUuid && record.project.previousProjectUuid !== created.projectUuid ? record.project.previousProjectUuid : null,
+        }, activeStage));
+        record.scope.reopenReadback = record.reopenCheck.ok;
+        // A board that could not be reloaded is delivered with that said; one that was reloaded and differs is not.
+        record.status = record.reopenCheck.performed && !record.reopenCheck.ok ? 'verification_failed' : 'manufacturing_exported';
         record.finishedAt = now().toISOString();
         persistRecord();
-        return result({});
+        return record.reopenCheck.performed && !record.reopenCheck.ok
+          ? result(fault(activeStage, { fault: 'agent', reason: 'The saved project does not read back as designed after it was reopened.' }))
+          : result({});
       } catch (error) {
         record.status = write.attempted ? 'failed_partial_write' : 'failed';
         record.error = error.message;

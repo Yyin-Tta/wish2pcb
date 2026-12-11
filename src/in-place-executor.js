@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const { ACTION_CONTRACTS, createEdaActions } = require('./eda-actions');
 const { validateDesignIr, compilePlacementPlan, compileExpectedNetlist, routableNets } = require('./design-ir');
 const { placementIssues } = require('./placement-check');
-const { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError } = require('./eda-run');
+const { DESIGN_FAULT_STAGES, SHEET_DRAWING_RULES, createEdaRun, reopenVerdict, runPreflight, saveManufacturingExports, stableStringify, sha256, summarizeError } = require('./eda-run');
 const { checkScope } = require('./revision');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -75,7 +75,7 @@ function createInPlaceExecutor({
     });
     const { runId, runDirectory, record, persistRecord, actionContext, write, runAction } = run;
 
-    const result = extra => ({ status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project, verification: record.verification ?? null, netlist: record.verification?.netlist ?? null, pcb: record.pcb ?? null, manufacturing: record.manufacturing ?? null, scope: { ...record.scope }, scopeCheck: record.scopeCheck ?? null, ...extra });
+    const result = extra => ({ status: record.status, wroteToEda: write.occurred, writeAttempted: write.attempted, runId, runDirectory, project: record.project, verification: record.verification ?? null, netlist: record.verification?.netlist ?? null, pcb: record.pcb ?? null, manufacturing: record.manufacturing ?? null, reopenCheck: record.reopenCheck ?? null, scope: { ...record.scope }, scopeCheck: record.scopeCheck ?? null, ...extra });
     // Everything the design loop needs to tell the model what went wrong, in the shape of the failure it was.
     const fault = (stage, extra = {}) => ({ fault: DESIGN_FAULT_STAGES.has(stage) ? 'design' : 'agent', failedStage: stage, ...extra });
 
@@ -112,7 +112,11 @@ function createInPlaceExecutor({
         const populated = runAction('populateSchematic', { projectId: target.projectUuid, schematicUuid: target.schematicUuid, schematicName: target.schematicName, pageName: target.pageName, design: placementPlan, converge: { expectBefore } }, stage('schematic_revise'));
         if (populated.projectId !== target.projectUuid) throw new Error('the schematic was not revised in the delivered project.');
         record.componentDesignators = [...Object.keys(populated.placed ?? {}), ...(populated.revision?.kept ?? [])].sort();
-        if (expectBefore) record.baseline = populated.revision.before;
+        if (expectBefore) {
+          record.baseline = populated.revision.before;
+          // The project the window was on before the revision: the board is reopened through it once it is delivered.
+          record.previousProjectUuid = populated.revision.previousProjectUuid ?? null;
+        }
         record[restoring ? 'restoring' : 'revision'] = { kept: populated.revision.kept, removed: populated.revision.removed };
         actionContext.schematicPopulated = true;
         persistRecord();
@@ -218,8 +222,21 @@ function createInPlaceExecutor({
         const exported = runAction('exportManufacturing', pcbIdentity, stage('manufacturing_export'));
         record.manufacturing = saveManufacturingExports(run, exported);
         record.scope.manufacturingExports = true;
-        record.status = 'manufacturing_exported';
-        return result({});
+
+        // Delivered only if the revised board still reads back as designed after its project was left and opened again.
+        activeStage = 'reopen_check';
+        record.reopenCheck = reopenVerdict(runAction('reopenReadback', {
+          projectId: target.projectUuid,
+          schematicUuid: target.schematicUuid,
+          expectedNetlist,
+          pcbUuid: target.pcbUuid,
+          viaProjectUuid: record.previousProjectUuid && record.previousProjectUuid !== target.projectUuid ? record.previousProjectUuid : null,
+        }, stage('reopen_check')));
+        record.scope.reopenReadback = record.reopenCheck.ok;
+        record.status = record.reopenCheck.performed && !record.reopenCheck.ok ? 'verification_failed' : 'manufacturing_exported';
+        return record.reopenCheck.performed && !record.reopenCheck.ok
+          ? result(fault(activeStage, { fault: 'agent', reason: 'The saved project does not read back as designed after it was reopened.' }))
+          : result({});
       } catch (error) {
         record.status = write.attempted ? 'failed_partial_write' : 'failed';
         record.error = error.message;
@@ -245,10 +262,11 @@ function createInPlaceExecutor({
     // Giving up after the board was touched puts the previous design back, the same way. The evidence of the
     // failed revision stays in the record next to the evidence of the restoring pass.
     if (outcome.status !== 'manufacturing_exported' && write.attempted && (finalAttempt || outcome.fault !== 'design')) {
-      record.revisionEvidence = { verification: record.verification, pcb: record.pcb, scopeCheck: record.scopeCheck ?? null, scope: { ...record.scope }, error: record.error ?? null };
+      record.revisionEvidence = { verification: record.verification, pcb: record.pcb, scopeCheck: record.scopeCheck ?? null, scope: { ...record.scope }, reopenCheck: record.reopenCheck ?? null, error: record.error ?? null };
       record.verification = null;
       record.pcb = null;
       record.manufacturing = null;
+      record.reopenCheck = null;
       record.error = null;
       record.scopeCheck = null;
       record.scope = emptyScope();

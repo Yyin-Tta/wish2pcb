@@ -6,9 +6,9 @@ const { checkRequirements, describeRequirements, validateRequirements } = requir
 const { selectDevice } = require('../src/devices');
 
 const requirement = overrides => validateRequirements({
-  schemaVersion: 2,
+  schemaVersion: 3,
   description: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO',
-  power: { inputVoltageV: null, outputVoltageV: null },
+  power: { inputVoltageV: null, outputVoltageV: [] },
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
   connections: [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }],
   constraints: {},
@@ -24,25 +24,29 @@ test('a requirement validates as a whole: functions, wiring requests, and voltag
     '功能 1：i2c_temperature_humidity_sensor（SHT30） × 1',
     '连接 0：ALERT 接到 GPIO',
   ]);
-  const stated = requirement({ power: { inputVoltageV: 5, outputVoltageV: 3.3 }, connections: [] });
+  const stated = requirement({ power: { inputVoltageV: 5, outputVoltageV: [3.3] }, connections: [] });
   assert.deepEqual(describeRequirements(stated.requirements).slice(-2), ['输入电压 5 V', '输出电压 3.3 V']);
+  const twoRails = requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 3.3] }, connections: [] });
+  assert.deepEqual(describeRequirements(twoRails.requirements).slice(-1), ['输出电压 5 V、3.3 V']);
 });
 
 // A board whose devices fix their own supply voltage used to be stopped here with a question about it.
 // Whether a missing voltage matters is now the designer's call, so parsing never asks on its own.
 test('a missing voltage is not a question at parse time, and malformed structures are still refused', () => {
-  const unstated = requirement({ power: { inputVoltageV: null, outputVoltageV: null } });
+  const unstated = requirement({ power: { inputVoltageV: null, outputVoltageV: [] } });
   assert.equal(unstated.status, 'ready');
-  assert.equal(unstated.requirements.power.outputVoltageV, null);
+  assert.deepEqual(unstated.requirements.power.outputVoltageV, []);
 
   const broken = [
-    [{ schemaVersion: 1 }, /schemaVersion 必须为 2/],
+    [{ schemaVersion: 2 }, /schemaVersion 必须为 3/],
     [{ functions: [] }, /functions 必须是非空数组/],
     [{ functions: [{ type: 'LED', count: 1, device: null }] }, /functions\[0\]\.type 必须是 snake_case/],
     [{ functions: [{ type: 'led', count: 0, device: null }] }, /count 必须是正整数/],
     [{ connections: [{ from: { device: null, pin: null }, to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
     [{ connections: [{ from: 'SHT30.ALERT', to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
-    [{ power: { inputVoltageV: '5V', outputVoltageV: null } }, /power\.inputVoltageV 必须是/],
+    [{ power: { inputVoltageV: '5V', outputVoltageV: [] } }, /power\.inputVoltageV 必须是/],
+    [{ power: { inputVoltageV: null, outputVoltageV: 3.3 } }, /power\.outputVoltageV 必须是数组/],
+    [{ power: { inputVoltageV: null, outputVoltageV: [5, '3.3'] } }, /power\.outputVoltageV 必须是数组/],
     [{ constraints: { size: 'small' } }, /constraints\.size 不是支持的约束字段/],
   ];
   for (const [overrides, expected] of broken) {
@@ -109,11 +113,21 @@ test('a device the user named by what it is, is recognised by its name, its desc
 });
 
 test('a voltage the user stated has to be a rail of the design; a floating binding does not count', () => {
-  const requirements = requirement({ power: { inputVoltageV: 5, outputVoltageV: 3.3 } }).requirements;
+  const requirements = requirement({ power: { inputVoltageV: 5, outputVoltageV: [3.3] } }).requirements;
   const checks = bindings => checkRequirements(requirements, { ...CIRCUIT, bindings }).checks;
   const [output, input] = checks(CIRCUIT.bindings).slice(-2).reverse();
   assert.deepEqual([output.text, output.ok, input.text, input.ok], ['输出电压 3.3 V', true, '输入电压 5 V', false]);
-  assert.match(input.evidence, /设计里的电源轨：3V3 3\.3 V/);
+  assert.match(input.evidence, /缺少 5 V 的电源轨；设计里的电源轨：3V3 3\.3 V/);
+
+  // "5V 和 3.3V 两路": both rails are the user's words, so both are checked, and one of them missing is a failure.
+  const twoRails = requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 3.3] }, connections: [] }).requirements;
+  const outputCheck = board => checkRequirements(twoRails, board).checks.at(-1);
+  const declared5V = { ...CIRCUIT, rails: [...CIRCUIT.rails, { net: 'VBUS', voltageV: 5 }] };
+  const wired5V = { ...declared5V, netlist: { ...declared5V.netlist, J1: { A4: 'VBUS', A9: 'VBUS', A1: 'GND' } } };
+  assert.deepEqual(outputCheck(CIRCUIT), { id: 'power.输出电压', text: '输出电压 5 V、3.3 V', ok: false, evidence: '缺少 5 V 的电源轨；设计里的电源轨：3V3 3.3 V' });
+  // A rail the design declares but nothing is connected to does not count.
+  assert.match(outputCheck(declared5V).evidence, /缺少 5 V 的电源轨；设计里的电源轨：3V3 3\.3 V、VBUS 5 V/);
+  assert.deepEqual([outputCheck(wired5V).ok, outputCheck(wired5V).evidence], [true, 'VBUS（5 V，2 个引脚）、3V3（3.3 V，4 个引脚）']);
 
   const floating = { ...CIRCUIT, netlist: { ...CIRCUIT.netlist, U1: { ...CIRCUIT.netlist.U1, '3': '', '5': '', '8': '', '36': '' } } };
   assert.match(checkRequirements(requirements, { ...floating, bindings: CIRCUIT.bindings }).checks[0].evidence, /绑定的器件没有接线：U1/);
