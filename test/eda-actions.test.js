@@ -133,6 +133,36 @@ test('a revision opens the delivered project before it looks anything up', async
   assert.deepEqual(opened, ['target']);
 });
 
+// A real run's first attempt failed on its PCB, emptied its scratch project and then could not put the window back
+// right after the deletions. The refusal was raised as if the wipe itself had failed: the emptied project was
+// recorded as not emptied and left behind, and the next attempt opened another one.
+test('emptying a scratch project is not undone by a window that will not go back at once', async () => {
+  const source = fs.readFileSync(ACTION_CONTRACTS.wipeProjectDocuments.script, 'utf8');
+  const world = answers => {
+    const opened = [];
+    const eda = {
+      dmt_Project: { getCurrentProjectInfo: async () => ({ uuid: 'scratch', friendlyName: 'wish2pcb design mxh00000' }), waitForReady: async () => true, openProject: async uuid => { opened.push(uuid); return answers.shift() ?? true; } },
+      dmt_Schematic: { getSchematicInfo: async () => undefined, deleteSchematic: async () => true },
+      dmt_Pcb: { getAllPcbsInfo: async () => [], deletePcb: async () => true },
+      dmt_Board: { getAllBoardsInfo: async () => [], deleteBoard: async () => true },
+      dmt_EditorControl: { getSplitScreenTree: async () => ({}), closeDocument: async () => true },
+      sys_Timer: { setTimeoutTimer: (_name, _ms, resolve) => resolve() },
+    };
+    return { opened, eda };
+  };
+  const run = eda => Function('eda', '__CLI__', `return (async function () {\n${source}\n})()`)(eda, { args: { projectId: 'scratch', schematicUuids: ['s1'], pcbUuids: [], boardNames: [], thenOpenProjectUuid: 'before' } });
+
+  const reluctant = world([false, true]);
+  const late = await run(reluctant.eda);
+  assert.deepEqual([late.empty, late.windowRestoredTo, late.windowRestoreError, reluctant.opened], [true, 'before', null, ['before', 'before']]);
+
+  // A window that stays put is reported; the project is still empty and can be handed to the next run.
+  const refusing = world([false, false, false]);
+  const stuck = await run(refusing.eda);
+  assert.deepEqual([stuck.empty, stuck.windowRestoredTo, refusing.opened.length], [true, null, 3]);
+  assert.match(stuck.windowRestoreError, /openProject returned false/);
+});
+
 // Outline polylines carry no net, so a lookup filtered by net name never returns them. The first real revision
 // left two outlines on a board because both of these scripts used such a lookup.
 test('the scripts that clear or create the outline find it by layer, never through a net filter', () => {

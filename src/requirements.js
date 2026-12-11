@@ -1,6 +1,6 @@
 'use strict';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 const SNAKE_CASE = /^[a-z][a-z0-9_]*$/;
 const OPTIONAL_TEXT = value => value === null || (typeof value === 'string' && value.trim() !== '');
 
@@ -29,6 +29,9 @@ function validateRequirements(input) {
     if (!Array.isArray(outputVoltages) || outputVoltages.some(value => !(Number.isFinite(value) && value > 0 && value < 1000))) {
       errors.push('power.outputVoltageV 必须是数组，每一项是大于 0 且小于 1000 的有限数值；用户没有说输出电压时为空数组 []。');
     }
+    // A current the user asked for is what the devices on the output rails have to be known to supply.
+    const outputCurrent = input.power.outputCurrentA;
+    if (outputCurrent != null && !(Number.isFinite(outputCurrent) && outputCurrent > 0 && outputCurrent < 1000)) errors.push('power.outputCurrentA 必须是大于 0 且小于 1000 的有限数值（单位 A），或 null。');
   }
   if (!Array.isArray(input.functions) || input.functions.length === 0) {
     errors.push('functions 必须是非空数组。');
@@ -80,7 +83,7 @@ function validateRequirements(input) {
     requirements: {
       schemaVersion: SCHEMA_VERSION,
       description: input.description.trim(),
-      power: { inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV] },
+      power: { inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV], outputCurrentA: input.power.outputCurrentA ?? null },
       functions: input.functions.map(({ type, count, device }) => ({ type: type.trim(), count, device: text(device) })),
       connections: input.connections.map(({ from, to }) => ({
         from: { device: text(from.device), pin: text(from.pin) },
@@ -101,6 +104,7 @@ function describeRequirements(requirements) {
     ...requirements.connections.map((link, index) => `连接 ${index}：${endpointText(link.from)} 接到 ${endpointText(link.to)}`),
     ...(requirements.power.inputVoltageV != null ? [`输入电压 ${requirements.power.inputVoltageV} V`] : []),
     ...(requirements.power.outputVoltageV.length ? [`输出电压 ${voltages(requirements.power.outputVoltageV)}`] : []),
+    ...(requirements.power.outputCurrentA != null ? [`输出电流 ${requirements.power.outputCurrentA} A`] : []),
   ];
 }
 
@@ -183,6 +187,65 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
       evidence: found.every(Boolean)
         ? found.map(rail => `${rail.net}（${rail.voltageV} V，${pinsOn(rail)} 个引脚）`).join('、')
         : `缺少 ${voltages(wanted.filter((_volts, index) => !found[index]))} 的电源轨；设计里的电源轨：${(rails ?? []).map(item => `${item.net} ${item.voltageV} V`).join('、') || '无'}`,
+    });
+  }
+  // A current the user named is checked on every output rail. One device has to be known to supply it, by what its
+  // datasheet says it can deliver, and it has to reach the rail through a pin that carries power out of it: directly,
+  // or across an inductor or a diode, as a switching regulator does. Its supply, enable or feedback pin tied to the
+  // rail does not count (a real run got past the check that way), and neither does a part with no known rating.
+  // A real run also tied a second regulator to the rail for no other reason than to carry a name the user had asked
+  // for: so a rail has exactly one device feeding it, and that device is the one held to the name.
+  const current = requirements.power.outputCurrentA;
+  if (current != null) {
+    const enough = milliamps => milliamps >= current * 1000 - 1e-6;
+    const boundTo = index => (bindings?.functions ?? []).filter(item => item?.index === index).flatMap(item => Array.isArray(item.refs) ? item.refs : []);
+    // Nets joined by an inductor or a diode are one rail for this check.
+    const joined = new Map();
+    const root = net => {
+      let top = net;
+      while (joined.has(top)) top = joined.get(top);
+      for (let hop = net; hop !== top;) { const next = joined.get(hop); joined.set(hop, top); hop = next; }
+      return top;
+    };
+    for (const [ref, pins] of Object.entries(netlist ?? {})) {
+      const ends = Object.values(pins ?? {}).filter(Boolean);
+      if (ends.length === 2 && ['inductor', 'diode'].includes(devices?.[ref]?.category) && root(ends[0]) !== root(ends[1])) joined.set(root(ends[0]), root(ends[1]));
+    }
+    const on = net => Object.entries(netlist ?? {}).flatMap(([ref, pins]) => Object.entries(pins ?? {}).filter(([, name]) => name && root(name) === root(net)).map(([pin]) => ({ ref, pin })));
+    const railsWanted = (rails ?? []).filter(rail => requirements.power.outputVoltageV.some(volts => Math.abs(rail.voltageV - volts) <= 0.05) && pinsOn(rail) >= 2);
+    const perRail = railsWanted.map(rail => {
+      const pins = on(rail.net);
+      const rated = pins.filter(({ ref }) => Number.isFinite(devices?.[ref]?.outputCurrentMA));
+      const feeding = [...new Set(rated.filter(({ ref, pin }) => ['output', 'other'].includes(devices[ref].pinKinds?.[pin])).map(({ ref }) => ref))];
+      // The functions that name a device and are matched, among their bound parts, only by regulators are the ones
+      // the rail has to answer to. A function whose named device is a module, a sensor or a connector is about what
+      // sits on the rail, not about what may feed it.
+      const namesOf = ref => [devices?.[ref]?.name, devices?.[ref]?.description, devices?.[ref]?.facts];
+      const named = requirements.functions.flatMap((fn, index) => {
+        const matching = boundTo(index).filter(ref => devices?.[ref] && mentions(fn.device, ...namesOf(ref)));
+        return fn.device && matching.length && matching.every(ref => ['power_supply', 'charger'].includes(devices[ref].category)) ? [{ device: fn.device, refs: boundTo(index) }] : [];
+      });
+      return { rail, pins, rated, feeding, named };
+    });
+    const verdict = ({ rail, pins, rated, feeding, named }) => {
+      const list = refs => [...new Set(refs)].join('、');
+      if (!rated.length) return { ok: false, text: `${rail.net}：上面的器件 ${list(pins.map(({ ref }) => ref))} 都没有可核对的额定输出电流` };
+      if (!feeding.length) return { ok: false, text: `${rail.net}：${list(rated.map(({ ref }) => ref))} 有已知的额定输出电流，但它们的输出引脚没有接到这条电源轨上（直接接，或只经过电感、二极管；供电、使能、反馈这类引脚接在上面不算）` };
+      if (feeding.length > 1) return { ok: false, text: `${rail.net}：${list(feeding)} 的输出接在了同一条电源轨上；一条电源轨只能由一个器件供电` };
+      const [source] = feeding;
+      const said = `${source} 的${devices[source].outputCurrentTopic ?? '额定输出电流'} ${devices[source].outputCurrentMA} mA`;
+      const owner = named.find(({ refs }) => refs.includes(source));
+      if (owner && !mentions(owner.device, devices[source].name, devices[source].description, devices[source].facts)) return { ok: false, text: `${rail.net}：由 ${source} 供电，但需求点名的是“${owner.device}”，这个器件的名称对不上` };
+      if (named.length && !owner) return { ok: false, text: `${rail.net}：由 ${source} 供电，但需求点名了“${list(named.map(item => item.device))}”，${source} 没有绑定到这条功能上` };
+      if (!enough(devices[source].outputCurrentMA)) return { ok: false, text: `${rail.net}：${said}，不到 ${current} A` };
+      return { ok: true, text: `${rail.net}：${said}` };
+    };
+    const verdicts = perRail.map(verdict);
+    checks.push({
+      id: 'power.输出电流',
+      text: `输出电流 ${current} A`,
+      ok: verdicts.length > 0 && verdicts.every(item => item.ok),
+      evidence: !verdicts.length ? '需求说了输出电流，设计里却没有可以作为输出的电源轨' : verdicts.map(item => item.text).join('；'),
     });
   }
   return { ok: checks.every(check => check.ok), checks };

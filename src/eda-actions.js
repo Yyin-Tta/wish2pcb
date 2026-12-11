@@ -94,7 +94,8 @@ const ACTION_CONTRACTS = Object.freeze({
     validateOutput(value, input) {
       if (value?.projectId !== input.projectId || typeof value.empty !== 'boolean' ||
           !['boards', 'pcbs', 'schematics'].every(key => Array.isArray(value.remaining?.[key])) ||
-          !(value.windowRestoredTo === null || typeof value.windowRestoredTo === 'string')) {
+          !(value.windowRestoredTo === null || typeof value.windowRestoredTo === 'string') ||
+          !(value.windowRestoreError === null || value.windowRestoreError === undefined || typeof value.windowRestoreError === 'string')) {
         throw new Error('wipeProjectDocuments did not report what is left in the project and where the window is.');
       }
     },

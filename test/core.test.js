@@ -6,7 +6,7 @@ const { checkRequirements, describeRequirements, validateRequirements } = requir
 const { selectDevice } = require('../src/devices');
 
 const requirement = overrides => validateRequirements({
-  schemaVersion: 3,
+  schemaVersion: 4,
   description: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO',
   power: { inputVoltageV: null, outputVoltageV: [] },
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
@@ -38,7 +38,7 @@ test('a missing voltage is not a question at parse time, and malformed structure
   assert.deepEqual(unstated.requirements.power.outputVoltageV, []);
 
   const broken = [
-    [{ schemaVersion: 2 }, /schemaVersion 必须为 3/],
+    [{ schemaVersion: 3 }, /schemaVersion 必须为 4/],
     [{ functions: [] }, /functions 必须是非空数组/],
     [{ functions: [{ type: 'LED', count: 1, device: null }] }, /functions\[0\]\.type 必须是 snake_case/],
     [{ functions: [{ type: 'led', count: 0, device: null }] }, /count 必须是正整数/],
@@ -47,6 +47,7 @@ test('a missing voltage is not a question at parse time, and malformed structure
     [{ power: { inputVoltageV: '5V', outputVoltageV: [] } }, /power\.inputVoltageV 必须是/],
     [{ power: { inputVoltageV: null, outputVoltageV: 3.3 } }, /power\.outputVoltageV 必须是数组/],
     [{ power: { inputVoltageV: null, outputVoltageV: [5, '3.3'] } }, /power\.outputVoltageV 必须是数组/],
+    [{ power: { inputVoltageV: null, outputVoltageV: [], outputCurrentA: '2A' } }, /power\.outputCurrentA 必须是/],
     [{ constraints: { size: 'small' } }, /constraints\.size 不是支持的约束字段/],
   ];
   for (const [overrides, expected] of broken) {
@@ -131,6 +132,67 @@ test('a voltage the user stated has to be a rail of the design; a floating bindi
 
   const floating = { ...CIRCUIT, netlist: { ...CIRCUIT.netlist, U1: { ...CIRCUIT.netlist.U1, '3': '', '5': '', '8': '', '36': '' } } };
   assert.match(checkRequirements(requirements, { ...floating, bindings: CIRCUIT.bindings }).checks[0].evidence, /绑定的器件没有接线：U1/);
+});
+
+// A current the user asked for is checked on every output rail against what the devices on it are known to
+// deliver. Before this check nothing stood between "3.3V 2A" and a 500 mA regulator chosen for it.
+test('a current the user stated has to be covered by what a device on each output rail is known to deliver', () => {
+  const stated = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 0.2 }, connections: [] });
+  assert.deepEqual(describeRequirements(stated.requirements).slice(-2), ['输出电压 3.3 V', '输出电流 0.2 A']);
+  assert.equal(requirement({ power: { inputVoltageV: null, outputVoltageV: [] } }).requirements.power.outputCurrentA, null, 'unstated current is null');
+  // The module and the sensor sit on 3V3; a regulator that feeds the rail says 500 mA.
+  const regulator = { name: 'TLV75533PDBVR', description: null, pins: {}, pinKinds: { '3': 'output' }, category: 'power_supply', outputCurrentMA: 500, outputCurrentTopic: '输出电流' };
+  const fed = { ...CIRCUIT.netlist, U3: { '1': 'VIN', '2': 'GND', '3': '3V3' }, J1: { A4: 'VBUS', B9: 'VBUS' } };
+  const currentCheck = (requirements, devices, rails = CIRCUIT.rails, netlist = fed) => checkRequirements(requirements, { ...CIRCUIT, netlist, devices, rails, bindings: { ...CIRCUIT.bindings, connections: [] } }).checks.at(-1);
+  const unknown = currentCheck(stated.requirements, CIRCUIT.devices);
+  assert.deepEqual([unknown.ok, unknown.evidence], [false, '3V3：上面的器件 U1、U2、R1、U3 都没有可核对的额定输出电流']);
+  const known = currentCheck(stated.requirements, { ...CIRCUIT.devices, U3: regulator });
+  assert.deepEqual([known.id, known.ok, known.evidence], ['power.输出电流', true, '3V3：U3 的输出电流 500 mA']);
+  // The user asks for more than the part can give: the shortfall is named, not waved through.
+  const twoAmperes = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 2 }, connections: [] }).requirements;
+  const short = currentCheck(twoAmperes, { ...CIRCUIT.devices, U3: regulator });
+  assert.deepEqual([short.text, short.ok, short.evidence], ['输出电流 2 A', false, '3V3：U3 的输出电流 500 mA，不到 2 A']);
+  // Every output rail is checked: the 5 V rail here is the USB input itself, whose rating nobody knows.
+  const twoRails = requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 3.3], outputCurrentA: 0.2 }, connections: [] }).requirements;
+  const both = currentCheck(twoRails, { ...CIRCUIT.devices, U3: regulator }, [...CIRCUIT.rails, { net: 'VBUS', voltageV: 5 }]);
+  assert.deepEqual([both.ok, both.evidence], [false, '3V3：U3 的输出电流 500 mA；VBUS：上面的器件 J1 都没有可核对的额定输出电流']);
+
+  // A real run got past the first form of this check by tying a switching regulator's enable pin to the rail.
+  // Only a pin that carries power out of the device counts, and it may reach the rail across an inductor or a diode.
+  const buck = { ...regulator, name: 'MSTPS563201DDCR', pinKinds: { '3': 'other', '4': 'input' } };
+  const switching = { ...fed, U3: { '1': 'VIN', '2': 'GND', '3': 'SW', '4': '3V3' } };
+  const tiedOnly = currentCheck(stated.requirements, { ...CIRCUIT.devices, U3: buck }, CIRCUIT.rails, switching);
+  assert.deepEqual([tiedOnly.ok, tiedOnly.evidence], [false, '3V3：U3 有已知的额定输出电流，但它们的输出引脚没有接到这条电源轨上（直接接，或只经过电感、二极管；供电、使能、反馈这类引脚接在上面不算）']);
+  const through = category => currentCheck(stated.requirements, { ...CIRCUIT.devices, U3: buck, L1: { category } }, CIRCUIT.rails, { ...switching, L1: { '1': 'SW', '2': '3V3' } });
+  assert.deepEqual([through('inductor').ok, through('inductor').evidence, through('diode').ok], [true, '3V3：U3 的输出电流 500 mA', true]);
+  // Across a capacitor the rail is not fed.
+  assert.equal(through('capacitor').ok, false);
+
+  // A second real run was asked for a 3 A linear regulator in SOT-23-5, which nothing in that package can be. The
+  // model put a switching regulator on the rail and then tied the 500 mA linear part next to it so that a bound
+  // device carried the name "SOT-23-5". Two regulators on one rail are refused, and the part that feeds the rail is
+  // the one held to the name the user asked for.
+  const named = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 3 }, connections: [], functions: [{ type: 'regulated_power_supply', count: 1, device: 'SOT-23-5' }] }).requirements;
+  const buckBoard = { ...switching, L1: { '1': 'SW', '2': '3V3' }, U9: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
+  const parts = { ...CIRCUIT.devices, U3: { ...buck, outputCurrentMA: 3000 }, L1: { category: 'inductor' }, U9: { ...regulator, name: 'TLV75533PDBVR', description: '3.3 V / 500 mA 线性稳压器（SOT-23-5）' } };
+  const supply = (netlist, devices, refs) => ({ ...CIRCUIT, netlist, devices, bindings: { functions: [{ index: 0, refs }], connections: [] } });
+  const paralleled = checkRequirements(named, supply(buckBoard, parts, ['U9', 'U3', 'L1'])).checks;
+  assert.deepEqual([paralleled[0].ok, paralleled.at(-1).ok, paralleled.at(-1).evidence], [true, false, '3V3：U3、U9 的输出接在了同一条电源轨上；一条电源轨只能由一个器件供电']);
+  // With only the switching regulator on the rail, it does not answer to the name. Binding the linear part and
+  // leaving it elsewhere does not help: the regulator that carries the name is not the one that feeds the rail.
+  const switched = { ...buckBoard, U9: { '1': 'VIN', '2': 'GND', '3': 'SPARE' }, SPARE: { '1': 'SPARE', '2': 'GND' } };
+  const buckNamed = checkRequirements(named, supply(switched, parts, ['U9', 'U3', 'L1'])).checks.at(-1);
+  assert.deepEqual([buckNamed.ok, buckNamed.evidence], [false, '3V3：由 U3 供电，但需求点名的是“SOT-23-5”，这个器件的名称对不上']);
+  const buckUnbound = checkRequirements(named, supply(switched, parts, ['U9'])).checks.at(-1);
+  assert.deepEqual([buckUnbound.ok, buckUnbound.evidence], [false, '3V3：由 U3 供电，但需求点名了“SOT-23-5”，U3 没有绑定到这条功能上']);
+  // A function named after what sits on the rail, a module or a sensor, says nothing about what may feed it.
+  const loaded = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 0.2 }, connections: [] }).requirements;
+  const moduleBoard = checkRequirements(loaded, { ...CIRCUIT, netlist: fed, devices: { ...CIRCUIT.devices, U3: regulator }, bindings: { functions: [{ index: 0, refs: ['U1', 'U3'] }, { index: 1, refs: ['U2'] }], connections: [] } }).checks.at(-1);
+  assert.deepEqual([moduleBoard.ok, moduleBoard.evidence], [true, '3V3：U3 的输出电流 500 mA']);
+  // A linear part that does deliver the current under the name the user asked for passes.
+  const bigLinear = { ...fed, U3: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
+  const rightPart = checkRequirements(named, supply(bigLinear, { ...CIRCUIT.devices, U3: { ...regulator, description: '3.3 V / 3 A 线性稳压器（SOT-23-5）', outputCurrentMA: 3000 } }, ['U3'])).checks;
+  assert.deepEqual([rightPart[0].ok, rightPart.at(-1).ok, rightPart.at(-1).evidence], [true, true, '3V3：U3 的输出电流 3000 mA']);
 });
 
 test('exact pin-count constraints reject the first fuzzy-search 1x4 candidate', () => {

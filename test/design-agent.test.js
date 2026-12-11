@@ -27,6 +27,12 @@ test('audited device knowledge carries the pin tables the circuit rules rely on'
   assert.deepEqual(byPart.get('C77361').pins.map(pin => pin.number), ['1', '2', '3', '4', '5', '6', '7', '8', '9']);
   assert.deepEqual(byPart.get('C404027').pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`), ['1:IN:power', '2:GND:ground', '3:EN:input', '4:NC:nc', '5:OUT:output']);
   assert.deepEqual(designer.learnedCatalog().every(entry => Array.isArray(entry.pins)), true);
+  // What a regulator is known to deliver is part of its knowledge; a load has no such number.
+  assert.deepEqual(CATALOG.map(device => [device.supplierPart, device.outputCurrentMA ?? null]), [['C41349510', null], ['C77361', null], ['C404027', 500]]);
+  const learned = extra => designer.learnedCatalog([{ supplierPart: 'C1', title: 'part', crossCheck: { status: 'match' }, knowledge: { pins: [], ...extra } }]);
+  assert.deepEqual(learned({ outputCurrent: { milliamps: 3000, topic: '输出电流', source: '§1' } }).map(device => [device.outputCurrentMA, device.outputCurrentTopic]), [[3000, '输出电流']]);
+  assert.deepEqual(learned({ outputCurrent: null }).map(device => device.outputCurrentMA), [null]);
+  assert.deepEqual(learned({ outputCurrent: { milliamps: null, topic: '未给出', source: '§1' } }).map(device => device.outputCurrentMA), [null]);
 });
 
 test('circuit rules accept a sound design and name what is wrong in an unsound one', () => {
@@ -120,7 +126,7 @@ function fakeModel() {
 
 const REQUEST = 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO';
 const REQUIREMENT = {
-  schemaVersion: 3, description: REQUEST, power: { inputVoltageV: null, outputVoltageV: [] }, constraints: {},
+  schemaVersion: 4, description: REQUEST, power: { inputVoltageV: null, outputVoltageV: [], outputCurrentA: null }, constraints: {},
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
   connections: [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }],
 };
@@ -458,6 +464,61 @@ test('a device that cannot be had comes back to the model with the candidates th
   const bare = await createDesigner({ apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 1 })(REQUIREMENT, { requestText: REQUEST });
   assert.equal(bare.status, 'design_failed');
   assert.match(bare.errors.join('\n'), /U3: 没有找到可用的“5 V 电子负载开关，SOT-23-5”：这个入口没有接器件入库。考虑过的候选：没有搜到候选/);
+});
+
+// ---- A current the user asked for ----------------------------------------------------------------------------------
+// "3.3V 2A": the requirement now carries the current, and a design is held to it. The only regulator in the catalog
+// delivers 500 mA, so the model has to ask for a bigger one, and the Agent checks what it learned against the 2 A.
+const POWER_REQUEST = 'USB-C 供电，输出 3.3V 2A 的稳压板';
+const POWER_REQUIREMENT = { schemaVersion: 4, description: POWER_REQUEST, power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 2 }, constraints: {}, functions: [{ type: 'regulated_power_supply', count: 1, device: null }], connections: [] };
+const regulatorPart = extra => ({ supplierPart: 'C404027', kind: null, value: null, package: null, need: null, ...extra });
+const powerBoard = (regulator, inductor = null) => ({
+  summary: '把 5 V 降到 3.3 V', questions: [], power: [{ net: 'VBUS', voltageV: 5 }, { net: '3V3', voltageV: 3.3 }], nets: ['VBUS', '3V3', 'GND', ...(inductor ? ['SW'] : [])],
+  components: [regulator, passive('C1', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C2', 'capacitor', '10uF', '3V3', 'GND'), ...(inductor ? [inductor] : [])],
+  bindings: { functions: [{ index: 0, refs: ['U1', 'C1', 'C2', ...(inductor ? ['L1'] : [])] }], connections: [] },
+});
+const smallRegulator = () => ({ ref: 'U1', part: regulatorPart({}), connections: [{ pin: '1', net: 'VBUS' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'VBUS' }, { pin: '4', net: null }, { pin: '5', net: '3V3' }] });
+const describedRegulator = () => ({ ref: 'U1', part: regulatorPart({ supplierPart: null, need: '3.3 V 2 A 以上的同步降压稳压器' }), connections: [] });
+// A switching regulator reaches its rail through an inductor: its switch pin is on SW, SW meets 3V3 at L1.
+const wiredBuck = () => ({ ref: 'U1', part: regulatorPart({ supplierPart: 'C123456' }), connections: [{ pin: '1', net: 'VBUS' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'VBUS' }, { pin: '4', net: 'SW' }, { pin: '5', net: '3V3' }] });
+const inductorPart = extra => ({ ref: 'L1', part: { supplierPart: 'C780210', kind: null, value: null, package: null, need: null, ...extra }, connections: [{ pin: '1', net: 'SW' }, { pin: '2', net: '3V3' }] });
+const describedInductor = () => ({ ...inductorPart({ supplierPart: null, need: '功率电感 4.7 µH，饱和电流 3 A 以上' }), connections: [] });
+const BUCK_ENTRY = { supplierPart: 'C123456', title: '3 A 同步降压', manufacturerPart: 'MP1584EN', crossCheck: { status: 'match' }, knowledge: {
+  supplyV: null, category: 'power_supply', outputCurrent: { milliamps: 3000, topic: '输出电流', source: '§1' }, facts: [],
+  pins: [{ number: '1', name: 'VIN', kind: 'power' }, { number: '2', name: 'GND', kind: 'ground' }, { number: '3', name: 'EN', kind: 'input' }, { number: '4', name: 'SW', kind: 'other' }, { number: '5', name: 'FB', kind: 'input' }],
+} };
+const INDUCTOR_ENTRY = { supplierPart: 'C780210', title: 'SRN6045-4R7Y', manufacturerPart: 'SRN6045-4R7Y', crossCheck: { status: 'match' }, knowledge: {
+  supplyV: null, category: 'inductor', pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [],
+} };
+const powerLayout = () => ({ outline: { left: 0, right: 1200, bottom: 0, top: 900 }, keepouts: [], placements: [{ ref: 'U1', x: 300, y: 450, rotation: 0 }, { ref: 'C1', x: 600, y: 450, rotation: 0 }, { ref: 'C2', x: 900, y: 450, rotation: 0 }, { ref: 'L1', x: 1000, y: 700, rotation: 0 }] });
+
+test('a current the user asked for sends a too-small regulator back, and the device learned in its place is checked against it', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const entries = [];
+  model.enqueue({ wish2pcb_circuit: [powerBoard(smallRegulator()), powerBoard(describedRegulator()), powerBoard(wiredBuck(), describedInductor()), powerBoard(wiredBuck(), inductorPart())], wish2pcb_layout: [powerLayout()] });
+  const result = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => entries,
+    learn: async needs => needs.map(need => {
+      const entry = need.includes('电感') ? INDUCTOR_ENTRY : BUCK_ENTRY;
+      entries.push(entry);
+      const candidate = { supplierPart: entry.supplierPart, title: entry.title };
+      return { need, queries: ['…'], candidates: [candidate], choice: candidate, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: `devices.local/${entry.supplierPart}.json`, runId: null }, status: 'learned', reason: null };
+    }),
+  })(POWER_REQUIREMENT, { requestText: POWER_REQUEST });
+
+  assert.equal(result.status, 'planned');
+  // Each learned part comes back with its pins to connect, and the inductor leaves SW with one pin until it is wired.
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 7], ['circuit', 3, 3], ['circuit', 4, 0], ['layout', 1, 0]]);
+  // The 500 mA regulator was refused for the user's 2 A, by name; the model then asked for a bigger part.
+  assert.match(result.design.history[0].errors[0], /需求“输出电流 2 A”没有满足：3V3：U1 的输出电流 500 mA，不到 2 A。/);
+  assert.match(model.inputs[1].context.feedback.join('\n'), /需求“输出电流 2 A”没有满足/);
+  // The parts learned in its place show the model what they are and deliver, and the same check passes through the inductor.
+  assert.deepEqual(model.inputs[3].context.catalog.filter(device => ['C123456', 'C780210'].includes(device.supplierPart)).map(device => [device.category, device.outputCurrentMA ?? null]), [['power_supply', 3000], ['inductor', null]]);
+  assert.deepEqual(result.design.requirementChecks.checks.map(check => [check.id, check.ok]), [['functions[0]', true], ['power.输出电压', true], ['power.输出电流', true]]);
+  assert.match(result.design.requirementChecks.checks[2].evidence, /^3V3：U1 的输出电流 3000 mA$/);
+  assert.deepEqual([result.design.devices.U1.pinKinds['4'], result.design.devices.L1.category], ['other', 'inductor']);
+  assert.equal(result.designPlan.components.find(component => component.ref === 'U1').supplierPart, 'C123456');
 });
 
 // ---- Revisions -----------------------------------------------------------------------------------------------------

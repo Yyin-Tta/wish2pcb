@@ -51,11 +51,21 @@ const remaining = {
 };
 for (const uuid of schematicUuids) if (await eda.dmt_Schematic.getSchematicInfo(uuid)) remaining.schematics.push(uuid);
 const empty = !remaining.boards.length && !remaining.pcbs.length && !remaining.schematics.length;
-// With the project handed back, the window goes back to the project it was on before the run.
+// With the project handed back, the window goes back to the project it was on before the run. The editor now and
+// then refuses right after the deletions, so it is tried a few times. A refusal is reported, not raised: the
+// documents are gone either way, and raising made a real run record its emptied project as not emptied.
 let windowRestoredTo = null;
+let windowRestoreError = null;
 if (empty && typeof thenOpenProjectUuid === 'string') {
-  if (!(await eda.dmt_Project.openProject(thenOpenProjectUuid))) throw new Error('could not put the window back on the project it was on before the run');
-  windowRestoredTo = thenOpenProjectUuid;
+  for (let attempt = 0; attempt < 3 && !windowRestoredTo; attempt += 1) {
+    if (attempt) await new Promise(resolve => eda.sys_Timer.setTimeoutTimer('wish2pcb-window-back-' + Date.now().toString(36), 1500, resolve));
+    try {
+      windowRestoredTo = (await eda.dmt_Project.openProject(thenOpenProjectUuid)) ? thenOpenProjectUuid : null;
+    } catch (error) {
+      windowRestoreError = String(error?.message ?? error);
+    }
+  }
+  windowRestoreError ??= windowRestoredTo ? null : 'openProject returned false for the project the window was on before the run';
 }
 return {
   projectId,
@@ -65,4 +75,5 @@ return {
   remaining,
   empty,
   windowRestoredTo,
+  windowRestoreError,
 };

@@ -9,9 +9,9 @@ const { validateDesignIr } = require('../src/design-ir');
 const model = { provider: 'fixture', name: 'test-parser', version: '1' };
 const REQUEST = 'ESP32-C3 + SHT30 温湿度板，输入 5V 输出 3.3V';
 const REQUIREMENTS = {
-  schemaVersion: 3,
+  schemaVersion: 4,
   description: 'ESP32-C3 最小系统加 I2C 温度传感器',
-  power: { inputVoltageV: 5, outputVoltageV: [3.3] },
+  power: { inputVoltageV: 5, outputVoltageV: [3.3], outputCurrentA: 0.2 },
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_sensor', count: 1, device: null }],
   connections: [],
   constraints: { interfaces: ['I2C'], layers: 2, usbProgramming: true },
@@ -60,6 +60,7 @@ test('valid parsed requirements reach the injected executor only after validatio
   });
   assert.equal(result.status, 'failed');
   assert.deepEqual(received.power.outputVoltageV, [3.3]);
+  assert.equal(received.power.outputCurrentA, 0.2);
   assert.equal(result.execution.wroteToEda, false);
   assert.match(result.executionContractError, /终态 status/);
 });

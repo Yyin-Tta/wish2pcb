@@ -34,6 +34,7 @@ function auditedCatalog() {
   return [
     {
       supplierPart: esp.supplierPart, name: esp.name, description: 'ESP32-C3 Wi-Fi / 蓝牙模组（4 MB flash，内置 USB Serial/JTAG）',
+      category: 'load',
       supplyV: { min: esp.supply.minV, max: esp.supply.maxV },
       pins: Object.entries(esp.pins).map(([number, signal]) => ({ number, name: signal, kind: espKind(signal), ...(signal === 'EN' ? { mustConnect: true } : {}) })),
       facts: [
@@ -49,6 +50,7 @@ function auditedCatalog() {
     },
     {
       supplierPart: sht.supplierPart, name: sht.name, description: 'SHT30 I2C 温湿度传感器（DFN-8 带central pad）',
+      category: 'load',
       supplyV: { min: sht.supply.minV, max: sht.supply.maxV },
       pins: Object.entries(sht.pins).map(([number, rule]) => ({ number, name: rule.name, kind: shtKind[rule.name], ...(['ADDR', 'R'].includes(rule.name) ? { mustConnect: true } : {}) })),
       facts: [
@@ -58,7 +60,8 @@ function auditedCatalog() {
         { topic: '其他引脚', value: 'ALERT 不用时悬空；nRESET 不用时悬空；引脚 7（R）与中央焊盘接 VSS' },
       ],
     },
-    { supplierPart: ldo.supplierPart, name: ldo.name, description: ldo.description, supplyV: ldo.inputV, pins: ldo.pins.map(pin => ({ ...pin })), facts: [] },
+    // What the regulator is known to deliver, from its datasheet: a current the user asks for is checked against it.
+    { supplierPart: ldo.supplierPart, name: ldo.name, description: ldo.description, category: 'power_supply', supplyV: ldo.inputV, pins: ldo.pins.map(pin => ({ ...pin })), facts: [], outputCurrentMA: ldo.currentMA, outputCurrentTopic: '输出电流' },
   ];
 }
 
@@ -68,9 +71,12 @@ function learnedCatalog(entries = loadLearnedDevices()) {
     supplierPart: entry.supplierPart,
     name: entry.manufacturerPart ?? entry.title ?? entry.supplierPart,
     description: entry.title ?? entry.knowledge?.documentTitle ?? null,
+    category: entry.knowledge?.category ?? null,
     supplyV: entry.knowledge?.supplyV ? { min: entry.knowledge.supplyV.min, max: entry.knowledge.supplyV.max } : null,
     pins: (entry.knowledge?.pins ?? []).map(pin => ({ number: String(pin.number), name: pin.name, kind: pin.kind })),
     facts: (entry.knowledge?.facts ?? []).map(fact => ({ topic: fact.topic, value: fact.value })),
+    outputCurrentMA: Number.isFinite(entry.knowledge?.outputCurrent?.milliamps) ? entry.knowledge.outputCurrent.milliamps : null,
+    outputCurrentTopic: entry.knowledge?.outputCurrent?.topic ?? null,
   }));
 }
 
@@ -126,9 +132,9 @@ const LAYOUT_SCHEMA = {
 
 const CIRCUIT_INSTRUCTIONS = [
   '你是 wish2pcb 的硬件设计者。根据用户需求，用“可用器件”和两脚无源器件（电阻、电容）设计完整电路，只输出 JSON：',
-  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；缺少别的无法自行决定的关键信息时也一样。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
+  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；缺少别的无法自行决定的关键信息时也一样。用户点名的要求做不到时也一样：点名的器件型号、种类或封装在器件库里没有，或者满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），必须问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
   '- summary：设计说明。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
-  '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。',
+  '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。用户说了输出电流时，每一路输出电压的电源轨上必须有额定输出电流（可用器件里的 outputCurrentMA）不小于它的器件；可用器件里没有这样的器件，就用 need 写明需要什么（带上电流），Agent 学会之后会核对。',
   '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；以上都用不到时其余字段填 null。',
   '- 可用器件里没有你需要的器件时：这个器件的 part 里 supplierPart、kind、value、package 都填 null，need 写清要什么（类型、关键参数、封装，如“单节锂电池充电 IC，4.2 V，SOP-8”），它的 connections 先写 []。Agent 会到器件库里找、读数据手册学会它，下一轮可用器件里就有它的真实引脚，你再补全它的连接。找不到时，反馈会列出考虑过的候选，请换一种用可用器件能实现的方案。',
   '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。',
@@ -142,6 +148,7 @@ const CIRCUIT_INSTRUCTIONS = [
   '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等）。',
   '7. 实现用户要求的全部功能和接线，即 requirement.lines 逐条列出的内容（包括用户在对话里补充的）；需求没提的接口不要凭空添加。',
   '8. 每条功能和接线要求都必须绑定，而且绑定要成立：需求点名了器件的，绑定器件的名称、描述或数据手册要点里要含有这个名字；接线两端的引脚名要与需求一致（忽略大小写、空格和连字符；需求写 GPIO 时，引脚名以 GPIO 开头的引脚都算）。',
+  '9. 需求写了输出电流时，每一路输出电压的电源轨上恰好有一个器件给它供电，它的额定输出电流（outputCurrentMA）不小于这个数，而且它要用输出引脚接到这条电源轨上：直接接，或者只经过电感、二极管。供电、使能、反馈这类引脚接在电源轨上不算；两个稳压器的输出接在同一条电源轨上不算。这个数只认可用器件里列出的，数据手册里查不到的器件不算；把输入电源直接引出来当输出、又没有可核对的额定电流时，这条核对过不了。需求点名了稳压器的型号、种类或封装时，给输出电源轨供电的必须就是点名的这种器件；另放一个不起作用的器件来凑名称没有用。',
   '无源器件的封装和取值写法见 input.passives。如果 input 里有 previous，那是你上一版的设计；feedback 是它没有通过的校验错误或 EDA 运行错误。请在 previous 的基础上逐条修正，输出完整的新设计。只输出 JSON。',
 ].join('\n');
 
@@ -480,6 +487,10 @@ function deviceMap(circuit, catalog, passives) {
       // What the device's own datasheet says about it: a part number like KT-0603R never says "LED", its datasheet does.
       facts: (device?.facts ?? []).map(fact => fact.value).join('\n'),
       pins: Object.fromEntries((device?.pins ?? []).map(pin => [String(pin.number), pin.name])),
+      pinKinds: Object.fromEntries((device?.pins ?? []).map(pin => [String(pin.number), pin.kind])),
+      category: device?.category ?? null,
+      outputCurrentMA: device?.outputCurrentMA ?? null,
+      outputCurrentTopic: device?.outputCurrentTopic ?? null,
     }];
   }));
 }

@@ -9,7 +9,7 @@ const { createDesignLoop } = require('../src/design-loop');
 
 const PROJECT = { uuid: 'a1b2c3d4e5f60718293a4b5c6d7e8f90', friendlyName: 'wish2pcb design mxh000000' };
 const REQUIREMENTS = {
-  schemaVersion: 3, description: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO', power: { inputVoltageV: null, outputVoltageV: [] }, constraints: {},
+  schemaVersion: 4, description: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO', power: { inputVoltageV: null, outputVoltageV: [], outputCurrentA: null }, constraints: {},
   functions: [{ type: 'mcu_esp32c3', count: 1, device: 'ESP32-C3' }, { type: 'i2c_temperature_humidity_sensor', count: 1, device: 'SHT30' }],
   connections: [{ from: { device: null, pin: 'ALERT' }, to: { device: null, pin: 'GPIO' } }],
 };

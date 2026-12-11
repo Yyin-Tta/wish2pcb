@@ -37,10 +37,12 @@ const ONBOARDING_CONTRACTS = Object.freeze({
 
 const DATASHEET_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['documentTitle', 'manufacturerPart', 'pins', 'supplyV', 'peakCurrentMA', 'interfaces', 'facts'],
+  required: ['documentTitle', 'manufacturerPart', 'category', 'pins', 'supplyV', 'peakCurrentMA', 'outputCurrent', 'interfaces', 'facts'],
   properties: {
     documentTitle: { type: 'string' },
     manufacturerPart: { type: ['string', 'null'] },
+    // What the part is tells the Agent which pins may carry power out of it and which parts are looked through.
+    category: { type: 'string', enum: ['power_supply', 'charger', 'load', 'connector', 'inductor', 'diode', 'other'] },
     pins: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'name', 'kind', 'function'], properties: {
       number: { type: 'string' }, name: { type: 'string' },
       kind: { type: 'string', enum: ['power', 'ground', 'input', 'output', 'io', 'nc', 'other'] },
@@ -48,6 +50,8 @@ const DATASHEET_SCHEMA = {
     } } },
     supplyV: { type: ['object', 'null'], additionalProperties: false, required: ['min', 'max'], properties: { min: { type: 'number' }, max: { type: 'number' } } },
     peakCurrentMA: { type: ['number', 'null'] },
+    // What the part can deliver to a rail, the number a current the user asked for is checked against.
+    outputCurrent: { type: ['object', 'null'], additionalProperties: false, required: ['milliamps', 'topic', 'source'], properties: { milliamps: { type: ['number', 'null'] }, topic: { type: 'string' }, source: { type: 'string' } } },
     interfaces: { type: 'array', items: { type: 'string' } },
     facts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['topic', 'value', 'source'], properties: { topic: { type: 'string' }, value: { type: 'string' }, source: { type: 'string' } } } },
   },
@@ -55,7 +59,7 @@ const DATASHEET_SCHEMA = {
 
 const DATASHEET_INSTRUCTIONS = [
   '你是 wish2pcb 的器件知识提取器。附件是器件数据手册，另一段输入 JSON 里的 librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对，提取一律以数据手册为准。',
-  '按 JSON Schema 输出：documentTitle；manufacturerPart；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
+  '按 JSON Schema 输出：documentTitle；manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管，含整流、稳压、肖特基和 LED）、other；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；power 只用于器件自身的供电输入引脚（VIN、VCC、VDD 这类），经电容接到开关节点的自举引脚（BST、BOOT、VBST 这类）记 other；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；outputCurrent：这个器件能向外提供的最大连续电流，稳压器和 DC-DC 是输出电流、充电 IC 是充电电流，单位 mA，topic 用简短的中文写这个数的叫法（如“输出电流”“充电电流”），source 注明章节或表号；器件不是电源类器件（负载、连接器、电感、二极管），或者数据手册没有给出这个数时 outputCurrent 整个填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
   '只依据文档内容，不要用常识补充；文档没有的信息填 null 或空数组。只输出 JSON。',
 ].join('\n');
 
