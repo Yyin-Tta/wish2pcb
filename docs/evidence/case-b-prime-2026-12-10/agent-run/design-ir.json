@@ -1,7 +1,7 @@
 {
   "schema": "wish2pcb.design-ir",
   "version": 1,
-  "designId": "model-designed-mxhgrqdu",
+  "designId": "model-designed-mxhqm3r0",
   "templateId": "model-designed-v1",
   "blocks": [
     {
@@ -18,10 +18,12 @@
         "R4",
         "R5",
         "R6",
+        "R7",
         "C1",
         "C2",
         "C3",
         "C4",
+        "C5",
         "C6"
       ],
       "ports": {}
@@ -59,15 +61,15 @@
       "kind": "signal"
     },
     {
-      "name": "SDA",
+      "name": "I2C_SDA",
       "kind": "signal"
     },
     {
-      "name": "SCL",
+      "name": "I2C_SCL",
       "kind": "signal"
     },
     {
-      "name": "ALERT",
+      "name": "ALERT_GPIO",
       "kind": "signal"
     },
     {
@@ -76,6 +78,14 @@
     },
     {
       "name": "CC2",
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO8_PU",
+      "kind": "signal"
+    },
+    {
+      "name": "GPIO9_PU",
       "kind": "signal"
     }
   ],
@@ -132,7 +142,7 @@
             "6"
           ],
           "type": "net",
-          "net": "ALERT"
+          "net": "ALERT_GPIO"
         },
         {
           "symbolPin": "7",
@@ -177,7 +187,7 @@
             "12"
           ],
           "type": "net",
-          "net": "SDA"
+          "net": "I2C_SDA"
         },
         {
           "symbolPin": "13",
@@ -185,7 +195,7 @@
             "13"
           ],
           "type": "net",
-          "net": "SCL"
+          "net": "I2C_SCL"
         },
         {
           "symbolPin": "14",
@@ -249,14 +259,16 @@
           "netlistPins": [
             "22"
           ],
-          "type": "no_connect"
+          "type": "net",
+          "net": "GPIO8_PU"
         },
         {
           "symbolPin": "23",
           "netlistPins": [
             "23"
           ],
-          "type": "no_connect"
+          "type": "net",
+          "net": "GPIO9_PU"
         },
         {
           "symbolPin": "24",
@@ -492,8 +504,8 @@
       "ref": "U2",
       "supplierPart": "C77361",
       "placement": {
-        "x": 645,
-        "y": 670
+        "x": 805,
+        "y": 470
       },
       "connections": [
         {
@@ -502,7 +514,7 @@
             "1"
           ],
           "type": "net",
-          "net": "SDA"
+          "net": "I2C_SDA"
         },
         {
           "symbolPin": "2",
@@ -518,7 +530,7 @@
             "3"
           ],
           "type": "net",
-          "net": "ALERT"
+          "net": "ALERT_GPIO"
         },
         {
           "symbolPin": "4",
@@ -526,7 +538,7 @@
             "4"
           ],
           "type": "net",
-          "net": "SCL"
+          "net": "I2C_SCL"
         },
         {
           "symbolPin": "5",
@@ -573,8 +585,8 @@
       "ref": "U3",
       "supplierPart": "C404027",
       "placement": {
-        "x": 860,
-        "y": 670
+        "x": 1020,
+        "y": 470
       },
       "connections": [
         {
@@ -786,8 +798,8 @@
       "ref": "R1",
       "supplierPart": "C25804",
       "placement": {
-        "x": 500,
-        "y": 490
+        "x": 660,
+        "y": 390
       },
       "connections": [
         {
@@ -812,8 +824,8 @@
       "ref": "R2",
       "supplierPart": "C25804",
       "placement": {
-        "x": 660,
-        "y": 490
+        "x": 820,
+        "y": 390
       },
       "connections": [
         {
@@ -822,7 +834,7 @@
             "1"
           ],
           "type": "net",
-          "net": "SDA"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -830,7 +842,7 @@
             "2"
           ],
           "type": "net",
-          "net": "3V3"
+          "net": "I2C_SDA"
         }
       ]
     },
@@ -838,8 +850,8 @@
       "ref": "R3",
       "supplierPart": "C25804",
       "placement": {
-        "x": 820,
-        "y": 490
+        "x": 980,
+        "y": 390
       },
       "connections": [
         {
@@ -848,7 +860,7 @@
             "1"
           ],
           "type": "net",
-          "net": "SCL"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -856,42 +868,16 @@
             "2"
           ],
           "type": "net",
-          "net": "3V3"
+          "net": "I2C_SCL"
         }
       ]
     },
     {
       "ref": "R4",
-      "supplierPart": "C25804",
-      "placement": {
-        "x": 980,
-        "y": 490
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "ALERT"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "3V3"
-        }
-      ]
-    },
-    {
-      "ref": "R5",
       "supplierPart": "C23186",
       "placement": {
-        "x": 285,
-        "y": 670
+        "x": 125,
+        "y": 470
       },
       "connections": [
         {
@@ -913,11 +899,11 @@
       ]
     },
     {
-      "ref": "R6",
+      "ref": "R5",
       "supplierPart": "C23186",
       "placement": {
-        "x": 445,
-        "y": 670
+        "x": 285,
+        "y": 470
       },
       "connections": [
         {
@@ -939,11 +925,11 @@
       ]
     },
     {
-      "ref": "C1",
-      "supplierPart": "C15850",
+      "ref": "R6",
+      "supplierPart": "C25804",
       "placement": {
-        "x": 645,
-        "y": 200
+        "x": 445,
+        "y": 470
       },
       "connections": [
         {
@@ -960,13 +946,65 @@
             "2"
           ],
           "type": "net",
+          "net": "GPIO8_PU"
+        }
+      ]
+    },
+    {
+      "ref": "R7",
+      "supplierPart": "C25804",
+      "placement": {
+        "x": 605,
+        "y": 470
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GPIO9_PU"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "supplierPart": "C15849",
+      "placement": {
+        "x": 645,
+        "y": 200
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VBUS"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
           "net": "GND"
         }
       ]
     },
     {
       "ref": "C2",
-      "supplierPart": "C14663",
+      "supplierPart": "C15849",
       "placement": {
         "x": 805,
         "y": 200
@@ -992,10 +1030,36 @@
     },
     {
       "ref": "C3",
-      "supplierPart": "C14663",
+      "supplierPart": "C15849",
       "placement": {
         "x": 965,
         "y": 200
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "EN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C4",
+      "supplierPart": "C19702",
+      "placement": {
+        "x": 180,
+        "y": 390
       },
       "connections": [
         {
@@ -1017,11 +1081,11 @@
       ]
     },
     {
-      "ref": "C4",
-      "supplierPart": "C15849",
+      "ref": "C5",
+      "supplierPart": "C14663",
       "placement": {
-        "x": 180,
-        "y": 490
+        "x": 340,
+        "y": 390
       },
       "connections": [
         {
@@ -1030,7 +1094,7 @@
             "1"
           ],
           "type": "net",
-          "net": "VBUS"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -1044,10 +1108,10 @@
     },
     {
       "ref": "C6",
-      "supplierPart": "C15849",
+      "supplierPart": "C14663",
       "placement": {
-        "x": 340,
-        "y": 490
+        "x": 500,
+        "y": 390
       },
       "connections": [
         {
@@ -1056,7 +1120,7 @@
             "1"
           ],
           "type": "net",
-          "net": "EN"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -1072,106 +1136,118 @@
   "pcb": {
     "units": "mil",
     "outline": {
-      "left": -1000,
-      "right": 1000,
-      "bottom": -900,
-      "top": 650
+      "left": 0,
+      "right": 2200,
+      "bottom": 0,
+      "top": 1400
     },
     "placements": {
       "U1": {
-        "x": 0,
-        "y": 0,
+        "x": 1100,
+        "y": 600,
         "rotation": 0
       },
       "U2": {
-        "x": -800,
-        "y": -500,
+        "x": 1850,
+        "y": 600,
         "rotation": 0
       },
       "U3": {
-        "x": 800,
-        "y": -500,
+        "x": 300,
+        "y": 600,
         "rotation": 0
       },
       "J1": {
-        "x": 0,
-        "y": -760,
+        "x": 300,
+        "y": 135,
         "rotation": 0
       },
       "R1": {
-        "x": -600,
-        "y": -500,
+        "x": 120,
+        "y": 330,
         "rotation": 0
       },
       "R2": {
-        "x": -460,
-        "y": -500,
+        "x": 250,
+        "y": 330,
         "rotation": 0
       },
       "R3": {
-        "x": -320,
-        "y": -500,
+        "x": 380,
+        "y": 330,
         "rotation": 0
       },
       "R4": {
-        "x": -180,
-        "y": -500,
+        "x": 1290,
+        "y": 330,
         "rotation": 0
       },
       "R5": {
-        "x": -40,
-        "y": -500,
+        "x": 1420,
+        "y": 330,
         "rotation": 0
       },
       "R6": {
-        "x": 100,
-        "y": -500,
+        "x": 1550,
+        "y": 330,
+        "rotation": 0
+      },
+      "R7": {
+        "x": 1680,
+        "y": 330,
         "rotation": 0
       },
       "C1": {
-        "x": 620,
-        "y": -350,
+        "x": 510,
+        "y": 330,
         "rotation": 0
       },
       "C2": {
-        "x": -500,
-        "y": -300,
+        "x": 640,
+        "y": 330,
         "rotation": 0
       },
       "C3": {
-        "x": -300,
-        "y": -300,
+        "x": 770,
+        "y": 330,
         "rotation": 0
       },
       "C4": {
-        "x": 0,
-        "y": -300,
+        "x": 900,
+        "y": 330,
+        "rotation": 0
+      },
+      "C5": {
+        "x": 1030,
+        "y": 330,
         "rotation": 0
       },
       "C6": {
-        "x": 200,
-        "y": -320,
+        "x": 1160,
+        "y": 330,
         "rotation": 0
       }
     },
     "routeNets": [
       "3V3",
-      "ALERT",
+      "ALERT_GPIO",
       "CC1",
       "CC2",
       "EN",
       "GND",
-      "SCL",
-      "SDA",
+      "GPIO8_PU",
+      "GPIO9_PU",
+      "I2C_SCL",
+      "I2C_SDA",
       "VBUS"
     ],
     "keepouts": [
       {
         "name": "antenna",
-        "left": -260,
-        "right": 260,
-        "bottom": 270,
-        "top": 650
+        "left": 852,
+        "right": 1348,
+        "bottom": 820,
+        "top": 1400
       }
     ],
     "antenna": {
@@ -1211,7 +1287,7 @@
   },
   "source": {
     "designer": "model",
-    "summary": "实现了 ESP32-C3 + SHT30 温湿度采集板。采用 USB-C 5V 输入，经 TLV75533 稳压到 3.3V 给 ESP32-C3 模组和 SHT30 供电；SHT30 的 I2C 使用 GPIO0（SDA，引脚12）和 GPIO1（SCL，引脚13），ALERT 按要求接到 GPIO3（引脚6）。SHT30 的 ADDR 接地选择 0x44，SDA/SCL 各加 10kΩ 上拉到 3.3V，ALERT 加 10kΩ 上拉；nRESET 按数据手册建议悬空。ESP32-C3 的 EN 用 10kΩ 上拉并配 1uF 电容做 RC 延迟，3.3V 电源加 10uF 与 100nF 去耦；SHT30 的 VDD 加 100nF 去耦，Pin7 与 EPAD 接地。USB-C 仅用于 5V 供电，CC1/CC2 各用 5.1kΩ 下拉到 GND，D+/D- 未连接。",
+    "summary": "实现了 ESP32-C3 + SHT30 温湿度板。电源方案：Type-C 5 V 输入经 TLV75533 稳压到 3.3 V，为 ESP32-C3 模组和 SHT30 供电（两者均在 3.3 V 允许范围内）。SHT30 使用 I2C：SDA 接 GPIO0、SCL 接 GPIO1，均用 10 kΩ 上拉到 3.3 V；ADDR 接地选择默认地址 0x44；ALERT 按要求接到 GPIO3。ESP32-C3 的 EN 用 10 kΩ + 1 µF RC 复位电路，GPIO8/GPIO9 各用 10 kΩ 上拉保证默认 SPI 启动；3V3 上为模组配置 10 µF + 100 nF 去耦，SHT30 就近配置 100 nF 去耦；Type-C 的 CC1/CC2 各用 5.1 kΩ 下拉，VBUS 用 1 µF 旁路。未添加需求外的电池充电或 USB 数据接口。",
     "bindings": {
       "functions": [
         {

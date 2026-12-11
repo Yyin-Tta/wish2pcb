@@ -3,10 +3,11 @@
   "requestedPartNumbers": [
     "C55111723",
     "C404027",
-    "C15850",
     "C23186",
-    "C22962",
-    "C2286"
+    "C22775",
+    "C2286",
+    "C15850",
+    "C15849"
   ],
   "devices": [
     {
@@ -1194,58 +1195,6 @@
       "warnings": []
     },
     {
-      "partNumber": "C15850",
-      "name": "CL21A106KAYNNNE_C15850",
-      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
-      "symbolPins": [
-        {
-          "pinNumber": "2",
-          "pinName": "2",
-          "side": "right",
-          "x": 20,
-          "y": 0
-        },
-        {
-          "pinNumber": "1",
-          "pinName": "1",
-          "side": "left",
-          "x": -20,
-          "y": 0
-        }
-      ],
-      "footprintUuid": "ccb32feceadc4298b406326a506ce8e7",
-      "footprintPads": [
-        {
-          "padNumber": "2",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": 39.37,
-          "y": 0,
-          "width": 55.512,
-          "height": 53.15,
-          "layerIds": [
-            1
-          ]
-        },
-        {
-          "padNumber": "1",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": -39.37,
-          "y": 0,
-          "width": 55.512,
-          "height": 53.15,
-          "layerIds": [
-            1
-          ]
-        }
-      ],
-      "warnings": []
-    },
-    {
       "partNumber": "C23186",
       "name": "0603WAF5101T5E",
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -1298,10 +1247,10 @@
       "warnings": []
     },
     {
-      "partNumber": "C22962",
-      "name": "0603WAF2200T5E",
+      "partNumber": "C22775",
+      "name": "0603WAF1000T5E",
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "aaa6c0757eba43a7ad1266eb75da6572",
+      "symbolUuid": "22d0f9a0d19246ba9a49e0617e0d8ef8",
       "symbolPins": [
         {
           "pinNumber": "2",
@@ -1394,6 +1343,110 @@
           "y": -0.002,
           "width": 31.496,
           "height": 31.496,
+          "layerIds": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "partNumber": "C15850",
+      "name": "CL21A106KAYNNNE_C15850",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": "5f9529790e034d94aefbb6c46308260a",
+      "symbolPins": [
+        {
+          "pinNumber": "2",
+          "pinName": "2",
+          "side": "right",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "pinNumber": "1",
+          "pinName": "1",
+          "side": "left",
+          "x": -20,
+          "y": 0
+        }
+      ],
+      "footprintUuid": "ccb32feceadc4298b406326a506ce8e7",
+      "footprintPads": [
+        {
+          "padNumber": "2",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": 39.37,
+          "y": 0,
+          "width": 55.512,
+          "height": 53.15,
+          "layerIds": [
+            1
+          ]
+        },
+        {
+          "padNumber": "1",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": -39.37,
+          "y": 0,
+          "width": 55.512,
+          "height": 53.15,
+          "layerIds": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "partNumber": "C15849",
+      "name": "CL10A105KB8NNNC",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": "e92a0c4e0c82442c95b9f681928ac7a5",
+      "symbolPins": [
+        {
+          "pinNumber": "2",
+          "pinName": "2",
+          "side": "right",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "pinNumber": "1",
+          "pinName": "1",
+          "side": "left",
+          "x": -20,
+          "y": 0
+        }
+      ],
+      "footprintUuid": "76d6c29a47804db487f8a92b2621751b",
+      "footprintPads": [
+        {
+          "padNumber": "2",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": 27.56,
+          "y": 0,
+          "width": 31.496,
+          "height": 35.433,
+          "layerIds": [
+            1
+          ]
+        },
+        {
+          "padNumber": "1",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": -27.56,
+          "y": 0,
+          "width": 31.496,
+          "height": 35.433,
           "layerIds": [
             1
           ]

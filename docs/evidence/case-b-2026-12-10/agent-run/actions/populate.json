@@ -1,24 +1,24 @@
 {
-  "projectId": "d69534ea6e3c48be90d9c9bdc940c9b0",
+  "projectId": "38e27d2b4ec54bfbbffdcb9675dd007b",
   "schematicName": "Schematic1",
   "pageName": "P1",
   "placed": {
-    "U1": "102ad6dcc458410b",
-    "U2": "9a404d4eacf964cb",
-    "U3": "3be98ab039d36561",
-    "J1": "fd0b865f4a8b95e4",
-    "R1": "e376e56d11ab4410",
-    "R2": "8e417150ef4788ce",
-    "R3": "6c329e55506115b4",
-    "R4": "ebe498dc5ed7f7b9",
-    "R5": "23bbc6ddbf96cb9d",
-    "R6": "26d18318e23045c8",
-    "C1": "e030b70202a0fd0e",
-    "C2": "827528a97ebbc736",
-    "C3": "01853c42a2e5c04b",
-    "C4": "5ab6a783f119a0d1",
-    "C5": "c87d097fc74574e7",
-    "C6": "88e2a11ce5d64230"
+    "U1": "463a8ff2caf0345e",
+    "U2": "6d9eeedb9e8545df",
+    "U3": "b69096a50cdc8628",
+    "J1": "14034b183382d875",
+    "R1": "5e7b6abae47523db",
+    "C1": "c8745ba62b5a5882",
+    "C2": "6faac8ddce4b0d49",
+    "C3": "e8186665f40f9331",
+    "C4": "fbc8b78b6dd537e3",
+    "C5": "5235e4d7e2326fec",
+    "R2": "182061c701e89b93",
+    "R3": "70e28886e1847a07",
+    "R4": "6424ceca01f05149",
+    "R5": "6d6438970425309a",
+    "R6": "47185bac382a7d4a",
+    "R7": "bcd08785159eea13"
   },
   "pinSummary": {
     "U1": [
@@ -180,7 +180,7 @@
       {
         "pinNumber": "22",
         "pinName": "IO8",
-        "net": "NC"
+        "net": "GPIO8"
       },
       {
         "pinNumber": "21",
@@ -275,7 +275,7 @@
       {
         "pinNumber": "3",
         "pinName": "3V3",
-        "net": "3.3V"
+        "net": "3V3"
       },
       {
         "pinNumber": "2",
@@ -289,33 +289,6 @@
       }
     ],
     "U2": [
-      {
-        "pinNumber": "1",
-        "pinName": "IN",
-        "net": "5V"
-      },
-      {
-        "pinNumber": "2",
-        "pinName": "GND",
-        "net": "GND"
-      },
-      {
-        "pinNumber": "3",
-        "pinName": "EN",
-        "net": "5V"
-      },
-      {
-        "pinNumber": "4",
-        "pinName": "NC",
-        "net": "NC"
-      },
-      {
-        "pinNumber": "5",
-        "pinName": "OUT",
-        "net": "3.3V"
-      }
-    ],
-    "U3": [
       {
         "pinNumber": "1",
         "pinName": "SDA",
@@ -339,7 +312,7 @@
       {
         "pinNumber": "5",
         "pinName": "VDD",
-        "net": "3.3V"
+        "net": "3V3"
       },
       {
         "pinNumber": "6",
@@ -362,6 +335,33 @@
         "net": "GND"
       }
     ],
+    "U3": [
+      {
+        "pinNumber": "1",
+        "pinName": "IN",
+        "net": "VBUS_5V"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EN",
+        "net": "VBUS_5V"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "NC",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "OUT",
+        "net": "3V3"
+      }
+    ],
     "J1": [
       {
         "pinNumber": "1",
@@ -376,7 +376,7 @@
       {
         "pinNumber": "B4",
         "pinName": "VBUS",
-        "net": "5V"
+        "net": "VBUS_5V"
       },
       {
         "pinNumber": "B5",
@@ -401,7 +401,7 @@
       {
         "pinNumber": "B9",
         "pinName": "VBUS",
-        "net": "5V"
+        "net": "VBUS_5V"
       },
       {
         "pinNumber": "B12",
@@ -416,7 +416,7 @@
       {
         "pinNumber": "A9",
         "pinName": "VBUS",
-        "net": "5V"
+        "net": "VBUS_5V"
       },
       {
         "pinNumber": "A8",
@@ -441,7 +441,7 @@
       {
         "pinNumber": "A4",
         "pinName": "VBUS",
-        "net": "5V"
+        "net": "VBUS_5V"
       },
       {
         "pinNumber": "A1",
@@ -468,72 +468,12 @@
       {
         "pinNumber": "2",
         "pinName": "2",
-        "net": "GND"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "CC1"
-      }
-    ],
-    "R2": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GND"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "CC2"
-      }
-    ],
-    "R3": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "I2C_SDA"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "3.3V"
-      }
-    ],
-    "R4": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "I2C_SCL"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "3.3V"
-      }
-    ],
-    "R5": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
         "net": "EN"
       },
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3.3V"
-      }
-    ],
-    "R6": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GPIO9"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "3.3V"
+        "net": "3V3"
       }
     ],
     "C1": [
@@ -545,7 +485,7 @@
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "5V"
+        "net": "EN"
       }
     ],
     "C2": [
@@ -557,26 +497,26 @@
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3.3V"
+        "net": "3V3"
       }
     ],
     "C3": [
       {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
         "pinNumber": "2",
         "pinName": "2",
         "net": "GND"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "3.3V"
       }
     ],
     "C4": [
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3.3V"
+        "net": "3V3"
       },
       {
         "pinNumber": "2",
@@ -593,19 +533,79 @@
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "EN"
+        "net": "VBUS_5V"
       }
     ],
-    "C6": [
+    "R2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "I2C_SDA"
+      },
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3.3V"
+        "net": "3V3"
+      }
+    ],
+    "R3": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "I2C_SCL"
       },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "R4": [
       {
         "pinNumber": "2",
         "pinName": "2",
         "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC1"
+      }
+    ],
+    "R5": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC2"
+      }
+    ],
+    "R6": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GPIO8"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "R7": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GPIO9"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
       }
     ]
   },
@@ -621,7 +621,7 @@
       ]
     },
     {
-      "ref": "C4",
+      "ref": "C3",
       "changes": [
         {
           "key": "Name",
@@ -631,7 +631,7 @@
       ]
     },
     {
-      "ref": "C6",
+      "ref": "C4",
       "changes": [
         {
           "key": "Name",
@@ -641,6 +641,8 @@
       ]
     }
   ],
+  "wiresDrawn": 83,
+  "wiresRetried": 2,
   "persisted": {
     "notApplicable": true,
     "waitedMs": 0

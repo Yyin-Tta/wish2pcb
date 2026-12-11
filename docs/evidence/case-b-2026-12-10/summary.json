@@ -1,36 +1,50 @@
 {
   "case": "B",
   "request": "ESP32-C3 最小系统加 I2C 温度传感器",
-  "date": "2026-12-10",
+  "agentVersion": "运行时的 Agent：导线用画布接口绘制；导出后由 Agent 把工程切出去再打开，重读网表并跑原理图 DRC 和 PCB DRC；需求结构第 2 版（输出电压只能写一路）。",
   "notVerified": [
-    "电气正确性没有独立签核。开发者对照数据手册看过回读网表（模组 3V3 去耦 10 µF + 100 nF、EN 的 10 kΩ + 1 µF、GPIO9 上拉、SHT30 的上拉和去耦、CC 下拉电阻、USB D+/D- 接到模组 GPIO19/GPIO18），没有发现错误，但这不是闸门。",
+    "电气正确性没有独立签核。开发者看过回读网表：Type-C 的 CC1/CC2 各 5.1 kΩ 下拉，稳压器的输入、使能和输出接法，模组的 EN 用 10 kΩ 上拉加 1 µF，I2C 和启动 strap 引脚的上拉，没有发现错误；引脚号与数据手册的对应沿用 Agent 学到的器件条目，这次没有重新对照数据手册。这不是闸门。",
     "Type-C 连接器（C55111723）是 Agent 自学的条目，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对。",
     "需求没有说怎么供电，模型自己选了 USB Type-C 输入加线性稳压器，并在设计说明里告诉了用户。"
   ],
+  "earlierEvidence": "2026-12-10 晚发现：此前每次运行导出的板子，原理图导线都是用 Source 接口画的，不会随工程保存；工程重新打开后图页上只剩器件。同一次运行里的回读和 DRC 是真实的，但交付的板子不完整。Agent 改用画布接口画导线，并在导出后把工程切出去再打开、重读一遍。下面标着重跑的运行是修复之后从头跑的，证据以它们为准。",
   "runHistory": [
     {
       "run": 1,
       "designRun": "2026-12-10T11-32-50-403Z-c6aaafb0",
       "status": "manufacturing_exported",
       "what": "电路一轮通过；布局两轮，第一轮天线净空区没有贴板边，被校验器打回。第 1 次 EDA 尝试即导出。BOM 里 9 行器件的 C 编号都来自器件库。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-10T14-37-35-253Z-9ece8547",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "导线修复之后从头重跑，第 1 次 EDA 尝试即导出：引脚回读 111/111，原理图和 PCB 的 DRC 为 0，BOM 里的 C 编号都来自器件库，Agent 自己重新打开核对通过。电路两轮（第一轮选了基础库里没有的 0805 4.7 µF，被打回后换值），布局两轮（第一轮天线净空区没有贴板边）。"
+    },
+    {
+      "run": 3,
+      "designRun": "2026-12-10T16-04-39-136Z-9dc0c641",
+      "status": "manufacturing_exported（在最终的 Agent 上回归，不计入证据）",
+      "what": "在最终的 Agent 上从头重跑：电路两轮（第一轮选了基础库里没有的 0805 1 µF），布局两轮（第一轮两个电阻的焊盘只相隔 28.9 mil），第 1 次 EDA 尝试导出，引脚回读 111/111，原理图和 PCB 的 DRC 为 0，重新打开核对通过。16 个器件的符号排成 3 行。"
     }
   ],
+  "date": "2026-12-10",
   "command": "npm run agent:design:env -- --session [redacted] \"ESP32-C3 最小系统加 I2C 温度传感器\"",
-  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出 → 重新打开后再读一遍",
   "environment": {
     "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
     "model": {
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
       "version": "deepseek-flash",
-      "responseId": "c20d0350-f424-4790-a6e0-f4a288cbf1fe"
+      "responseId": "f1db7293-3a5d-4cdf-83a8-592a73564182"
     }
   },
   "status": "manufacturing_exported",
   "designedBy": "model",
   "requirements": {
     "schemaVersion": 2,
-    "description": "以 ESP32-C3 为核心的最小系统板，并接入一路 I2C 温度传感器。",
+    "description": "一块以 ESP32-C3 为核心的最小系统板，并接入一路 I2C 温度传感器。",
     "power": {
       "inputVoltageV": null,
       "outputVoltageV": null
@@ -44,27 +58,25 @@
       {
         "type": "i2c_temperature_sensor",
         "count": 1,
-        "device": "I2C 温度传感器"
+        "device": null
       }
     ],
     "connections": [],
     "constraints": {
       "layers": null,
-      "interfaces": [
-        "I2C"
-      ],
+      "interfaces": null,
       "usbProgramming": null
     }
   },
   "design": {
-    "summary": "实现了 ESP32-C3 最小系统与 I2C 温度传感器：采用 USB Type-C 输入 5V，经 TLV75533 降压到 3.3V 为 ESP32-C3 模组和 SHT30 供电；ESP32-C3 的 EN 加 10kΩ 上拉与 1uF 延时电容，GPIO9 加 10kΩ 上拉保证启动，3.3V 电源做 10uF+100nF 去耦；SHT30 地址脚接 GND 选 0x44，SDA/SCL 用 10kΩ 上拉到 3.3V 并接 ESP32-C3 的 GPIO0/GPIO1，传感器电源加 100nF 去耦，ALERT/nRESET 按数据手册悬空，R 脚与 EPAD 接地；USB Type-C 的 CC1/CC2 各用 5.1kΩ 下拉，D+/D- 接 ESP32-C3 的 GPIO19/GPIO18，VBUS 作为 5V 输入。",
+    "summary": "本设计实现了 ESP32-C3-MINI-1 最小系统与一路 I2C 温度传感器（SHT30-DIS）。电源部分：Type-C（J1）作为 5V 输入，经 TLV75533（U3）稳压成 3.3V（VBUS_5V→3V3），为 ESP32-C3 模组与 SHT30 供电；稳压器输入侧 1µF、输出侧 10µF+100nF 满足数据手册“输入输出各需 ≥1µF”的要求；Type-C 的 CC1/CC2 各用 5.1kΩ 下拉到 GND，符合 Sink 设备取电规范。ESP32-C3 外围：EN 用 10kΩ 上拉至 3V3 并并联 1µF 到 GND，构成约 10ms 的 RC 延时复位（满足上电稳定 ≥50µs 后拉高）；3V3 就近 10µF 与 100nF 并联去耦；启动 strap 的 GPIO8、GPIO9 用 10kΩ 上拉，防止毛刺导致启动失败；GPIO18/GPIO19（USB_D-/D+）接到 Type-C 的 D-/D+，可直接使用模组内置 USB Serial/JTAG 下载调试；U0RXD/U0TXD 等其余引脚保持不使用。传感器部分：SHT30 由 3V3 供电，VDD 就近 100nF 去耦；ADDR 接 VSS 选定默认地址 0x44（满足不得悬空的要求）；引脚 7（R）与 EPAD 接 VSS；ALERT、nRESET 按数据手册建议悬空，其中 nRESET 内部上拉。I2C 总线选用 GPIO0 作 SDA、GPIO1 作 SCL（均为 ESP32-C3 内部不承担 strap/USB/UART/JTAG 功能的可用引脚），SDA/SCL 各用 10kΩ 上拉到 3V3。我替用户做的选择：需求未指明供电方式与稳压器输出电压，而 ESP32-C3-MINI-1 的供电范围为 3.0–3.6V、SHT30 为 2.15–5.5V，因此采用 5V USB Type-C 输入加库内 3.3V/500mA 的 TLV75533，得到 3.3V 主电源轨；I2C 具体引脚选 GPIO0(SDA)/GPIO1(SCL)。上一版反馈的输入去耦电容已改为 1µF/0603（库内可用的 ≥10V 耐压规格），仍满足 TLV75533 输入 ≥1µF 的要求。",
     "rails": [
       {
-        "net": "5V",
+        "net": "VBUS_5V",
         "voltageV": 5
       },
       {
-        "net": "3.3V",
+        "net": "3V3",
         "voltageV": 3.3
       }
     ],
@@ -72,6 +84,13 @@
       {
         "stage": "circuit",
         "attempt": 1,
+        "errors": [
+          "C5: 基础库里找不到 0805 4.7 µF（耐压 ≥ 10 V） 的无源器件；请换一个封装（0603 或 0805）或阻值/容值。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 2,
         "errors": []
       },
       {
@@ -93,31 +112,31 @@
       "U3",
       "J1",
       "R1",
-      "R2",
-      "R3",
-      "R4",
-      "R5",
-      "R6",
       "C1",
       "C2",
       "C3",
       "C4",
       "C5",
-      "C6"
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7"
     ],
     "passives": [
-      "R1 0603WAF5101T5E（C23186）",
-      "R2 0603WAF5101T5E（C23186）",
-      "R3 0603WAF1002T5E（C25804）",
-      "R4 0603WAF1002T5E（C25804）",
-      "R5 0603WAF1002T5E（C25804）",
-      "R6 0603WAF1002T5E（C25804）",
+      "R1 0603WAF1002T5E（C25804）",
       "C1 CL10A105KB8NNNC（C15849）",
-      "C2 CL10A105KB8NNNC（C15849）",
-      "C3 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CL21A106KAYNNNE_C15850（C15850）",
+      "C3 CC0603KRX7R9BB104（C14663）",
       "C4 CC0603KRX7R9BB104（C14663）",
       "C5 CL10A105KB8NNNC（C15849）",
-      "C6 CC0603KRX7R9BB104（C14663）"
+      "R2 0603WAF1002T5E（C25804）",
+      "R3 0603WAF1002T5E（C25804）",
+      "R4 0603WAF5101T5E（C23186）",
+      "R5 0603WAF5101T5E（C23186）",
+      "R6 0603WAF1002T5E（C25804）",
+      "R7 0603WAF1002T5E（C25804）"
     ],
     "unaudited": [
       "C55111723"
@@ -128,13 +147,15 @@
       "status": "manufacturing_exported",
       "fault": null,
       "failedStage": null,
-      "runId": "2026-12-10T11-30-42-957Z-211373e3-b07c-4b65-9b13-2fbea67e8523",
+      "runId": "2026-12-10T14-35-02-242Z-47367dd3-82ab-4918-8c41-b916ceafd6d8",
       "runDirectory": "agent-run",
       "project": {
-        "uuid": "d69534ea6e3c48be90d9c9bdc940c9b0",
-        "friendlyName": "wish2pcb design mxhh7csj"
+        "uuid": "38e27d2b4ec54bfbbffdcb9675dd007b",
+        "friendlyName": "wish2pcb design mxhnse2p"
       },
       "cleanup": null,
+      "rollback": null,
+      "scopeCheck": null,
       "error": null
     }
   ],
@@ -154,8 +175,8 @@
         "totalCount": 0
       },
       "keepoutViolations": 0,
-      "tracks": 261,
-      "vias": 13,
+      "tracks": 248,
+      "vias": 15,
       "keepoutRegions": [
         {
           "name": "antenna",
@@ -176,20 +197,81 @@
           "id": "functions[0]",
           "text": "功能 0：mcu_esp32c3（ESP32-C3） × 1",
           "ok": true,
-          "evidence": "由 U1 实现"
+          "evidence": "由 U1、R1、C1、C2、C3、R6、R7 实现"
         },
         {
           "id": "functions[1]",
-          "text": "功能 1：i2c_temperature_sensor（I2C 温度传感器） × 1",
+          "text": "功能 1：i2c_temperature_sensor × 1",
           "ok": true,
-          "evidence": "由 U3 实现"
+          "evidence": "由 U2、R2、R3、C4 实现"
         }
       ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 111,
+        "passed": 111,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "U1",
+          "U2",
+          "U3"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "U1",
+          "U2",
+          "U3"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 83,
+      "retried": 2
     }
   },
   "project": {
-    "friendlyName": "wish2pcb design mxhh7csj",
-    "uuid": "d69534ea6e3c48be90d9c9bdc940c9b0",
+    "friendlyName": "wish2pcb design mxhnse2p",
+    "uuid": "38e27d2b4ec54bfbbffdcb9675dd007b",
     "reused": false
   },
   "manufacturing": {
@@ -200,20 +282,20 @@
     "files": {
       "gerber": {
         "name": "wish2pcb-provisional-gerber",
-        "size": 34747,
-        "sha256": "e3f7d1f68bde5e4ffd24864f3bd6a6f9c30adbe7732d07d05d188c1764dfa578",
+        "size": 34631,
+        "sha256": "5b7bbcf071197cd98f0a5979a9b187f5ee99937d538ddcd8888ceca9d752b9f8",
         "artifact": "exports/wish2pcb-provisional-gerber"
       },
       "bom": {
         "name": "wish2pcb-provisional-bom.csv",
         "size": 1696,
-        "sha256": "4f7b04c71b912b8479ea2d08ba4c434aec0ebcb64f57dd0c7a8a2f31ffbb6869",
+        "sha256": "96ce219faab68a3e80acdcaccaddf2379d8f58481ba4675e2566c4ca80d1f2b3",
         "artifact": "exports/wish2pcb-provisional-bom.csv"
       },
       "pickAndPlace": {
         "name": "wish2pcb-provisional-pnp",
-        "size": 6938,
-        "sha256": "779abfa65865356adb0d606c3003f734a453b07ff20e47df76c9f0d61a8c1ae5",
+        "size": 6910,
+        "sha256": "7d70a0bbb99fd199ad7c85e341dccb7363f61c5532b67b910680c4a873da8528",
         "artifact": "exports/wish2pcb-provisional-pnp"
       }
     },
@@ -232,6 +314,7 @@
     "agent-run/actions/placement_precheck.json",
     "agent-run/actions/populate.json",
     "agent-run/actions/queryMode.json",
+    "agent-run/actions/reopen_check.json",
     "agent-run/actions/verify.json",
     "agent-run/design-ir.json",
     "agent-run/exports/wish2pcb-provisional-bom.csv",

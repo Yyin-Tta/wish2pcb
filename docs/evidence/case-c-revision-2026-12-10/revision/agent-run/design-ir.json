@@ -1,7 +1,7 @@
 {
   "schema": "wish2pcb.design-ir",
   "version": 1,
-  "designId": "model-designed-mxhleobo",
+  "designId": "model-designed-mxho1k9u",
   "templateId": "model-designed-v1",
   "blocks": [
     {
@@ -9,14 +9,13 @@
       "type": "model_designed",
       "componentRefs": [
         "J1",
+        "U1",
         "R1",
         "R2",
-        "U1",
-        "C1",
-        "C2",
-        "C3",
         "R3",
         "D1",
+        "C1",
+        "C2",
         "R4",
         "D2"
       ],
@@ -63,7 +62,7 @@
       "kind": "signal"
     },
     {
-      "name": "LED_A2",
+      "name": "LED2_A",
       "kind": "signal"
     }
   ],
@@ -233,62 +232,10 @@
       ]
     },
     {
-      "ref": "R1",
-      "supplierPart": "C23186",
-      "placement": {
-        "x": 1020,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "CC1"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
-      "ref": "R2",
-      "supplierPart": "C23186",
-      "placement": {
-        "x": 405,
-        "y": 410
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "CC2"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
       "ref": "U1",
       "supplierPart": "C404027",
       "placement": {
-        "x": 740,
+        "x": 660,
         "y": 410
       },
       "connections": [
@@ -330,6 +277,110 @@
           ],
           "type": "net",
           "net": "3V3"
+        }
+      ]
+    },
+    {
+      "ref": "R1",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 860,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 1020,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R3",
+      "supplierPart": "C22775",
+      "placement": {
+        "x": 485,
+        "y": 410
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "LED_A"
+        }
+      ]
+    },
+    {
+      "ref": "D1",
+      "supplierPart": "C2286",
+      "placement": {
+        "x": 700,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "LED_A"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
         }
       ]
     },
@@ -386,86 +437,8 @@
       ]
     },
     {
-      "ref": "C3",
-      "supplierPart": "C14663",
-      "placement": {
-        "x": 700,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "3V3"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
-      "ref": "R3",
-      "supplierPart": "C22962",
-      "placement": {
-        "x": 565,
-        "y": 410
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "3V3"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "LED_A"
-        }
-      ]
-    },
-    {
-      "ref": "D1",
-      "supplierPart": "C2286",
-      "placement": {
-        "x": 860,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "LED_A"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
       "ref": "R4",
-      "supplierPart": "C22962",
+      "supplierPart": "C22775",
       "placement": {
         "x": 660,
         "y": 590
@@ -485,7 +458,7 @@
             "2"
           ],
           "type": "net",
-          "net": "LED_A2"
+          "net": "LED2_A"
         }
       ]
     },
@@ -503,7 +476,7 @@
             "1"
           ],
           "type": "net",
-          "net": "LED_A2"
+          "net": "LED2_A"
         },
         {
           "symbolPin": "2",
@@ -520,64 +493,59 @@
     "units": "mil",
     "outline": {
       "left": 0,
-      "right": 1000,
+      "right": 1200,
       "bottom": 0,
-      "top": 700
+      "top": 900
     },
     "placements": {
       "J1": {
-        "x": 500,
-        "y": 150,
-        "rotation": 0
-      },
-      "R1": {
-        "x": 300,
-        "y": 320,
-        "rotation": 0
-      },
-      "R2": {
-        "x": 700,
-        "y": 320,
+        "x": 162,
+        "y": 450,
         "rotation": 0
       },
       "U1": {
-        "x": 500,
-        "y": 400,
+        "x": 600,
+        "y": 700,
         "rotation": 0
       },
       "C1": {
-        "x": 500,
-        "y": 520,
+        "x": 600,
+        "y": 594,
         "rotation": 0
       },
       "C2": {
-        "x": 340,
+        "x": 750,
+        "y": 700,
+        "rotation": 0
+      },
+      "R1": {
+        "x": 400,
         "y": 400,
         "rotation": 0
       },
-      "C3": {
-        "x": 660,
+      "R2": {
+        "x": 540,
         "y": 400,
         "rotation": 0
       },
       "R3": {
-        "x": 200,
-        "y": 500,
+        "x": 680,
+        "y": 400,
         "rotation": 0
       },
       "D1": {
-        "x": 800,
-        "y": 500,
-        "rotation": 0
-      },
-      "D2": {
-        "x": 800,
-        "y": 600,
+        "x": 810,
+        "y": 400,
         "rotation": 0
       },
       "R4": {
-        "x": 650,
-        "y": 600,
+        "x": 940,
+        "y": 400,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 1080,
+        "y": 400,
         "rotation": 0
       }
     },
@@ -586,8 +554,8 @@
       "CC1",
       "CC2",
       "GND",
+      "LED2_A",
       "LED_A",
-      "LED_A2",
       "VBUS"
     ],
     "keepouts": []
@@ -603,16 +571,14 @@
   },
   "source": {
     "designer": "model",
-    "summary": "在上一版 3.3 V 电源板的基础上，把电源指示灯从 1 个增加为 2 个。保留原有 J1 USB-C 受电口、CC1/CC2 各 5.1 kΩ 下拉、U1 TLV75533 稳压到 3.3 V，以及输入/输出去耦不变。新增第二路指示灯：D2（0603 红光 LED）经新增限流电阻 R4 = 220 Ω 接到 3.3 V；D1 与 R3 的连接和网络名保持不变。两路 LED 正向电流均约 (3.3−2.0 V)/220 Ω ≈ 5.9 mA，低于 LED 25 mA 额定值。用户已明确输出电压 3.3 V，无需提问。本版 3V3 和 GND 网络因新增 D2/R4 的连接而发生变化，已把它们一并列入 changes.nets。",
+    "summary": "在上一版基础上，只把指示灯从一个扩充为两个：保留原有 R3+D1 分支（3.3 V → 100 Ω → LED → GND），新增同规格的 R4+D2 分支，两个 LED 分别使用独立限流电阻，可各自独立点亮或同时点亮。每路按 VF≈2.0 V 估算电流约 13 mA，低于 LED 的 25 mA 额定值。本次修改只与新增 LED 分支有关：新增器件 R4、D2 接到已有的 3V3 与 GND 网络，因此这两个网络的引脚集合发生变化，已一并列入 changes.nets；其余网络（VBUS、CC1、CC2、LED_A）以及 J1、U1、R1、R2、R3、D1、C1、C2 的位号和引脚连接与上一版完全一致。上一版已实现的 USB-C 5 V 受电（CC1/CC2 各 5.1 kΩ 下拉）、TLV75533 稳压到 3.3 V/500 mA（EN 接 VBUS，输入 10 µF、输出 1 µF）均保持不变。需求未指定输出以外的其他接口，因此没有添加 MCU、传感器或编程接口。",
     "bindings": {
       "functions": [
         {
           "index": 0,
           "refs": [
             "D1",
-            "R3",
-            "D2",
-            "R4"
+            "D2"
           ]
         }
       ],

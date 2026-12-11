@@ -1,17 +1,17 @@
 {
-  "projectId": "47628cb90852423288183e0d607737a8",
+  "projectId": "9300f1cd51fb459f8a93f2e56d3ba585",
   "schematicName": "Schematic1",
   "pageName": "P1",
   "placed": {
-    "R4": "7870e1b385a2fd36",
-    "D2": "fb81fc6c8fb26bfc"
+    "R4": "887d2c8b199c9cbe",
+    "D2": "21068873b28d945f"
   },
   "pinSummary": {
     "R4": [
       {
         "pinNumber": "2",
         "pinName": "2",
-        "net": "LED_A2"
+        "net": "LED2_A"
       },
       {
         "pinNumber": "1",
@@ -28,22 +28,23 @@
       {
         "pinNumber": "1",
         "pinName": "A",
-        "net": "LED_A2"
+        "net": "LED2_A"
       }
     ]
   },
   "standardizations": [],
+  "wiresDrawn": 4,
+  "wiresRetried": 0,
   "revision": {
     "kept": [
       "J1",
+      "U1",
       "R1",
       "R2",
-      "U1",
-      "C1",
-      "C2",
-      "C3",
       "R3",
-      "D1"
+      "D1",
+      "C1",
+      "C2"
     ],
     "removed": [],
     "before": {
@@ -69,14 +70,6 @@
         "A4": "VBUS",
         "A1": "GND"
       },
-      "R1": {
-        "1": "CC1",
-        "2": "GND"
-      },
-      "R2": {
-        "1": "CC2",
-        "2": "GND"
-      },
       "U1": {
         "1": "VBUS",
         "2": "GND",
@@ -84,16 +77,12 @@
         "4": "",
         "5": "3V3"
       },
-      "C1": {
-        "1": "VBUS",
+      "R1": {
+        "1": "CC1",
         "2": "GND"
       },
-      "C2": {
-        "1": "3V3",
-        "2": "GND"
-      },
-      "C3": {
-        "1": "3V3",
+      "R2": {
+        "1": "CC2",
         "2": "GND"
       },
       "R3": {
@@ -103,8 +92,17 @@
       "D1": {
         "1": "LED_A",
         "2": "GND"
+      },
+      "C1": {
+        "1": "VBUS",
+        "2": "GND"
+      },
+      "C2": {
+        "1": "3V3",
+        "2": "GND"
       }
-    }
+    },
+    "previousProjectUuid": "9300f1cd51fb459f8a93f2e56d3ba585"
   },
   "persisted": {
     "notApplicable": true,

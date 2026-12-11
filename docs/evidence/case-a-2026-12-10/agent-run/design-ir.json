@@ -1,7 +1,7 @@
 {
   "schema": "wish2pcb.design-ir",
   "version": 1,
-  "designId": "model-designed-mxhh1ujh",
+  "designId": "model-designed-mxhnwijm",
   "templateId": "model-designed-v1",
   "blocks": [
     {
@@ -10,12 +10,12 @@
       "componentRefs": [
         "J1",
         "U1",
-        "C1",
-        "C2",
         "R1",
         "R2",
         "R3",
-        "D1"
+        "D1",
+        "C1",
+        "C2"
       ],
       "ports": {}
     }
@@ -275,58 +275,6 @@
       ]
     },
     {
-      "ref": "C1",
-      "supplierPart": "C15850",
-      "placement": {
-        "x": 380,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "VBUS"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
-      "ref": "C2",
-      "supplierPart": "C15850",
-      "placement": {
-        "x": 540,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "3V3"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
       "ref": "R1",
       "supplierPart": "C23186",
       "placement": {
@@ -380,7 +328,7 @@
     },
     {
       "ref": "R3",
-      "supplierPart": "C22962",
+      "supplierPart": "C22775",
       "placement": {
         "x": 485,
         "y": 410
@@ -429,55 +377,107 @@
           "net": "GND"
         }
       ]
+    },
+    {
+      "ref": "C1",
+      "supplierPart": "C15850",
+      "placement": {
+        "x": 380,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VBUS"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "supplierPart": "C15849",
+      "placement": {
+        "x": 540,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
     }
   ],
   "pcb": {
     "units": "mil",
     "outline": {
       "left": 0,
-      "right": 900,
+      "right": 1200,
       "bottom": 0,
-      "top": 600
+      "top": 900
     },
     "placements": {
       "J1": {
-        "x": 180,
-        "y": 350,
+        "x": 162,
+        "y": 450,
         "rotation": 0
       },
       "U1": {
-        "x": 520,
-        "y": 500,
+        "x": 600,
+        "y": 700,
         "rotation": 0
       },
       "C1": {
-        "x": 520,
-        "y": 390,
+        "x": 600,
+        "y": 594,
         "rotation": 0
       },
       "C2": {
-        "x": 700,
-        "y": 500,
+        "x": 750,
+        "y": 700,
         "rotation": 0
       },
       "R1": {
-        "x": 300,
-        "y": 150,
+        "x": 400,
+        "y": 400,
         "rotation": 0
       },
       "R2": {
-        "x": 430,
-        "y": 150,
+        "x": 540,
+        "y": 400,
         "rotation": 0
       },
       "R3": {
-        "x": 560,
-        "y": 150,
+        "x": 680,
+        "y": 400,
         "rotation": 0
       },
       "D1": {
-        "x": 690,
-        "y": 150,
+        "x": 810,
+        "y": 400,
         "rotation": 0
       }
     },
@@ -502,7 +502,7 @@
   },
   "source": {
     "designer": "model",
-    "summary": "实现 USB-C 供电的 3.3 V 电源板，并带一个电源指示 LED。USB-C 的 VBUS（5 V）经 TLV75533 线性稳压器降到 3.3 V / 500 mA；EN 直接接 VBUS 使能。CC1、CC2 各用 5.1 kΩ 下拉到 GND，向 USB-C 主机申请 5 V 供电。输入和输出各配 10 µF 去耦电容。3.3 V 通过 220 Ω 限流电阻点亮红色 LED，电流约 5～6 mA。未使用 MCU、USB 数据、SBU 等接口，因为需求只要求供电、3.3 V 和 LED。",
+    "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
     "bindings": {
       "functions": [
         {

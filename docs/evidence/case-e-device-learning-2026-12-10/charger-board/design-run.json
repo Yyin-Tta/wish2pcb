@@ -1,0 +1,4161 @@
+{
+  "runId": "2026-12-10T15-32-54-809Z-67c7e220",
+  "kind": "design",
+  "request": "USB-C 供电的单节锂电池充电板",
+  "of": null,
+  "options": {
+    "mode": "simulate-user",
+    "maxEdaAttempts": 3
+  },
+  "status": "manufacturing_exported",
+  "failure": null,
+  "result": {
+    "status": "manufacturing_exported",
+    "requirements": {
+      "schemaVersion": 3,
+      "description": "一块由 USB-C 接口供电、用于给单节锂电池充电的充电板。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": []
+      },
+      "functions": [
+        {
+          "type": "single_cell_lithium_battery_charger",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "7316794f-a439-4b80-a4cf-cb2f0b933071"
+    },
+    "execution": {
+      "status": "manufacturing_exported",
+      "wroteToEda": true,
+      "writeAttempted": true,
+      "runId": "2026-12-10T15-31-52-069Z-10179cc3-9412-4475-ada7-1b6c244d32e0",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T15-31-52-069Z-10179cc3-9412-4475-ada7-1b6c244d32e0",
+      "project": {
+        "uuid": "6779cec8e25e4fa3b7c6cb3014cdc5ef",
+        "name": "wish2pcb design mxhptgyy",
+        "friendlyName": "wish2pcb design mxhptgyy",
+        "reused": false,
+        "reuseSkipped": null,
+        "previousProjectUuid": "26e9ba424fbb414db095117996a1015c",
+        "schematicUuid": "bbafcec9a546df21",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "pageUuid": "a8059e60b824f7f7"
+      },
+      "verification": {
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "J1",
+            "J2",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "J1",
+            "J2",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "connectionChecks": {
+          "total": 44,
+          "passed": 44,
+          "failed": 0
+        },
+        "netlist": {
+          "J1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "GND",
+            "4": "GND",
+            "B1": "GND",
+            "B4": "VBUS",
+            "B5": "CC2",
+            "B6": "",
+            "B7": "",
+            "B8": "",
+            "B9": "VBUS",
+            "B12": "GND",
+            "A12": "GND",
+            "A9": "VBUS",
+            "A8": "",
+            "A7": "",
+            "A6": "",
+            "A5": "CC1",
+            "A4": "VBUS",
+            "A1": "GND"
+          },
+          "U1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "VBAT",
+            "4": "VBUS",
+            "5": "GND",
+            "6": "PROG"
+          },
+          "J2": {
+            "1": "VBAT",
+            "2": "GND",
+            "3": "GND",
+            "4": "GND"
+          },
+          "R1": {
+            "1": "CC1",
+            "2": "GND"
+          },
+          "R2": {
+            "1": "CC2",
+            "2": "GND"
+          },
+          "R3": {
+            "1": "PROG",
+            "2": "GND"
+          },
+          "C1": {
+            "1": "VBUS",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "VBUS",
+            "2": "GND"
+          },
+          "C3": {
+            "1": "VBAT",
+            "2": "GND"
+          },
+          "C4": {
+            "1": "VBAT",
+            "2": "GND"
+          }
+        },
+        "schematicDrcCount": 0,
+        "saved": true,
+        "persisted": {
+          "ok": true,
+          "value": {
+            "notApplicable": true,
+            "waitedMs": 0
+          }
+        }
+      },
+      "netlist": {
+        "J1": {
+          "1": "GND",
+          "2": "GND",
+          "3": "GND",
+          "4": "GND",
+          "B1": "GND",
+          "B4": "VBUS",
+          "B5": "CC2",
+          "B6": "",
+          "B7": "",
+          "B8": "",
+          "B9": "VBUS",
+          "B12": "GND",
+          "A12": "GND",
+          "A9": "VBUS",
+          "A8": "",
+          "A7": "",
+          "A6": "",
+          "A5": "CC1",
+          "A4": "VBUS",
+          "A1": "GND"
+        },
+        "U1": {
+          "1": "GND",
+          "2": "GND",
+          "3": "VBAT",
+          "4": "VBUS",
+          "5": "GND",
+          "6": "PROG"
+        },
+        "J2": {
+          "1": "VBAT",
+          "2": "GND",
+          "3": "GND",
+          "4": "GND"
+        },
+        "R1": {
+          "1": "CC1",
+          "2": "GND"
+        },
+        "R2": {
+          "1": "CC2",
+          "2": "GND"
+        },
+        "R3": {
+          "1": "PROG",
+          "2": "GND"
+        },
+        "C1": {
+          "1": "VBUS",
+          "2": "GND"
+        },
+        "C2": {
+          "1": "VBUS",
+          "2": "GND"
+        },
+        "C3": {
+          "1": "VBAT",
+          "2": "GND"
+        },
+        "C4": {
+          "1": "VBAT",
+          "2": "GND"
+        }
+      },
+      "pcb": {
+        "boardName": "Board1_1",
+        "pcbUuid": "7938ac63cf723afa",
+        "createdBoard": true,
+        "createdPcb": true,
+        "imported": true,
+        "componentCount": 10,
+        "componentRefs": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "J1",
+          "J2",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ],
+        "padSummary": [
+          {
+            "designator": "C1",
+            "supplierId": "C15850",
+            "x": 1096.0210000000004,
+            "y": -501.8489,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "4771c6c6f774589e",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "1",
+                "net": "VBUS",
+                "primitiveId": "e16"
+              }
+            ]
+          },
+          {
+            "designator": "C2",
+            "supplierId": "C14663",
+            "x": 1390.4810001640008,
+            "y": -501.84889999999984,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "044bc2e3a2d11b87",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "VBUS",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "C3",
+            "supplierId": "C15850",
+            "x": 1710.976500205015,
+            "y": -501.8488999999997,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "1b772b6ecc18be57",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "1",
+                "net": "VBAT",
+                "primitiveId": "e16"
+              }
+            ]
+          },
+          {
+            "designator": "C4",
+            "supplierId": "C14663",
+            "x": 1870.689500369016,
+            "y": -501.84889999999996,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "fadbecfbe8aee8b6",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "VBAT",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "J1",
+            "supplierId": "C55111723",
+            "x": 192.00699999999983,
+            "y": -501.84889999999984,
+            "rotation": 0,
+            "padCount": 20,
+            "primitiveId": "2df099e67ca7745b",
+            "pads": [
+              {
+                "number": "4",
+                "net": "GND",
+                "primitiveId": "e33"
+              },
+              {
+                "number": "3",
+                "net": "GND",
+                "primitiveId": "e34"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e35"
+              },
+              {
+                "number": "1",
+                "net": "GND",
+                "primitiveId": "e36"
+              },
+              {
+                "number": "B12",
+                "net": "GND",
+                "primitiveId": "e37"
+              },
+              {
+                "number": "B9",
+                "net": "VBUS",
+                "primitiveId": "e38"
+              },
+              {
+                "number": "B8",
+                "net": "",
+                "primitiveId": "e39"
+              },
+              {
+                "number": "B7",
+                "net": "",
+                "primitiveId": "e40"
+              },
+              {
+                "number": "B6",
+                "net": "",
+                "primitiveId": "e41"
+              },
+              {
+                "number": "B5",
+                "net": "CC2",
+                "primitiveId": "e42"
+              },
+              {
+                "number": "B4",
+                "net": "VBUS",
+                "primitiveId": "e43"
+              },
+              {
+                "number": "B1",
+                "net": "GND",
+                "primitiveId": "e44"
+              },
+              {
+                "number": "A12",
+                "net": "GND",
+                "primitiveId": "e45"
+              },
+              {
+                "number": "A9",
+                "net": "VBUS",
+                "primitiveId": "e46"
+              },
+              {
+                "number": "A8",
+                "net": "",
+                "primitiveId": "e47"
+              },
+              {
+                "number": "A7",
+                "net": "",
+                "primitiveId": "e48"
+              },
+              {
+                "number": "A6",
+                "net": "",
+                "primitiveId": "e49"
+              },
+              {
+                "number": "A5",
+                "net": "CC1",
+                "primitiveId": "e50"
+              },
+              {
+                "number": "A4",
+                "net": "VBUS",
+                "primitiveId": "e51"
+              },
+              {
+                "number": "A1",
+                "net": "GND",
+                "primitiveId": "e52"
+              }
+            ]
+          },
+          {
+            "designator": "J2",
+            "supplierId": "C295747",
+            "x": 699.8645000000005,
+            "y": -501.84890000000024,
+            "rotation": 0,
+            "padCount": 4,
+            "primitiveId": "ae8ed29f8789ec6b",
+            "pads": [
+              {
+                "number": "1",
+                "net": "VBAT",
+                "primitiveId": "e17"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e18"
+              },
+              {
+                "number": "3",
+                "net": "GND",
+                "primitiveId": "e19"
+              },
+              {
+                "number": "4",
+                "net": "GND",
+                "primitiveId": "e20"
+              }
+            ]
+          },
+          {
+            "designator": "R1",
+            "supplierId": "C23186",
+            "x": 461.2310000000002,
+            "y": -263.1929000000001,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "cdcd04db16b43192",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "CC1",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R2",
+            "supplierId": "C23186",
+            "x": 938.4980000000002,
+            "y": -263.1929,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "5c7b1e89db5057b9",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "CC2",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R3",
+            "supplierId": "C4190",
+            "x": 1253.5439999999999,
+            "y": -263.19289999999995,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "b5035f358837451a",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "PROG",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "U1",
+            "supplierId": "C12044",
+            "x": 1547.3865002050143,
+            "y": -263.1929,
+            "rotation": 0,
+            "padCount": 6,
+            "primitiveId": "60a996a8ea3edaf9",
+            "pads": [
+              {
+                "number": "1",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e8"
+              },
+              {
+                "number": "3",
+                "net": "VBAT",
+                "primitiveId": "e9"
+              },
+              {
+                "number": "4",
+                "net": "VBUS",
+                "primitiveId": "e10"
+              },
+              {
+                "number": "5",
+                "net": "GND",
+                "primitiveId": "e11"
+              },
+              {
+                "number": "6",
+                "net": "PROG",
+                "primitiveId": "e12"
+              }
+            ]
+          }
+        ],
+        "importDrc": {
+          "state": "failed",
+          "totalCount": 38,
+          "groups": [
+            {
+              "name": "Clearance Error",
+              "count": 0
+            },
+            {
+              "name": "Clearance Error in the same footprint",
+              "count": 0
+            },
+            {
+              "name": "Physical Error",
+              "count": 0
+            },
+            {
+              "name": "Differential Pair Error",
+              "count": 0
+            },
+            {
+              "name": "Connection Error",
+              "count": 6
+            },
+            {
+              "name": "Netlist Error",
+              "count": 0
+            },
+            {
+              "name": "Panel Interference",
+              "count": 0
+            },
+            {
+              "name": "Creepage Error",
+              "count": 0
+            }
+          ]
+        },
+        "placement": {
+          "units": "mil",
+          "placements": {
+            "J1": {
+              "x": 180,
+              "y": 400,
+              "rotation": 0
+            },
+            "J2": {
+              "x": 1000,
+              "y": 400,
+              "rotation": 0
+            },
+            "U1": {
+              "x": 600,
+              "y": 500,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 600,
+              "y": 290,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 600,
+              "y": 220,
+              "rotation": 0
+            },
+            "R3": {
+              "x": 724,
+              "y": 300,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 600,
+              "y": 375,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 722,
+              "y": 500,
+              "rotation": 0
+            },
+            "C3": {
+              "x": 600,
+              "y": 625,
+              "rotation": 0
+            },
+            "C4": {
+              "x": 478,
+              "y": 500,
+              "rotation": 0
+            }
+          },
+          "saved": true,
+          "drcBeforeRouting": {
+            "state": "failed",
+            "totalCount": 38,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 6
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          }
+        },
+        "outline": {
+          "layerId": 11,
+          "layerName": "Board Outline Layer",
+          "bounds": {
+            "left": 0,
+            "right": 1200,
+            "bottom": 0,
+            "top": 800
+          },
+          "units": "mil",
+          "keepouts": [],
+          "keepoutRegions": [],
+          "antennaCheck": null,
+          "saved": true,
+          "limitations": [
+            "Rectangular 1200 x 800 mil outline; mechanical fit is unverified.",
+            "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
+          ]
+        },
+        "routing": {
+          "jobId": "autoroute-1",
+          "terminalState": "completed",
+          "elapsedMs": 13729,
+          "routingCompleted": true,
+          "trackCount": 92,
+          "viaCount": 3,
+          "requestedNets": [
+            "CC1",
+            "CC2",
+            "GND",
+            "PROG",
+            "VBAT",
+            "VBUS"
+          ],
+          "preDrc": {
+            "state": "failed",
+            "totalCount": 38,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 6
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          },
+          "postDrc": {
+            "state": "passed",
+            "totalCount": 0,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 0
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ],
+            "violations": []
+          },
+          "saved": true
+        },
+        "copperNets": {
+          "12c716a1179e5199": "VBUS",
+          "ae30bf61aa8ef98c": "VBUS",
+          "96ecda4466e6522f": "VBUS",
+          "798dea84349b3767": "VBUS",
+          "4354a75bab0e2eb2": "VBUS",
+          "08b20e571472cfda": "VBUS",
+          "92881ec0803e36a2": "GND",
+          "b3d1f72129f15930": "GND",
+          "64fffa9e78e0ef5e": "GND",
+          "3f1a4f3761169165": "VBUS",
+          "67d169498525490b": "VBUS",
+          "e3b438e7efb68f0d": "VBUS",
+          "efdbd0ed137f0a89": "PROG",
+          "28091e2f0b5d5583": "PROG",
+          "c41a3f95132c000e": "CC2",
+          "75019237bbdc90dc": "CC2",
+          "56303cbc31bce067": "CC2",
+          "b0e2dd7d4c3d9692": "CC2",
+          "89374b833c09f043": "GND",
+          "6b443cc68a93f7d1": "GND",
+          "918ab96641759d67": "GND",
+          "d9904d1dd73da39e": "VBAT",
+          "af6c5baa321a42ea": "VBAT",
+          "4f15939dca01ed85": "VBAT",
+          "e9594c4d8e536083": "VBAT",
+          "eab26b1529c86871": "VBAT",
+          "f1383c856bcbef93": "VBAT",
+          "e1d323efbcc0a67f": "VBAT",
+          "ac81cd2ef92d940e": "VBAT",
+          "062333cea47ce346": "VBAT",
+          "884747d168d5ca75": "VBAT",
+          "60c27aa5f39454e9": "PROG",
+          "a6a88d41cbeea516": "PROG",
+          "e728db281d60e1f0": "GND",
+          "f201fcd2d6a33e20": "GND",
+          "4947ecb1ec36b976": "GND",
+          "1119a7f8edf94dbf": "GND",
+          "a1e74ac812fb1c11": "GND",
+          "6d4699ef91f158fe": "GND",
+          "d598fcc2d70c8ffc": "GND",
+          "af1f4d53b95065b2": "GND",
+          "9116b1adf87d1bc4": "GND",
+          "d046c5efba03015d": "GND",
+          "e128cdebe7e13038": "GND",
+          "8dc370000858279f": "GND",
+          "ace67e57489ab48a": "GND",
+          "780d7ccc3ec2cfe8": "GND",
+          "01abae375f0e455f": "GND",
+          "9a211550e26c8646": "GND",
+          "4fbbec2797da5b4a": "GND",
+          "f9afb0c4ee2ac8de": "GND",
+          "24243067751290ca": "GND",
+          "266945b7ae372023": "GND",
+          "95ccb621b27883f8": "GND",
+          "0cd3b75a79178000": "GND",
+          "a56e6edfa8c99d45": "PROG",
+          "161db9e8558d380e": "PROG",
+          "18ff37523f248b9c": "GND",
+          "8cf71c63fd4453e9": "GND",
+          "ab91eabe18e6ddf3": "GND",
+          "ca0b119b438b3f95": "GND",
+          "f5d14dbadec5200a": "GND",
+          "b017f8fcef3381e0": "GND",
+          "951371446524128f": "VBAT",
+          "e31748ce2c335b48": "VBAT",
+          "e99b59887dd74784": "VBAT",
+          "94450bd404ad6cb0": "VBAT",
+          "5db797e57fa9cb95": "VBAT",
+          "230929a39db0a48b": "VBAT",
+          "056b06b1fbb9367b": "VBAT",
+          "c25cc0295f6a0359": "VBAT",
+          "d4e437574b32c31e": "GND",
+          "3ae1aebb072b7800": "GND",
+          "26978093b2c33427": "GND",
+          "61049602c8b9ed0b": "GND",
+          "800b37bf681eae3c": "GND",
+          "01d5656db7c08c99": "GND",
+          "884852ffc20ee9a2": "GND",
+          "341f7d0720e5d180": "GND",
+          "2212d0ee4fa9febc": "VBUS",
+          "525d3fea3da4a834": "VBUS",
+          "59ca430788c74962": "VBUS",
+          "795b24c4f02b717b": "VBUS",
+          "55fad812ad30c011": "VBUS",
+          "ad8f2a4362a9f7bd": "VBUS",
+          "63d32c14a206378d": "CC1",
+          "dfd57538ca063d9c": "CC1",
+          "c4fa6f4f8e074a35": "CC1",
+          "082ab3d9f2808275": "CC1",
+          "248f0687ac48581a": "CC1",
+          "fd9d9fc37256c2c9": "CC1",
+          "4bf20abe4be7e1bc": "GND",
+          "0e59588d8094c0ec": "PROG",
+          "2431d800980b7725": "PROG",
+          "2379b462c820f82d": "CC1"
+        },
+        "keepoutViolations": []
+      },
+      "manufacturing": {
+        "drc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "files": {
+          "gerber": {
+            "name": "wish2pcb-provisional-gerber",
+            "type": "application/zip",
+            "size": 28097,
+            "sha256": "f6d3e77c8db3c3f67d11533041cefd244ea4a6ecef5e877a2d52b240c46c01ed",
+            "artifact": "exports/wish2pcb-provisional-gerber"
+          },
+          "bom": {
+            "name": "wish2pcb-provisional-bom.csv",
+            "type": "text/csv",
+            "size": 1396,
+            "sha256": "4b570284f7f92527cdc33e90933fb193ffce7370cf619fafe692049eb1418f62",
+            "artifact": "exports/wish2pcb-provisional-bom.csv"
+          },
+          "pickAndPlace": {
+            "name": "wish2pcb-provisional-pnp",
+            "type": "text/csv",
+            "size": 4592,
+            "sha256": "71199e60fea8cd83fe769e6a3460bb2b0a0cd60f24a735f45b57c20af9e9d24b",
+            "artifact": "exports/wish2pcb-provisional-pnp"
+          }
+        },
+        "validatedForManufacture": false
+      },
+      "reopenCheck": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 44,
+          "passed": 44,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "J1",
+            "J2",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "J1",
+            "J2",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      },
+      "scope": {
+        "schematicCreated": true,
+        "schematicVerified": true,
+        "pcbCreated": true,
+        "boardOutlineCreated": true,
+        "routingCompleted": true,
+        "pcbVerified": true,
+        "keepoutClean": true,
+        "manufacturingExports": true,
+        "productionReady": false,
+        "reopenReadback": true
+      },
+      "requirementChecks": {
+        "ok": true,
+        "checks": [
+          {
+            "id": "functions[0]",
+            "text": "功能 0：single_cell_lithium_battery_charger × 1",
+            "ok": true,
+            "evidence": "由 U1、J1、J2、R1、R2、R3、C1、C2、C3、C4 实现"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "runId": "2026-12-10T15-31-52-069Z-10179cc3-9412-4475-ada7-1b6c244d32e0",
+          "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T15-31-52-069Z-10179cc3-9412-4475-ada7-1b6c244d32e0",
+          "project": {
+            "uuid": "6779cec8e25e4fa3b7c6cb3014cdc5ef",
+            "friendlyName": "wish2pcb design mxhptgyy"
+          },
+          "cleanup": null,
+          "rollback": null,
+          "scopeCheck": null,
+          "error": null
+        }
+      ],
+      "design": {
+        "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+        "rails": [
+          {
+            "net": "VBUS",
+            "voltageV": 5
+          },
+          {
+            "net": "VBAT",
+            "voltageV": 4.2
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "J1",
+                "J2",
+                "R1",
+                "R2",
+                "R3",
+                "C1",
+                "C2",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "connections": []
+        },
+        "passives": [
+          {
+            "ref": "R1",
+            "kind": "resistor",
+            "ohms": 5100,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C23186",
+            "name": "0603WAF5101T5E"
+          },
+          {
+            "ref": "R2",
+            "kind": "resistor",
+            "ohms": 5100,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C23186",
+            "name": "0603WAF5101T5E"
+          },
+          {
+            "ref": "R3",
+            "kind": "resistor",
+            "ohms": 2200,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C4190",
+            "name": "0603WAF2201T5E"
+          },
+          {
+            "ref": "C1",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 10000000,
+            "package": "0805",
+            "minVoltageV": 10,
+            "supplierPart": "C15850",
+            "name": "CL21A106KAYNNNE_C15850"
+          },
+          {
+            "ref": "C2",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 100000,
+            "package": "0603",
+            "minVoltageV": 10,
+            "supplierPart": "C14663",
+            "name": "CC0603KRX7R9BB104"
+          },
+          {
+            "ref": "C3",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 10000000,
+            "package": "0805",
+            "minVoltageV": 8.4,
+            "supplierPart": "C15850",
+            "name": "CL21A106KAYNNNE_C15850"
+          },
+          {
+            "ref": "C4",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 100000,
+            "package": "0603",
+            "minVoltageV": 8.4,
+            "supplierPart": "C14663",
+            "name": "CC0603KRX7R9BB104"
+          }
+        ],
+        "catalogUsed": [
+          "C55111723",
+          "C12044",
+          "C295747"
+        ],
+        "unaudited": [
+          "C55111723",
+          "C12044",
+          "C295747"
+        ],
+        "history": [
+          {
+            "stage": "circuit",
+            "attempt": 1,
+            "errors": [
+              "U1: 缺少引脚 1（CHRG）的连接声明。",
+              "U1: 缺少引脚 2（GND）的连接声明。",
+              "U1: 缺少引脚 3（BAT）的连接声明。",
+              "U1: 缺少引脚 4（VCC）的连接声明。",
+              "U1: 缺少引脚 5（STDBY）的连接声明。",
+              "U1: 缺少引脚 6（PROG）的连接声明。",
+              "J2: 缺少引脚 1（1）的连接声明。",
+              "J2: 缺少引脚 2（2）的连接声明。",
+              "J2: 缺少引脚 3（3）的连接声明。",
+              "J2: 缺少引脚 4（4）的连接声明。"
+            ]
+          },
+          {
+            "stage": "circuit",
+            "attempt": 2,
+            "errors": []
+          },
+          {
+            "stage": "layout",
+            "attempt": 1,
+            "errors": []
+          }
+        ],
+        "changePlan": null,
+        "declaredChanges": null,
+        "learned": [
+          {
+            "need": "单节锂离子电池线性充电 IC，浮充电压 4.2 V，输入 5 V（VBUS 直供），可编程充电电流 ≥500 mA，带 CHRG 开漏状态输出与使能/输入检测，SOT-23-6 或 SOP-8 封装",
+            "queries": [
+              "TP4056",
+              "TP4057",
+              "单节锂电线性充电 4.2V 500mA SOT-23-6"
+            ],
+            "candidates": [
+              {
+                "supplierPart": "C9900002169",
+                "title": "TP4056",
+                "manufacturer": null,
+                "manufacturerPart": "TP4056",
+                "pinCount": null,
+                "footprint": "ESOP-8",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900049108",
+                "title": "TP4056充电源模块板(Type-C)",
+                "manufacturer": null,
+                "manufacturerPart": "TP4056充电源模块板(Type-C)",
+                "pinCount": null,
+                "footprint": "插件",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C17702041",
+                "title": "TP4056_C17702041",
+                "manufacturer": null,
+                "manufacturerPart": "TP4056",
+                "pinCount": null,
+                "footprint": "ESOP-8",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C3294513",
+                "title": "TP4056X-435-ESOP8",
+                "manufacturer": "TOPPOWER(南京拓微)",
+                "manufacturerPart": "TP4056X-435-ESOP8",
+                "pinCount": null,
+                "footprint": "ESOP-8",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C21417",
+                "title": "TP4056-42-EMSOP8",
+                "manufacturer": "TOPPOWER(南京拓微)",
+                "manufacturerPart": "TP4056-42-EMSOP8",
+                "pinCount": null,
+                "footprint": "MSOP-8-EP",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C725791",
+                "title": "TP4057",
+                "manufacturer": "UMW(友台半导体)",
+                "manufacturerPart": "TP4057",
+                "pinCount": null,
+                "footprint": "SOT-23-6",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C18198383",
+                "title": "TP4057_C18198383",
+                "manufacturer": "HXY MOSFET(华轩阳电子)",
+                "manufacturerPart": "TP4057",
+                "pinCount": null,
+                "footprint": "SOT-23-6L",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C12044",
+                "title": "TP4057-42-SOT26-R",
+                "manufacturer": "TOPPOWER(南京拓微)",
+                "manufacturerPart": "TP4057-42-SOT26-R",
+                "pinCount": null,
+                "footprint": "SOT-23-6",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C41413025",
+                "title": "TP4057X-42-SOT236",
+                "manufacturer": "TOPPOWER(南京拓微)",
+                "manufacturerPart": "TP4057X-42-SOT236",
+                "pinCount": null,
+                "footprint": "SOT-23-6L",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C20199358",
+                "title": "TP4057_C20199358",
+                "manufacturer": "YONGYUTAI(永裕泰)",
+                "manufacturerPart": "TP4057",
+                "pinCount": null,
+                "footprint": "SOT-23-6L",
+                "datasheet": true
+              }
+            ],
+            "choice": {
+              "supplierPart": "C12044",
+              "title": "TP4057-42-SOT26-R",
+              "manufacturer": "TOPPOWER(南京拓微)",
+              "manufacturerPart": "TP4057-42-SOT26-R",
+              "pinCount": null,
+              "footprint": "SOT-23-6",
+              "datasheet": true
+            },
+            "onboarding": {
+              "status": "learned",
+              "reason": null,
+              "crossCheck": {
+                "datasheetPinCount": 6,
+                "libraryPinCount": 6,
+                "missingInDatasheet": [],
+                "missingInLibrary": [],
+                "aliases": [],
+                "nameMismatches": [],
+                "status": "match"
+              },
+              "entryPath": "devices.local/C12044.json",
+              "runId": "2026-12-10T15-29-32-505Z-c93a44b5-d5d4-4b34-a92b-f027f6abc4a3"
+            },
+            "status": "learned",
+            "reason": null
+          },
+          {
+            "need": "2 引脚电池连接器，JST-PH 2.0 mm 卧贴或 2.54 mm 排针，额定电流 ≥1 A",
+            "queries": [
+              "S2B-PH-SM4-TB",
+              "PH2.0 2P 卧贴",
+              "排针 2.54mm 1x2"
+            ],
+            "candidates": [
+              {
+                "supplierPart": "C295747",
+                "title": "S2B-PH-SM4-TB(LF)(SN)",
+                "manufacturer": "JST",
+                "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+                "pinCount": null,
+                "footprint": "SMD,P=2mm,卧贴",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C54582899",
+                "title": "XY-S2B-PH-SM4-TB",
+                "manufacturer": "XYECONN(辛译)",
+                "manufacturerPart": "XY-S2B-PH-SM4-TB",
+                "pinCount": null,
+                "footprint": "SMD,P=2mm,卧贴",
+                "datasheet": true
+              },
+              {
+                "supplierPart": "C9900095162",
+                "title": "PH2.0-2P",
+                "manufacturer": null,
+                "manufacturerPart": "PH2.0-2P",
+                "pinCount": null,
+                "footprint": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900020047",
+                "title": "A2001LF-02A",
+                "manufacturer": null,
+                "manufacturerPart": "A2001LF-02A",
+                "pinCount": null,
+                "footprint": "CONN-SMD_PH2.0-1X2PW",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900004948",
+                "title": "PH2.0 2pin 卧贴",
+                "manufacturer": null,
+                "manufacturerPart": "PH2.0 2pin 卧贴",
+                "pinCount": null,
+                "footprint": "CONN-SMD_2P-P2.00-L8.0-W8.6",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C2842697",
+                "title": "PH2.0 卧贴连接器 2P",
+                "manufacturer": null,
+                "manufacturerPart": "PH2.0 卧贴连接器 2P",
+                "pinCount": null,
+                "footprint": "SMD-2_8.65X10.0X2.0P",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900014668",
+                "title": "GH1.25-2P卧贴",
+                "manufacturer": null,
+                "manufacturerPart": "GH1.25-2P卧贴",
+                "pinCount": null,
+                "footprint": "GH1.25-2P卧贴",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900023685",
+                "title": "M-P1826-A",
+                "manufacturer": null,
+                "manufacturerPart": "M-P1826-A",
+                "pinCount": null,
+                "footprint": "16P单排针/弯脚贴片/2.54MM",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900192757",
+                "title": "2.54-1*10-BLACK",
+                "manufacturer": null,
+                "manufacturerPart": "2.54-1*10-BLACK",
+                "pinCount": null,
+                "footprint": "排针插件,P=2.54mm-黑色",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900192756",
+                "title": "2.54-1*6-BLUE",
+                "manufacturer": null,
+                "manufacturerPart": "2.54-1*6-BLUE",
+                "pinCount": null,
+                "footprint": "排针插件,P=2.54mm-蓝色",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900192758",
+                "title": "2.54-1*8-BLACK",
+                "manufacturer": null,
+                "manufacturerPart": "2.54-1*8-BLACK",
+                "pinCount": null,
+                "footprint": "排针插件,P=2.54mm-黑色",
+                "datasheet": false
+              },
+              {
+                "supplierPart": "C9900017187",
+                "title": "ZTZ_X7_IO_PWM-10pin",
+                "manufacturer": null,
+                "manufacturerPart": "ZTZ_X7_IO_PWM-10pin",
+                "pinCount": null,
+                "footprint": "2.54mm 三排 排针 3*10P",
+                "datasheet": false
+              }
+            ],
+            "choice": {
+              "supplierPart": "C295747",
+              "title": "S2B-PH-SM4-TB(LF)(SN)",
+              "manufacturer": "JST",
+              "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+              "pinCount": null,
+              "footprint": "SMD,P=2mm,卧贴",
+              "datasheet": true
+            },
+            "onboarding": {
+              "status": "learned",
+              "reason": null,
+              "crossCheck": {
+                "datasheetPinCount": 4,
+                "libraryPinCount": 4,
+                "missingInDatasheet": [],
+                "missingInLibrary": [],
+                "aliases": [],
+                "nameMismatches": [],
+                "status": "match"
+              },
+              "entryPath": "devices.local/C295747.json",
+              "runId": "2026-12-10T15-30-35-965Z-2fc3a215-b193-4e6b-9d5a-7d1ed19aa478"
+            },
+            "status": "learned",
+            "reason": null
+          }
+        ]
+      },
+      "designPlan": {
+        "schema": "wish2pcb.design-ir",
+        "version": 1,
+        "designId": "model-designed-mxhptcoy",
+        "templateId": "model-designed-v1",
+        "blocks": [
+          {
+            "id": "design",
+            "type": "model_designed",
+            "componentRefs": [
+              "J1",
+              "U1",
+              "J2",
+              "R1",
+              "R2",
+              "R3",
+              "C1",
+              "C2",
+              "C3",
+              "C4"
+            ],
+            "ports": {}
+          }
+        ],
+        "rails": [
+          {
+            "name": "VBUS",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "VBAT",
+            "kind": "power",
+            "nominalVoltageV": 4.2
+          }
+        ],
+        "nets": [
+          {
+            "name": "GND",
+            "kind": "ground"
+          },
+          {
+            "name": "VBUS",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "VBAT",
+            "kind": "power",
+            "nominalVoltageV": 4.2
+          },
+          {
+            "name": "CC1",
+            "kind": "signal"
+          },
+          {
+            "name": "CC2",
+            "kind": "signal"
+          },
+          {
+            "name": "PROG",
+            "kind": "signal"
+          }
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "supplierPart": "C55111723",
+            "placement": {
+              "x": 180,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "A1",
+                "netlistPins": [
+                  "A1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "A4",
+                "netlistPins": [
+                  "A4"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "A5",
+                "netlistPins": [
+                  "A5"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "A6",
+                "netlistPins": [
+                  "A6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A7",
+                "netlistPins": [
+                  "A7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A8",
+                "netlistPins": [
+                  "A8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A9",
+                "netlistPins": [
+                  "A9"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "A12",
+                "netlistPins": [
+                  "A12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B1",
+                "netlistPins": [
+                  "B1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B4",
+                "netlistPins": [
+                  "B4"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "B5",
+                "netlistPins": [
+                  "B5"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "B6",
+                "netlistPins": [
+                  "B6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B7",
+                "netlistPins": [
+                  "B7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B8",
+                "netlistPins": [
+                  "B8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B9",
+                "netlistPins": [
+                  "B9"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "B12",
+                "netlistPins": [
+                  "B12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "supplierPart": "C12044",
+            "placement": {
+              "x": 820,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "VBAT"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "5",
+                "netlistPins": [
+                  "5"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "6",
+                "netlistPins": [
+                  "6"
+                ],
+                "type": "net",
+                "net": "PROG"
+              }
+            ]
+          },
+          {
+            "ref": "J2",
+            "supplierPart": "C295747",
+            "placement": {
+              "x": 380,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBAT"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 300,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 460,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "supplierPart": "C4190",
+            "placement": {
+              "x": 620,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "PROG"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "supplierPart": "C15850",
+            "placement": {
+              "x": 540,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "supplierPart": "C14663",
+            "placement": {
+              "x": 700,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C3",
+            "supplierPart": "C15850",
+            "placement": {
+              "x": 860,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBAT"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C4",
+            "supplierPart": "C14663",
+            "placement": {
+              "x": 1020,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBAT"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "pcb": {
+          "units": "mil",
+          "outline": {
+            "left": 0,
+            "right": 1200,
+            "bottom": 0,
+            "top": 800
+          },
+          "placements": {
+            "J1": {
+              "x": 180,
+              "y": 400,
+              "rotation": 0
+            },
+            "J2": {
+              "x": 1000,
+              "y": 400,
+              "rotation": 0
+            },
+            "U1": {
+              "x": 600,
+              "y": 500,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 600,
+              "y": 290,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 600,
+              "y": 220,
+              "rotation": 0
+            },
+            "R3": {
+              "x": 724,
+              "y": 300,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 600,
+              "y": 375,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 722,
+              "y": 500,
+              "rotation": 0
+            },
+            "C3": {
+              "x": 600,
+              "y": 625,
+              "rotation": 0
+            },
+            "C4": {
+              "x": 478,
+              "y": 500,
+              "rotation": 0
+            }
+          },
+          "routeNets": [
+            "CC1",
+            "CC2",
+            "GND",
+            "PROG",
+            "VBAT",
+            "VBUS"
+          ],
+          "keepouts": []
+        },
+        "scope": {
+          "level": "schematic_and_pcb",
+          "designStatus": "provisional",
+          "unresolved": [
+            "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+            "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+            "本 IR 不表示可投板或已完成实板验证。"
+          ]
+        },
+        "source": {
+          "designer": "model",
+          "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+          "bindings": {
+            "functions": [
+              {
+                "index": 0,
+                "refs": [
+                  "U1",
+                  "J1",
+                  "J2",
+                  "R1",
+                  "R2",
+                  "R3",
+                  "C1",
+                  "C2",
+                  "C3",
+                  "C4"
+                ]
+              }
+            ],
+            "connections": []
+          }
+        }
+      }
+    }
+  },
+  "rounds": [
+    {
+      "stage": "device_learning",
+      "attempt": 1,
+      "outcomes": [
+        {
+          "need": "单节锂离子电池线性充电 IC，浮充电压 4.2 V，输入 5 V（VBUS 直供），可编程充电电流 ≥500 mA，带 CHRG 开漏状态输出与使能/输入检测，SOT-23-6 或 SOP-8 封装",
+          "queries": [
+            "TP4056",
+            "TP4057",
+            "单节锂电线性充电 4.2V 500mA SOT-23-6"
+          ],
+          "candidates": [
+            {
+              "supplierPart": "C9900002169",
+              "title": "TP4056",
+              "manufacturer": null,
+              "manufacturerPart": "TP4056",
+              "pinCount": null,
+              "footprint": "ESOP-8",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900049108",
+              "title": "TP4056充电源模块板(Type-C)",
+              "manufacturer": null,
+              "manufacturerPart": "TP4056充电源模块板(Type-C)",
+              "pinCount": null,
+              "footprint": "插件",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C17702041",
+              "title": "TP4056_C17702041",
+              "manufacturer": null,
+              "manufacturerPart": "TP4056",
+              "pinCount": null,
+              "footprint": "ESOP-8",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C3294513",
+              "title": "TP4056X-435-ESOP8",
+              "manufacturer": "TOPPOWER(南京拓微)",
+              "manufacturerPart": "TP4056X-435-ESOP8",
+              "pinCount": null,
+              "footprint": "ESOP-8",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C21417",
+              "title": "TP4056-42-EMSOP8",
+              "manufacturer": "TOPPOWER(南京拓微)",
+              "manufacturerPart": "TP4056-42-EMSOP8",
+              "pinCount": null,
+              "footprint": "MSOP-8-EP",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C725791",
+              "title": "TP4057",
+              "manufacturer": "UMW(友台半导体)",
+              "manufacturerPart": "TP4057",
+              "pinCount": null,
+              "footprint": "SOT-23-6",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C18198383",
+              "title": "TP4057_C18198383",
+              "manufacturer": "HXY MOSFET(华轩阳电子)",
+              "manufacturerPart": "TP4057",
+              "pinCount": null,
+              "footprint": "SOT-23-6L",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C12044",
+              "title": "TP4057-42-SOT26-R",
+              "manufacturer": "TOPPOWER(南京拓微)",
+              "manufacturerPart": "TP4057-42-SOT26-R",
+              "pinCount": null,
+              "footprint": "SOT-23-6",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C41413025",
+              "title": "TP4057X-42-SOT236",
+              "manufacturer": "TOPPOWER(南京拓微)",
+              "manufacturerPart": "TP4057X-42-SOT236",
+              "pinCount": null,
+              "footprint": "SOT-23-6L",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C20199358",
+              "title": "TP4057_C20199358",
+              "manufacturer": "YONGYUTAI(永裕泰)",
+              "manufacturerPart": "TP4057",
+              "pinCount": null,
+              "footprint": "SOT-23-6L",
+              "datasheet": true
+            }
+          ],
+          "choice": {
+            "supplierPart": "C12044",
+            "title": "TP4057-42-SOT26-R",
+            "manufacturer": "TOPPOWER(南京拓微)",
+            "manufacturerPart": "TP4057-42-SOT26-R",
+            "pinCount": null,
+            "footprint": "SOT-23-6",
+            "datasheet": true
+          },
+          "onboarding": {
+            "status": "learned",
+            "reason": null,
+            "crossCheck": {
+              "datasheetPinCount": 6,
+              "libraryPinCount": 6,
+              "missingInDatasheet": [],
+              "missingInLibrary": [],
+              "aliases": [],
+              "nameMismatches": [],
+              "status": "match"
+            },
+            "entryPath": "devices.local/C12044.json",
+            "runId": "2026-12-10T15-29-32-505Z-c93a44b5-d5d4-4b34-a92b-f027f6abc4a3"
+          },
+          "status": "learned",
+          "reason": null
+        },
+        {
+          "need": "2 引脚电池连接器，JST-PH 2.0 mm 卧贴或 2.54 mm 排针，额定电流 ≥1 A",
+          "queries": [
+            "S2B-PH-SM4-TB",
+            "PH2.0 2P 卧贴",
+            "排针 2.54mm 1x2"
+          ],
+          "candidates": [
+            {
+              "supplierPart": "C295747",
+              "title": "S2B-PH-SM4-TB(LF)(SN)",
+              "manufacturer": "JST",
+              "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+              "pinCount": null,
+              "footprint": "SMD,P=2mm,卧贴",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C54582899",
+              "title": "XY-S2B-PH-SM4-TB",
+              "manufacturer": "XYECONN(辛译)",
+              "manufacturerPart": "XY-S2B-PH-SM4-TB",
+              "pinCount": null,
+              "footprint": "SMD,P=2mm,卧贴",
+              "datasheet": true
+            },
+            {
+              "supplierPart": "C9900095162",
+              "title": "PH2.0-2P",
+              "manufacturer": null,
+              "manufacturerPart": "PH2.0-2P",
+              "pinCount": null,
+              "footprint": "CONN-TH_2P-P2.00_BOSSIE_BX-PH2.0-2PZZ",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900020047",
+              "title": "A2001LF-02A",
+              "manufacturer": null,
+              "manufacturerPart": "A2001LF-02A",
+              "pinCount": null,
+              "footprint": "CONN-SMD_PH2.0-1X2PW",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900004948",
+              "title": "PH2.0 2pin 卧贴",
+              "manufacturer": null,
+              "manufacturerPart": "PH2.0 2pin 卧贴",
+              "pinCount": null,
+              "footprint": "CONN-SMD_2P-P2.00-L8.0-W8.6",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C2842697",
+              "title": "PH2.0 卧贴连接器 2P",
+              "manufacturer": null,
+              "manufacturerPart": "PH2.0 卧贴连接器 2P",
+              "pinCount": null,
+              "footprint": "SMD-2_8.65X10.0X2.0P",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900014668",
+              "title": "GH1.25-2P卧贴",
+              "manufacturer": null,
+              "manufacturerPart": "GH1.25-2P卧贴",
+              "pinCount": null,
+              "footprint": "GH1.25-2P卧贴",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900023685",
+              "title": "M-P1826-A",
+              "manufacturer": null,
+              "manufacturerPart": "M-P1826-A",
+              "pinCount": null,
+              "footprint": "16P单排针/弯脚贴片/2.54MM",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900192757",
+              "title": "2.54-1*10-BLACK",
+              "manufacturer": null,
+              "manufacturerPart": "2.54-1*10-BLACK",
+              "pinCount": null,
+              "footprint": "排针插件,P=2.54mm-黑色",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900192756",
+              "title": "2.54-1*6-BLUE",
+              "manufacturer": null,
+              "manufacturerPart": "2.54-1*6-BLUE",
+              "pinCount": null,
+              "footprint": "排针插件,P=2.54mm-蓝色",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900192758",
+              "title": "2.54-1*8-BLACK",
+              "manufacturer": null,
+              "manufacturerPart": "2.54-1*8-BLACK",
+              "pinCount": null,
+              "footprint": "排针插件,P=2.54mm-黑色",
+              "datasheet": false
+            },
+            {
+              "supplierPart": "C9900017187",
+              "title": "ZTZ_X7_IO_PWM-10pin",
+              "manufacturer": null,
+              "manufacturerPart": "ZTZ_X7_IO_PWM-10pin",
+              "pinCount": null,
+              "footprint": "2.54mm 三排 排针 3*10P",
+              "datasheet": false
+            }
+          ],
+          "choice": {
+            "supplierPart": "C295747",
+            "title": "S2B-PH-SM4-TB(LF)(SN)",
+            "manufacturer": "JST",
+            "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+            "pinCount": null,
+            "footprint": "SMD,P=2mm,卧贴",
+            "datasheet": true
+          },
+          "onboarding": {
+            "status": "learned",
+            "reason": null,
+            "crossCheck": {
+              "datasheetPinCount": 4,
+              "libraryPinCount": 4,
+              "missingInDatasheet": [],
+              "missingInLibrary": [],
+              "aliases": [],
+              "nameMismatches": [],
+              "status": "match"
+            },
+            "entryPath": "devices.local/C295747.json",
+            "runId": "2026-12-10T15-30-35-965Z-2fc3a215-b193-4e6b-9d5a-7d1ed19aa478"
+          },
+          "status": "learned",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "stage": "circuit",
+      "attempt": 1,
+      "output": {
+        "summary": "实现了一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS 供电，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常输出 5 V 电流；VBUS 上加了 10 µF 与 100 nF 输入去耦，供充电 IC 使用；另外预留了单节锂电充电 IC 和 2 针电池连接器。根据单节锂离子电池的固有浮充电压，充电输出定为 4.2 V（不由用户另选，属于电池化学体系决定值），充电电流打算按 USB 默认 500 mA 档位用 PROG 电阻设定；这两种器件的封装与引脚等到库里找到实物后，再补全 BAT/PROG/CHRG 等连接。我替用户做的选择：输入侧直接用 USB-C 5 V VBUS（未使用 PD 协商，避免额外电路），CC 用 5.1 kΩ 而非 Rp 上拉（UFP/受电端画法），D+/D- 与 SBU 不接（纯充电板不需要数据），未加任何需求之外的接口与指示器件。",
+        "questions": [],
+        "power": [
+          {
+            "net": "VBUS",
+            "voltageV": 5
+          }
+        ],
+        "nets": [
+          "GND",
+          "VBUS",
+          "CC1",
+          "CC2"
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "part": {
+              "supplierPart": "C55111723",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "A1",
+                "net": "GND"
+              },
+              {
+                "pin": "A4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A5",
+                "net": "CC1"
+              },
+              {
+                "pin": "A6",
+                "net": null
+              },
+              {
+                "pin": "A7",
+                "net": null
+              },
+              {
+                "pin": "A8",
+                "net": null
+              },
+              {
+                "pin": "A9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A12",
+                "net": "GND"
+              },
+              {
+                "pin": "B1",
+                "net": "GND"
+              },
+              {
+                "pin": "B4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B5",
+                "net": "CC2"
+              },
+              {
+                "pin": "B6",
+                "net": null
+              },
+              {
+                "pin": "B7",
+                "net": null
+              },
+              {
+                "pin": "B8",
+                "net": null
+              },
+              {
+                "pin": "B9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B12",
+                "net": "GND"
+              },
+              {
+                "pin": "1",
+                "net": "GND"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "GND"
+              },
+              {
+                "pin": "4",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC1"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC2"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "0805",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "part": {
+              "supplierPart": null,
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": "单节锂离子电池线性充电 IC，浮充电压 4.2 V，输入 5 V（VBUS 直供），可编程充电电流 ≥500 mA，带 CHRG 开漏状态输出与使能/输入检测，SOT-23-6 或 SOP-8 封装"
+            },
+            "connections": []
+          },
+          {
+            "ref": "J2",
+            "part": {
+              "supplierPart": null,
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": "2 引脚电池连接器，JST-PH 2.0 mm 卧贴或 2.54 mm 排针，额定电流 ≥1 A"
+            },
+            "connections": []
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "J1",
+                "R1",
+                "R2",
+                "C1",
+                "C2",
+                "J2"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      },
+      "errors": [
+        "U1: 缺少引脚 1（CHRG）的连接声明。",
+        "U1: 缺少引脚 2（GND）的连接声明。",
+        "U1: 缺少引脚 3（BAT）的连接声明。",
+        "U1: 缺少引脚 4（VCC）的连接声明。",
+        "U1: 缺少引脚 5（STDBY）的连接声明。",
+        "U1: 缺少引脚 6（PROG）的连接声明。",
+        "J2: 缺少引脚 1（1）的连接声明。",
+        "J2: 缺少引脚 2（2）的连接声明。",
+        "J2: 缺少引脚 3（3）的连接声明。",
+        "J2: 缺少引脚 4（4）的连接声明。"
+      ]
+    },
+    {
+      "stage": "circuit",
+      "attempt": 2,
+      "output": {
+        "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+        "questions": [],
+        "power": [
+          {
+            "net": "VBUS",
+            "voltageV": 5
+          },
+          {
+            "net": "VBAT",
+            "voltageV": 4.2
+          }
+        ],
+        "nets": [
+          "GND",
+          "VBUS",
+          "VBAT",
+          "CC1",
+          "CC2",
+          "PROG"
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "part": {
+              "supplierPart": "C55111723",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "A1",
+                "net": "GND"
+              },
+              {
+                "pin": "A4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A5",
+                "net": "CC1"
+              },
+              {
+                "pin": "A6",
+                "net": null
+              },
+              {
+                "pin": "A7",
+                "net": null
+              },
+              {
+                "pin": "A8",
+                "net": null
+              },
+              {
+                "pin": "A9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A12",
+                "net": "GND"
+              },
+              {
+                "pin": "B1",
+                "net": "GND"
+              },
+              {
+                "pin": "B4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B5",
+                "net": "CC2"
+              },
+              {
+                "pin": "B6",
+                "net": null
+              },
+              {
+                "pin": "B7",
+                "net": null
+              },
+              {
+                "pin": "B8",
+                "net": null
+              },
+              {
+                "pin": "B9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B12",
+                "net": "GND"
+              },
+              {
+                "pin": "1",
+                "net": "GND"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "GND"
+              },
+              {
+                "pin": "4",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "part": {
+              "supplierPart": "C12044",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "GND"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "VBAT"
+              },
+              {
+                "pin": "4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "5",
+                "net": "GND"
+              },
+              {
+                "pin": "6",
+                "net": "PROG"
+              }
+            ]
+          },
+          {
+            "ref": "J2",
+            "part": {
+              "supplierPart": "C295747",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBAT"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "GND"
+              },
+              {
+                "pin": "4",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC1"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC2"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "2.2kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "PROG"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "0805",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C3",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "0805",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBAT"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C4",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBAT"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "J1",
+                "J2",
+                "R1",
+                "R2",
+                "R3",
+                "C1",
+                "C2",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      },
+      "errors": []
+    },
+    {
+      "stage": "layout",
+      "attempt": 1,
+      "output": {
+        "outline": {
+          "left": 0,
+          "right": 1200,
+          "bottom": 0,
+          "top": 800
+        },
+        "keepouts": [],
+        "placements": [
+          {
+            "ref": "J1",
+            "x": 180,
+            "y": 400,
+            "rotation": 0
+          },
+          {
+            "ref": "J2",
+            "x": 1000,
+            "y": 400,
+            "rotation": 0
+          },
+          {
+            "ref": "U1",
+            "x": 600,
+            "y": 500,
+            "rotation": 0
+          },
+          {
+            "ref": "R1",
+            "x": 600,
+            "y": 290,
+            "rotation": 0
+          },
+          {
+            "ref": "R2",
+            "x": 600,
+            "y": 220,
+            "rotation": 0
+          },
+          {
+            "ref": "R3",
+            "x": 724,
+            "y": 300,
+            "rotation": 0
+          },
+          {
+            "ref": "C1",
+            "x": 600,
+            "y": 375,
+            "rotation": 0
+          },
+          {
+            "ref": "C2",
+            "x": 722,
+            "y": 500,
+            "rotation": 0
+          },
+          {
+            "ref": "C3",
+            "x": 600,
+            "y": 625,
+            "rotation": 0
+          },
+          {
+            "ref": "C4",
+            "x": 478,
+            "y": 500,
+            "rotation": 0
+          }
+        ]
+      },
+      "errors": []
+    }
+  ],
+  "dialogue": {
+    "request": "USB-C 供电的单节锂电池充电板",
+    "rounds": []
+  },
+  "delivered": {
+    "project": {
+      "uuid": "6779cec8e25e4fa3b7c6cb3014cdc5ef",
+      "name": "wish2pcb design mxhptgyy",
+      "friendlyName": "wish2pcb design mxhptgyy",
+      "reused": false,
+      "reuseSkipped": null,
+      "previousProjectUuid": "26e9ba424fbb414db095117996a1015c",
+      "schematicUuid": "bbafcec9a546df21",
+      "schematicName": "Schematic1",
+      "pageName": "P1",
+      "pageUuid": "a8059e60b824f7f7"
+    },
+    "pcb": {
+      "pcbUuid": "7938ac63cf723afa",
+      "boardName": "Board1_1"
+    },
+    "request": "USB-C 供电的单节锂电池充电板",
+    "requirements": {
+      "schemaVersion": 3,
+      "description": "一块由 USB-C 接口供电、用于给单节锂电池充电的充电板。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": []
+      },
+      "functions": [
+        {
+          "type": "single_cell_lithium_battery_charger",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "circuit": {
+      "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+      "questions": [],
+      "power": [
+        {
+          "net": "VBUS",
+          "voltageV": 5
+        },
+        {
+          "net": "VBAT",
+          "voltageV": 4.2
+        }
+      ],
+      "nets": [
+        "GND",
+        "VBUS",
+        "VBAT",
+        "CC1",
+        "CC2",
+        "PROG"
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "part": {
+            "supplierPart": "C55111723",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "A1",
+              "net": "GND"
+            },
+            {
+              "pin": "A4",
+              "net": "VBUS"
+            },
+            {
+              "pin": "A5",
+              "net": "CC1"
+            },
+            {
+              "pin": "A6",
+              "net": null
+            },
+            {
+              "pin": "A7",
+              "net": null
+            },
+            {
+              "pin": "A8",
+              "net": null
+            },
+            {
+              "pin": "A9",
+              "net": "VBUS"
+            },
+            {
+              "pin": "A12",
+              "net": "GND"
+            },
+            {
+              "pin": "B1",
+              "net": "GND"
+            },
+            {
+              "pin": "B4",
+              "net": "VBUS"
+            },
+            {
+              "pin": "B5",
+              "net": "CC2"
+            },
+            {
+              "pin": "B6",
+              "net": null
+            },
+            {
+              "pin": "B7",
+              "net": null
+            },
+            {
+              "pin": "B8",
+              "net": null
+            },
+            {
+              "pin": "B9",
+              "net": "VBUS"
+            },
+            {
+              "pin": "B12",
+              "net": "GND"
+            },
+            {
+              "pin": "1",
+              "net": "GND"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "GND"
+            },
+            {
+              "pin": "4",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "part": {
+            "supplierPart": "C12044",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "GND"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "VBAT"
+            },
+            {
+              "pin": "4",
+              "net": "VBUS"
+            },
+            {
+              "pin": "5",
+              "net": "GND"
+            },
+            {
+              "pin": "6",
+              "net": "PROG"
+            }
+          ]
+        },
+        {
+          "ref": "J2",
+          "part": {
+            "supplierPart": "C295747",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBAT"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "GND"
+            },
+            {
+              "pin": "4",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC1"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC2"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "2.2kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "PROG"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "10uF",
+            "package": "0805",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBUS"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "100nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBUS"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C3",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "10uF",
+            "package": "0805",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBAT"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C4",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "100nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBAT"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "bindings": {
+        "functions": [
+          {
+            "index": 0,
+            "refs": [
+              "U1",
+              "J1",
+              "J2",
+              "R1",
+              "R2",
+              "R3",
+              "C1",
+              "C2",
+              "C3",
+              "C4"
+            ]
+          }
+        ],
+        "connections": []
+      }
+    },
+    "layout": {
+      "outline": {
+        "left": 0,
+        "right": 1200,
+        "bottom": 0,
+        "top": 800
+      },
+      "keepouts": [],
+      "placements": [
+        {
+          "ref": "J1",
+          "x": 180,
+          "y": 400,
+          "rotation": 0
+        },
+        {
+          "ref": "J2",
+          "x": 1000,
+          "y": 400,
+          "rotation": 0
+        },
+        {
+          "ref": "U1",
+          "x": 600,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "ref": "R1",
+          "x": 600,
+          "y": 290,
+          "rotation": 0
+        },
+        {
+          "ref": "R2",
+          "x": 600,
+          "y": 220,
+          "rotation": 0
+        },
+        {
+          "ref": "R3",
+          "x": 724,
+          "y": 300,
+          "rotation": 0
+        },
+        {
+          "ref": "C1",
+          "x": 600,
+          "y": 375,
+          "rotation": 0
+        },
+        {
+          "ref": "C2",
+          "x": 722,
+          "y": 500,
+          "rotation": 0
+        },
+        {
+          "ref": "C3",
+          "x": 600,
+          "y": 625,
+          "rotation": 0
+        },
+        {
+          "ref": "C4",
+          "x": 478,
+          "y": 500,
+          "rotation": 0
+        }
+      ]
+    },
+    "passives": [
+      {
+        "ref": "R1",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      },
+      {
+        "ref": "R2",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      },
+      {
+        "ref": "R3",
+        "kind": "resistor",
+        "ohms": 2200,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C4190",
+        "name": "0603WAF2201T5E"
+      },
+      {
+        "ref": "C1",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 10000000,
+        "package": "0805",
+        "minVoltageV": 10,
+        "supplierPart": "C15850",
+        "name": "CL21A106KAYNNNE_C15850"
+      },
+      {
+        "ref": "C2",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 100000,
+        "package": "0603",
+        "minVoltageV": 10,
+        "supplierPart": "C14663",
+        "name": "CC0603KRX7R9BB104"
+      },
+      {
+        "ref": "C3",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 10000000,
+        "package": "0805",
+        "minVoltageV": 8.4,
+        "supplierPart": "C15850",
+        "name": "CL21A106KAYNNNE_C15850"
+      },
+      {
+        "ref": "C4",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 100000,
+        "package": "0603",
+        "minVoltageV": 8.4,
+        "supplierPart": "C14663",
+        "name": "CC0603KRX7R9BB104"
+      }
+    ],
+    "designPlan": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "model-designed-mxhptcoy",
+      "templateId": "model-designed-v1",
+      "blocks": [
+        {
+          "id": "design",
+          "type": "model_designed",
+          "componentRefs": [
+            "J1",
+            "U1",
+            "J2",
+            "R1",
+            "R2",
+            "R3",
+            "C1",
+            "C2",
+            "C3",
+            "C4"
+          ],
+          "ports": {}
+        }
+      ],
+      "rails": [
+        {
+          "name": "VBUS",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "VBAT",
+          "kind": "power",
+          "nominalVoltageV": 4.2
+        }
+      ],
+      "nets": [
+        {
+          "name": "GND",
+          "kind": "ground"
+        },
+        {
+          "name": "VBUS",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "VBAT",
+          "kind": "power",
+          "nominalVoltageV": 4.2
+        },
+        {
+          "name": "CC1",
+          "kind": "signal"
+        },
+        {
+          "name": "CC2",
+          "kind": "signal"
+        },
+        {
+          "name": "PROG",
+          "kind": "signal"
+        }
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "supplierPart": "C55111723",
+          "placement": {
+            "x": 180,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "A1",
+              "netlistPins": [
+                "A1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "A4",
+              "netlistPins": [
+                "A4"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "A5",
+              "netlistPins": [
+                "A5"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "A6",
+              "netlistPins": [
+                "A6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A7",
+              "netlistPins": [
+                "A7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A8",
+              "netlistPins": [
+                "A8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A9",
+              "netlistPins": [
+                "A9"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "A12",
+              "netlistPins": [
+                "A12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B1",
+              "netlistPins": [
+                "B1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B4",
+              "netlistPins": [
+                "B4"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "B5",
+              "netlistPins": [
+                "B5"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "B6",
+              "netlistPins": [
+                "B6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B7",
+              "netlistPins": [
+                "B7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B8",
+              "netlistPins": [
+                "B8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B9",
+              "netlistPins": [
+                "B9"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "B12",
+              "netlistPins": [
+                "B12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "supplierPart": "C12044",
+          "placement": {
+            "x": 820,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "VBAT"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "5",
+              "netlistPins": [
+                "5"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "6",
+              "netlistPins": [
+                "6"
+              ],
+              "type": "net",
+              "net": "PROG"
+            }
+          ]
+        },
+        {
+          "ref": "J2",
+          "supplierPart": "C295747",
+          "placement": {
+            "x": 380,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBAT"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 300,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 460,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "supplierPart": "C4190",
+          "placement": {
+            "x": 620,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "PROG"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "supplierPart": "C15850",
+          "placement": {
+            "x": 540,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "supplierPart": "C14663",
+          "placement": {
+            "x": 700,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C3",
+          "supplierPart": "C15850",
+          "placement": {
+            "x": 860,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBAT"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C4",
+          "supplierPart": "C14663",
+          "placement": {
+            "x": 1020,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBAT"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "pcb": {
+        "units": "mil",
+        "outline": {
+          "left": 0,
+          "right": 1200,
+          "bottom": 0,
+          "top": 800
+        },
+        "placements": {
+          "J1": {
+            "x": 180,
+            "y": 400,
+            "rotation": 0
+          },
+          "J2": {
+            "x": 1000,
+            "y": 400,
+            "rotation": 0
+          },
+          "U1": {
+            "x": 600,
+            "y": 500,
+            "rotation": 0
+          },
+          "R1": {
+            "x": 600,
+            "y": 290,
+            "rotation": 0
+          },
+          "R2": {
+            "x": 600,
+            "y": 220,
+            "rotation": 0
+          },
+          "R3": {
+            "x": 724,
+            "y": 300,
+            "rotation": 0
+          },
+          "C1": {
+            "x": 600,
+            "y": 375,
+            "rotation": 0
+          },
+          "C2": {
+            "x": 722,
+            "y": 500,
+            "rotation": 0
+          },
+          "C3": {
+            "x": 600,
+            "y": 625,
+            "rotation": 0
+          },
+          "C4": {
+            "x": 478,
+            "y": 500,
+            "rotation": 0
+          }
+        },
+        "routeNets": [
+          "CC1",
+          "CC2",
+          "GND",
+          "PROG",
+          "VBAT",
+          "VBUS"
+        ],
+        "keepouts": []
+      },
+      "scope": {
+        "level": "schematic_and_pcb",
+        "designStatus": "provisional",
+        "unresolved": [
+          "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+          "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+          "本 IR 不表示可投板或已完成实板验证。"
+        ]
+      },
+      "source": {
+        "designer": "model",
+        "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "J1",
+                "J2",
+                "R1",
+                "R2",
+                "R3",
+                "C1",
+                "C2",
+                "C3",
+                "C4"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      }
+    }
+  }
+}

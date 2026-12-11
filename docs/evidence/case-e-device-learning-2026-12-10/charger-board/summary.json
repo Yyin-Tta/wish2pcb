@@ -1,0 +1,398 @@
+{
+  "case": "E（Agent 自己学会设计需要的器件）",
+  "request": "USB-C 供电的单节锂电池充电板",
+  "agentVersion": "运行时的 Agent：需求结构第 3 版；设计回路里接了器件学习。模型在电路里用 need 写明缺少什么器件，Agent 把它变成器件库搜索词，让模型从库里搜到的、带数据手册的候选里选一个，再读数据手册提取引脚和设计要点，与器件库符号核对引脚；学会的器件进入可用器件，模型下一轮按真实引脚补全连接。",
+  "command": "npm run agent:design:env -- --session [redacted] \"USB-C 供电的单节锂电池充电板\" --simulate-user",
+  "userRole": "--simulate-user：模型扮演提出需求的用户，只看得到这句需求、Agent 的问题和它自己给过的回答。这次运行 Agent 没有提问。",
+  "howToRead": "charger-board/ 是这次运行的记录；deviceLookups 是 Agent 为这次设计找器件的经过（需要什么、搜了什么、库里有什么、选了哪个、入库结果）；learned-entries/ 是这次学会的两个器件条目的副本，存放在不入库的 devices.local/；device-runs/ 是两次器件入库的记录，含数据手册的链接和哈希、模型提取的引脚和设计要点、与器件库符号的核对结果，数据手册 PDF 本身不入库。",
+  "deviceLookups": [
+    {
+      "need": "单节锂离子电池线性充电 IC，浮充电压 4.2 V，输入 5 V（VBUS 直供），可编程充电电流 ≥500 mA，带 CHRG 开漏状态输出与使能/输入检测，SOT-23-6 或 SOP-8 封装",
+      "status": "learned",
+      "reason": null,
+      "queries": [
+        "TP4056",
+        "TP4057",
+        "单节锂电线性充电 4.2V 500mA SOT-23-6"
+      ],
+      "candidates": [
+        "C9900002169 TP4056",
+        "C9900049108 TP4056充电源模块板(Type-C)",
+        "C17702041 TP4056_C17702041",
+        "C3294513 TP4056X-435-ESOP8",
+        "C21417 TP4056-42-EMSOP8",
+        "C725791 TP4057",
+        "C18198383 TP4057_C18198383",
+        "C12044 TP4057-42-SOT26-R",
+        "C41413025 TP4057X-42-SOT236",
+        "C20199358 TP4057_C20199358"
+      ],
+      "chosen": {
+        "supplierPart": "C12044",
+        "title": "TP4057-42-SOT26-R",
+        "manufacturer": "TOPPOWER(南京拓微)",
+        "manufacturerPart": "TP4057-42-SOT26-R",
+        "pinCount": null,
+        "footprint": "SOT-23-6",
+        "datasheet": true
+      },
+      "onboarding": {
+        "status": "learned",
+        "reason": null,
+        "crossCheck": {
+          "datasheetPinCount": 6,
+          "libraryPinCount": 6,
+          "missingInDatasheet": [],
+          "missingInLibrary": [],
+          "aliases": [],
+          "nameMismatches": [],
+          "status": "match"
+        },
+        "entryPath": "devices.local/C12044.json",
+        "runId": "2026-12-10T15-29-32-505Z-c93a44b5-d5d4-4b34-a92b-f027f6abc4a3"
+      }
+    },
+    {
+      "need": "2 引脚电池连接器，JST-PH 2.0 mm 卧贴或 2.54 mm 排针，额定电流 ≥1 A",
+      "status": "learned",
+      "reason": null,
+      "queries": [
+        "S2B-PH-SM4-TB",
+        "PH2.0 2P 卧贴",
+        "排针 2.54mm 1x2"
+      ],
+      "candidates": [
+        "C295747 S2B-PH-SM4-TB(LF)(SN)",
+        "C54582899 XY-S2B-PH-SM4-TB",
+        "C9900095162 PH2.0-2P",
+        "C9900020047 A2001LF-02A",
+        "C9900004948 PH2.0 2pin 卧贴",
+        "C2842697 PH2.0 卧贴连接器 2P",
+        "C9900014668 GH1.25-2P卧贴",
+        "C9900023685 M-P1826-A",
+        "C9900192757 2.54-1*10-BLACK",
+        "C9900192756 2.54-1*6-BLUE",
+        "C9900192758 2.54-1*8-BLACK",
+        "C9900017187 ZTZ_X7_IO_PWM-10pin"
+      ],
+      "chosen": {
+        "supplierPart": "C295747",
+        "title": "S2B-PH-SM4-TB(LF)(SN)",
+        "manufacturer": "JST",
+        "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+        "pinCount": null,
+        "footprint": "SMD,P=2mm,卧贴",
+        "datasheet": true
+      },
+      "onboarding": {
+        "status": "learned",
+        "reason": null,
+        "crossCheck": {
+          "datasheetPinCount": 4,
+          "libraryPinCount": 4,
+          "missingInDatasheet": [],
+          "missingInLibrary": [],
+          "aliases": [],
+          "nameMismatches": [],
+          "status": "match"
+        },
+        "entryPath": "devices.local/C295747.json",
+        "runId": "2026-12-10T15-30-35-965Z-2fc3a215-b193-4e6b-9d5a-7d1ed19aa478"
+      }
+    }
+  ],
+  "devicesLearned": [
+    "C12044（TP4057-42-SOT26-R，数据手册提取 6 个引脚，与库里符号一致）",
+    "C295747（S2B-PH-SM4-TB(LF)(SN)，数据手册提取 4 个引脚，与库里符号一致）"
+  ],
+  "notVerified": [
+    "电气正确性没有独立签核。开发者对照 Agent 学到的数据手册要点看过回读网表：CC1/CC2 各 5.1 kΩ 下拉，TP4057 的 VCC 接 VBUS 并有 10 µF 和 100 nF，BAT 接电池连接器并有 10 µF 和 100 nF，PROG 用 2.2 kΩ 设定充电电流，CHRG 和 STDBY 接地；没有发现错误，但开发者没有打开数据手册原文逐条核对，这不是闸门。",
+    "这次学会的两个器件，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对，也没有经过工程复核。Type-C 连接器（C55111723）是此前学会的条目，同样未经复核。",
+    "电池连接器（C295747，JST S2B-PH-SM4-TB）在库里的符号有 4 个引脚，数据手册提取把 4 个脚都写成了触点，没有说明各自是什么；模型把第 3、4 脚当作固定脚接了地，这两个焊盘在封装上是什么没有核对。",
+    "Agent 只核对接线和电压。充电电流、耐压这类规格不在需求里，选到的器件是否满足规格没有闸门：选型时由模型根据器件库里的标题和型号判断，入库时也没有拿规格去核对。",
+    "“库里确实没有满足规格的器件”这种情形没有专门的真实运行。找不到时把候选清单反馈给模型、最后如实报告失败这条路径，在前两次运行里走过，但那两次找不到是 Agent 自己的缺陷造成的。",
+    "回答提问的是模型扮演的用户。真实用户的试用还没有开始。"
+  ],
+  "runHistory": [
+    {
+      "run": 1,
+      "designRun": "2026-12-10T15-21-03-226Z-74465d81",
+      "status": "design_failed，不计",
+      "what": "器件学习接进设计回路后的第一次真实运行。模型第一轮就用 need 写清了需要的充电 IC，搜索词也想得对（TP4057、TP4056），但 Agent 调器件库搜索时少传了一个必需的参数，搜索直接抛错；五轮里每一轮都报“没有找到”，其实一次都没有搜。离线测试用的是假的搜索，没有覆盖到这一处。运行如实报告失败，没有写入 EDA。",
+      "fix": "补上参数，并加一条用真实搜索代码配假的 lceda-pro 的回归测试。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-10T15-26-59-853Z-0b914746",
+      "status": "design_failed，不计",
+      "what": "搜索正常了。模型选器件时三次都挑了器件库里排在最前的用户上传条目（C990… 开头），这些条目没有数据手册，学不了；第四轮才选中带数据手册的 TP4056（C16581），第五轮模型按真实引脚补全连接时漏声明了一个网络，轮数用完了。电池连接器（JST B2B-PH-K-S，C20504437）在第三轮学会了。运行如实报告失败，没有写入 EDA，也没有用不相干的器件顶替。重跑之前把这两个学会的条目删掉，让下一次运行从同样的知识出发。",
+      "fix": "没有数据手册的候选不交给模型选，只在“考虑过的候选”里报告。"
+    },
+    {
+      "run": 3,
+      "designRun": "2026-12-10T15-32-54-809Z-67c7e220",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "从同样的知识出发重跑：第 1 轮电路里充电 IC 和电池连接器都写成 need，Agent 搜了 3 组关键词，从带数据手册的候选里选中 TP4057（C12044）和 JST PH 连接器（C295747），各读一份数据手册提取引脚并核对一致；校验器把两个器件的真实引脚清单交给模型，第 2 轮模型补全连接并通过；布局一轮。第 1 次 EDA 尝试导出：引脚回读 44/44，原理图和 PCB 的 DRC 为 0，需求“单节锂电池充电”绑定到全部器件并核对通过，Agent 重新打开工程核对通过。"
+    },
+    {
+      "run": 4,
+      "designRun": "2026-12-10T16-13-03-680Z-a24d6a8f",
+      "status": "manufacturing_exported（在最终的 Agent 上回归，不计入证据）",
+      "what": "符号排行和网络名大小写两处修改之后，删掉第 3 次运行学会的两个条目，从同样的知识出发在最终的 Agent 上从头重跑。这次 Agent 问了充电截止电压和充电电流，模拟用户回答按最常见的单节锂电池来定、请 Agent 决定；第 1 轮电路里两个器件仍写成 need，Agent 选中了另外两个带数据手册的器件：TP4056（C16581）和 JST B2B-PH-K-S 电池连接器（C20504437），读数据手册提取引脚并核对一致；第 2 轮模型补全连接，布局一轮。第 1 次 EDA 尝试导出：引脚回读 49/49，原理图和 PCB 的 DRC 为 0，重新打开核对通过。"
+    }
+  ],
+  "date": "2026-12-10",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出 → 重新打开后再读一遍",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "7316794f-a439-4b80-a4cf-cb2f0b933071"
+    }
+  },
+  "status": "manufacturing_exported",
+  "designedBy": "model",
+  "requirements": {
+    "schemaVersion": 3,
+    "description": "一块由 USB-C 接口供电、用于给单节锂电池充电的充电板。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": []
+    },
+    "functions": [
+      {
+        "type": "single_cell_lithium_battery_charger",
+        "count": 1,
+        "device": null
+      }
+    ],
+    "connections": [],
+    "constraints": {
+      "layers": null,
+      "interfaces": null,
+      "usbProgramming": null
+    }
+  },
+  "design": {
+    "summary": "实现一块 USB-C 供电的单节锂电池充电板：Type-C 插座取 5 V VBUS，CC1/CC2 各用 5.1 kΩ 下拉到 GND，使 USB-C 电源适配器正常提供 5 V；选用 TP4057 单节锂电充电 IC，充电输出按单节锂离子电池的 4.2 V 浮充电压设计；PROG 用 2.2 kΩ 1% 电阻设定充电电流约 0.4 A，低于 USB 默认 500 mA 档位并兼顾 SOT-26 散热。VCC 加 10 µF 与 100 nF 去耦，BAT 加 10 µF 与 100 nF 电池端电容；CHRG/STDBY 不使用时按数据手册要求接 GND；未使用的 USB D+/D-/SBU 悬空。电池连接器采用 2 针 PH 座：pin1 接 VBAT，pin2 与两机械固定脚接 GND。",
+    "rails": [
+      {
+        "net": "VBUS",
+        "voltageV": 5
+      },
+      {
+        "net": "VBAT",
+        "voltageV": 4.2
+      }
+    ],
+    "history": [
+      {
+        "stage": "circuit",
+        "attempt": 1,
+        "errors": [
+          "U1: 缺少引脚 1（CHRG）的连接声明。",
+          "U1: 缺少引脚 2（GND）的连接声明。",
+          "U1: 缺少引脚 3（BAT）的连接声明。",
+          "U1: 缺少引脚 4（VCC）的连接声明。",
+          "U1: 缺少引脚 5（STDBY）的连接声明。",
+          "U1: 缺少引脚 6（PROG）的连接声明。",
+          "J2: 缺少引脚 1（1）的连接声明。",
+          "J2: 缺少引脚 2（2）的连接声明。",
+          "J2: 缺少引脚 3（3）的连接声明。",
+          "J2: 缺少引脚 4（4）的连接声明。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 2,
+        "errors": []
+      },
+      {
+        "stage": "layout",
+        "attempt": 1,
+        "errors": []
+      }
+    ],
+    "components": [
+      "J1",
+      "U1",
+      "J2",
+      "R1",
+      "R2",
+      "R3",
+      "C1",
+      "C2",
+      "C3",
+      "C4"
+    ],
+    "passives": [
+      "R1 0603WAF5101T5E（C23186）",
+      "R2 0603WAF5101T5E（C23186）",
+      "R3 0603WAF2201T5E（C4190）",
+      "C1 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CC0603KRX7R9BB104（C14663）",
+      "C3 CL21A106KAYNNNE_C15850（C15850）",
+      "C4 CC0603KRX7R9BB104（C14663）"
+    ],
+    "unaudited": [
+      "C55111723",
+      "C12044",
+      "C295747"
+    ]
+  },
+  "edaAttempts": [
+    {
+      "status": "manufacturing_exported",
+      "fault": null,
+      "failedStage": null,
+      "runId": "2026-12-10T15-31-52-069Z-10179cc3-9412-4475-ada7-1b6c244d32e0",
+      "runDirectory": "agent-run",
+      "project": {
+        "uuid": "6779cec8e25e4fa3b7c6cb3014cdc5ef",
+        "friendlyName": "wish2pcb design mxhptgyy"
+      },
+      "cleanup": null,
+      "rollback": null,
+      "scopeCheck": null,
+      "error": null
+    }
+  ],
+  "checks": {
+    "schematic": {
+      "pinsReadBack": {
+        "total": 44,
+        "passed": 44,
+        "failed": 0
+      },
+      "schematicDrcCount": 0
+    },
+    "pcb": {
+      "routing": true,
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "keepoutViolations": 0,
+      "tracks": 92,
+      "vias": 3,
+      "keepoutRegions": []
+    },
+    "requirementsOnReadback": {
+      "ok": true,
+      "checks": [
+        {
+          "id": "functions[0]",
+          "text": "功能 0：single_cell_lithium_battery_charger × 1",
+          "ok": true,
+          "evidence": "由 U1、J1、J2、R1、R2、R3、C1、C2、C3、C4 实现"
+        }
+      ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 44,
+        "passed": 44,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "J1",
+          "J2",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "J1",
+          "J2",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 38,
+      "retried": 1
+    }
+  },
+  "project": {
+    "friendlyName": "wish2pcb design mxhptgyy",
+    "uuid": "6779cec8e25e4fa3b7c6cb3014cdc5ef",
+    "reused": false
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "size": 28097,
+        "sha256": "f6d3e77c8db3c3f67d11533041cefd244ea4a6ecef5e877a2d52b240c46c01ed",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "size": 1396,
+        "sha256": "4b570284f7f92527cdc33e90933fb193ffce7370cf619fafe692049eb1418f62",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "size": 4592,
+        "sha256": "71199e60fea8cd83fe769e6a3460bb2b0a0cd60f24a735f45b57c20af9e9d24b",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false,
+    "productionReady": false
+  },
+  "files": [
+    "agent-run/actions/bootstrap.json",
+    "agent-run/actions/doctor.json",
+    "agent-run/actions/listSessions.json",
+    "agent-run/actions/manufacturing_export.json",
+    "agent-run/actions/pcb_import.json",
+    "agent-run/actions/pcb_outline.json",
+    "agent-run/actions/pcb_placement.json",
+    "agent-run/actions/pcb_route.json",
+    "agent-run/actions/placement_precheck.json",
+    "agent-run/actions/populate.json",
+    "agent-run/actions/queryMode.json",
+    "agent-run/actions/reopen_check.json",
+    "agent-run/actions/verify.json",
+    "agent-run/design-ir.json",
+    "agent-run/exports/wish2pcb-provisional-bom.csv",
+    "agent-run/exports/wish2pcb-provisional-gerber",
+    "agent-run/exports/wish2pcb-provisional-pnp",
+    "agent-run/run.json",
+    "design-run.json",
+    "summary.json"
+  ]
+}

@@ -2,13 +2,12 @@
   "readOnly": true,
   "requestedPartNumbers": [
     "C55111723",
-    "C23186",
     "C404027",
+    "C23186",
+    "C22775",
+    "C2286",
     "C15850",
-    "C15849",
-    "C14663",
-    "C22962",
-    "C2286"
+    "C15849"
   ],
   "devices": [
     {
@@ -1084,58 +1083,6 @@
       "warnings": []
     },
     {
-      "partNumber": "C23186",
-      "name": "0603WAF5101T5E",
-      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "ab4a1b05c63347fc877e30d15b95594f",
-      "symbolPins": [
-        {
-          "pinNumber": "2",
-          "pinName": "2",
-          "side": "right",
-          "x": 20,
-          "y": 0
-        },
-        {
-          "pinNumber": "1",
-          "pinName": "1",
-          "side": "left",
-          "x": -20,
-          "y": 0
-        }
-      ],
-      "footprintUuid": "50b4943912284dab97752312e589e9e2",
-      "footprintPads": [
-        {
-          "padNumber": "2",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": 29.66,
-          "y": 0,
-          "width": 31.751,
-          "height": 34.016,
-          "layerIds": [
-            1
-          ]
-        },
-        {
-          "padNumber": "1",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": -29.66,
-          "y": 0,
-          "width": 31.751,
-          "height": 34.016,
-          "layerIds": [
-            1
-          ]
-        }
-      ],
-      "warnings": []
-    },
-    {
       "partNumber": "C404027",
       "name": "TLV75533PDBVR",
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -1248,6 +1195,162 @@
       "warnings": []
     },
     {
+      "partNumber": "C23186",
+      "name": "0603WAF5101T5E",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": "ab4a1b05c63347fc877e30d15b95594f",
+      "symbolPins": [
+        {
+          "pinNumber": "2",
+          "pinName": "2",
+          "side": "right",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "pinNumber": "1",
+          "pinName": "1",
+          "side": "left",
+          "x": -20,
+          "y": 0
+        }
+      ],
+      "footprintUuid": "50b4943912284dab97752312e589e9e2",
+      "footprintPads": [
+        {
+          "padNumber": "2",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": 29.66,
+          "y": 0,
+          "width": 31.751,
+          "height": 34.016,
+          "layerIds": [
+            1
+          ]
+        },
+        {
+          "padNumber": "1",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": -29.66,
+          "y": 0,
+          "width": 31.751,
+          "height": 34.016,
+          "layerIds": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "partNumber": "C22775",
+      "name": "0603WAF1000T5E",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": "22d0f9a0d19246ba9a49e0617e0d8ef8",
+      "symbolPins": [
+        {
+          "pinNumber": "2",
+          "pinName": "2",
+          "side": "right",
+          "x": 20,
+          "y": 0
+        },
+        {
+          "pinNumber": "1",
+          "pinName": "1",
+          "side": "left",
+          "x": -20,
+          "y": 0
+        }
+      ],
+      "footprintUuid": "50b4943912284dab97752312e589e9e2",
+      "footprintPads": [
+        {
+          "padNumber": "2",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": 29.66,
+          "y": 0,
+          "width": 31.751,
+          "height": 34.016,
+          "layerIds": [
+            1
+          ]
+        },
+        {
+          "padNumber": "1",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": -29.66,
+          "y": 0,
+          "width": 31.751,
+          "height": 34.016,
+          "layerIds": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "partNumber": "C2286",
+      "name": "KT-0603R",
+      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+      "symbolUuid": "bcddfae8744546fc94f42ec3b23dc337",
+      "symbolPins": [
+        {
+          "pinNumber": "2",
+          "pinName": "K",
+          "side": "left",
+          "x": -20,
+          "y": 0
+        },
+        {
+          "pinNumber": "1",
+          "pinName": "A",
+          "side": "right",
+          "x": 20,
+          "y": 0
+        }
+      ],
+      "footprintUuid": "2b6174e0f2f64c5da0cc3871989f25ee",
+      "footprintPads": [
+        {
+          "padNumber": "2",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": -29.528,
+          "y": -0.002,
+          "width": 31.496,
+          "height": 31.496,
+          "layerIds": [
+            1
+          ]
+        },
+        {
+          "padNumber": "1",
+          "shape": "RECT",
+          "type": "NORMAL",
+          "plated": true,
+          "x": 29.532,
+          "y": -0.002,
+          "width": 31.496,
+          "height": 31.496,
+          "layerIds": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    },
+    {
       "partNumber": "C15850",
       "name": "CL21A106KAYNNNE_C15850",
       "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
@@ -1344,162 +1447,6 @@
           "y": 0,
           "width": 31.496,
           "height": 35.433,
-          "layerIds": [
-            1
-          ]
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "partNumber": "C14663",
-      "name": "CC0603KRX7R9BB104",
-      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "061a2c804ac94030b09af596bddca03c",
-      "symbolPins": [
-        {
-          "pinNumber": "1",
-          "pinName": "1",
-          "side": "left",
-          "x": -20,
-          "y": 0
-        },
-        {
-          "pinNumber": "2",
-          "pinName": "2",
-          "side": "right",
-          "x": 20,
-          "y": 0
-        }
-      ],
-      "footprintUuid": "76d6c29a47804db487f8a92b2621751b",
-      "footprintPads": [
-        {
-          "padNumber": "2",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": 27.56,
-          "y": 0,
-          "width": 31.496,
-          "height": 35.433,
-          "layerIds": [
-            1
-          ]
-        },
-        {
-          "padNumber": "1",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": -27.56,
-          "y": 0,
-          "width": 31.496,
-          "height": 35.433,
-          "layerIds": [
-            1
-          ]
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "partNumber": "C22962",
-      "name": "0603WAF2200T5E",
-      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "aaa6c0757eba43a7ad1266eb75da6572",
-      "symbolPins": [
-        {
-          "pinNumber": "2",
-          "pinName": "2",
-          "side": "right",
-          "x": 20,
-          "y": 0
-        },
-        {
-          "pinNumber": "1",
-          "pinName": "1",
-          "side": "left",
-          "x": -20,
-          "y": 0
-        }
-      ],
-      "footprintUuid": "50b4943912284dab97752312e589e9e2",
-      "footprintPads": [
-        {
-          "padNumber": "2",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": 29.66,
-          "y": 0,
-          "width": 31.751,
-          "height": 34.016,
-          "layerIds": [
-            1
-          ]
-        },
-        {
-          "padNumber": "1",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": -29.66,
-          "y": 0,
-          "width": 31.751,
-          "height": 34.016,
-          "layerIds": [
-            1
-          ]
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "partNumber": "C2286",
-      "name": "KT-0603R",
-      "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
-      "symbolUuid": "bcddfae8744546fc94f42ec3b23dc337",
-      "symbolPins": [
-        {
-          "pinNumber": "2",
-          "pinName": "K",
-          "side": "left",
-          "x": -20,
-          "y": 0
-        },
-        {
-          "pinNumber": "1",
-          "pinName": "A",
-          "side": "right",
-          "x": 20,
-          "y": 0
-        }
-      ],
-      "footprintUuid": "2b6174e0f2f64c5da0cc3871989f25ee",
-      "footprintPads": [
-        {
-          "padNumber": "2",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": -29.528,
-          "y": -0.002,
-          "width": 31.496,
-          "height": 31.496,
-          "layerIds": [
-            1
-          ]
-        },
-        {
-          "padNumber": "1",
-          "shape": "RECT",
-          "type": "NORMAL",
-          "plated": true,
-          "x": 29.532,
-          "y": -0.002,
-          "width": 31.496,
-          "height": 31.496,
           "layerIds": [
             1
           ]

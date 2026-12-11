@@ -1,7 +1,7 @@
 {
   "schema": "wish2pcb.design-ir",
   "version": 1,
-  "designId": "model-designed-mxhhit3c",
+  "designId": "model-designed-mxhohjq8",
   "templateId": "model-designed-v1",
   "blocks": [
     {
@@ -298,7 +298,7 @@
     },
     {
       "ref": "C2",
-      "supplierPart": "C14663",
+      "supplierPart": "C15850",
       "placement": {
         "x": 540,
         "y": 160
@@ -310,7 +310,7 @@
             "1"
           ],
           "type": "net",
-          "net": "VBUS"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -324,7 +324,7 @@
     },
     {
       "ref": "C3",
-      "supplierPart": "C15850",
+      "supplierPart": "C14663",
       "placement": {
         "x": 700,
         "y": 160
@@ -362,7 +362,7 @@
             "1"
           ],
           "type": "net",
-          "net": "3V3"
+          "net": "VBUS"
         },
         {
           "symbolPin": "2",
@@ -431,49 +431,49 @@
     "units": "mil",
     "outline": {
       "left": 0,
-      "right": 800,
+      "right": 1400,
       "bottom": 0,
-      "top": 600
+      "top": 1300
     },
     "placements": {
       "J1": {
-        "x": 400,
+        "x": 180,
         "y": 150,
         "rotation": 0
       },
       "U1": {
-        "x": 400,
-        "y": 400,
+        "x": 1000,
+        "y": 1000,
         "rotation": 0
       },
       "C1": {
-        "x": 200,
-        "y": 400,
-        "rotation": 0
-      },
-      "C3": {
-        "x": 600,
-        "y": 400,
+        "x": 1000,
+        "y": 870,
         "rotation": 0
       },
       "C2": {
-        "x": 295,
-        "y": 505,
+        "x": 820,
+        "y": 1000,
+        "rotation": 0
+      },
+      "C3": {
+        "x": 1160,
+        "y": 1000,
         "rotation": 0
       },
       "C4": {
-        "x": 650,
-        "y": 505,
+        "x": 1000,
+        "y": 1170,
         "rotation": 0
       },
       "R1": {
-        "x": 150,
-        "y": 150,
+        "x": 800,
+        "y": 1200,
         "rotation": 0
       },
       "R2": {
-        "x": 650,
-        "y": 150,
+        "x": 1200,
+        "y": 1200,
         "rotation": 0
       }
     },
@@ -497,7 +497,7 @@
   },
   "source": {
     "designer": "model",
-    "summary": "USB-C 插入式 3.3 V 稳压电源板：选用 TLV75533PDBVR（3.3 V / 500 mA 固定输出 LDO，SOT-23-5），输入取自 USB-C 的 VBUS 5 V；USB-C 作为受电端（UFP），CC1/CC2 各用 5.1 kΩ 下拉电阻到 GND，使主机按 5 V/最大 3 A 供电。LDO 输入、输出各配 10 µF（0805）+100 nF（0603）去耦，满足数据手册“输入输出各至少 1 µF”的要求；EN 直接接 VBUS 实现上电即使能。整板只用一片 LDO、一个 16 pin USB-C 座、4 个电容、2 个电阻，器件少、成本低、面积小。3.3 V 输出与地以网络 3V3/GND 引出（可直接在板上留焊盘给单片机供电）。需求已给出输出电压 3.3 V，故未再提问；VBUS 5 V 与 CC 下拉取值由我按 USB-C 受电规范选定。",
+    "summary": "实现了 USB-C 受电的 3.3 V 稳压电源板。USB-C 连接器作为输入，VBUS 典型 5 V；CC1/CC2 各用 5.1 kΩ 下拉到 GND，配置为受电端（sink），从 USB-C 取得 5 V。TLV75533PDBVR 固定输出 3.3 V、最大 500 mA，满足几百毫安以内负载；EN 直接接 VBUS 使能。输入侧放置 10 uF 与 100 nF 去耦，输出侧放置 10 uF 与 100 nF 电容，满足 TLV75533 对输入/输出至少 1 uF 的要求并兼顾高频去耦。D+/D-、SBU1/SBU2 未使用，悬空；未增加需求之外的 MCU、传感器或指示灯。",
     "bindings": {
       "functions": [
         {

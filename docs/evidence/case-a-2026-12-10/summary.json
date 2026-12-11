@@ -1,11 +1,12 @@
 {
   "case": "A",
   "request": "USB-C 供电，3.3V，一个 LED",
-  "date": "2026-12-10",
+  "agentVersion": "运行时的 Agent：导线用画布接口绘制；导出后由 Agent 把工程切出去再打开，重读网表并跑原理图 DRC 和 PCB DRC；需求结构第 2 版（输出电压只能写一路）。",
   "notVerified": [
-    "电气正确性没有独立签核。开发者对照数据手册看过回读网表（LED 阳极经 220 Ω 接 3V3、阴极接地，CC1/CC2 各 5.1 kΩ 下拉，稳压器 EN 接输入，输入输出各 10 µF），没有发现错误，但这不是闸门。",
+    "电气正确性没有独立签核。开发者看过回读网表：LED 阳极经 100 Ω 接 3V3、阴极接地，CC1/CC2 各 5.1 kΩ 下拉，稳压器的 EN 接输入，输入 10 µF、输出 1 µF；没有发现错误，但这不是闸门。",
     "Type-C 连接器（C55111723）和 LED（C2286）是 Agent 自学的条目，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对。"
   ],
+  "earlierEvidence": "2026-12-10 晚发现：此前每次运行导出的板子，原理图导线都是用 Source 接口画的，不会随工程保存；工程重新打开后图页上只剩器件。同一次运行里的回读和 DRC 是真实的，但交付的板子不完整。Agent 改用画布接口画导线，并在导出后把工程切出去再打开、重读一遍。下面标着重跑的运行是修复之后从头跑的，证据以它们为准。",
   "runHistory": [
     {
       "run": 1,
@@ -19,24 +20,63 @@
       "designRun": "2026-12-10T11-27-16-277Z-6ece827f",
       "status": "manufacturing_exported",
       "what": "电路和布局各一轮通过校验；第 1 次 EDA 尝试即导出。新建了临时工程。"
+    },
+    {
+      "run": "3、4",
+      "designRun": "2026-12-10T13-22-17-106Z-fecd867e、2026-12-10T13-28-06-576Z-264ac636",
+      "status": "manufacturing_exported，开发者运行，不计",
+      "what": "为前两次改版运行准备的起点板，两次都导出（39/39）。这两块板的导线同样没有保存。"
+    },
+    {
+      "run": 5,
+      "designRun": "2026-12-10T14-14-57-772Z-8c1188ec",
+      "status": "failed_partial_write，不计",
+      "what": "导线改用画布接口后的第一次运行：画布拒绝画线（create failed!），原理图没有画完，运行如实报告失败并清空了自己写入的文档。",
+      "fix": "画线前等画布稳定；被拒绝时隔 1 秒重试，最多 5 次。"
+    },
+    {
+      "run": 6,
+      "designRun": "2026-12-10T14-23-25-004Z-52cbe879",
+      "status": "manufacturing_exported，不计",
+      "what": "画线加了重试之后导出：引脚回读 41/41，原理图和 PCB 的 DRC 为 0。这次运行开始时窗口正停在要复用的临时工程上，Agent 找不到另一个工程可以切出去，重新打开核对没有做成，结果里如实写了没做。开发者手动切到别的工程再切回来核对：34 根导线、网络名和 NC 标记都在，网表与设计一致，原理图 DRC 为 0。",
+      "fix": "核对脚本在给不出切换目标时，自己找一个 Agent 命名的工程。"
+    },
+    {
+      "run": 7,
+      "designRun": "2026-12-10T14-39-14-740Z-aed55795",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "核对脚本学会自己找另一个工程之后从头重跑，第 1 次 EDA 尝试即导出：引脚回读 37/37，原理图和 PCB 的 DRC 为 0，Agent 自己重新打开核对通过。电路两轮（第一轮选了基础库里没有的 68 Ω，被打回后换值）。"
+    },
+    {
+      "run": 8,
+      "designRun": "2026-12-10T15-40-02-132Z-bcb2a72e",
+      "status": "manufacturing_exported（回归运行，不计入证据）",
+      "what": "在输出电压改成列表、接了器件学习之后的 Agent 上从头重跑（排符号的改动之前）：电路两轮（第一轮选了基础库里没有的 0805 4.7 µF，被打回后换值），布局一轮，第 1 次 EDA 尝试导出，引脚回读 41/41，原理图和 PCB 的 DRC 为 0，重新打开核对通过。证据仍取第 7 次运行。"
+    },
+    {
+      "run": 9,
+      "designRun": "2026-12-10T15-59-13-313Z-33e7187c",
+      "status": "manufacturing_exported（在最终的 Agent 上回归，不计入证据）",
+      "what": "符号排行和网络名大小写两处修改之后从头重跑：电路一轮、布局一轮，第 1 次 EDA 尝试导出，引脚回读 37/37，原理图和 PCB 的 DRC 为 0，重新打开核对通过。这块板的工程接着用来回归案例 C。"
     }
   ],
+  "date": "2026-12-10",
   "command": "npm run agent:design:env -- --session [redacted] \"USB-C 供电，3.3V，一个 LED\"",
-  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出 → 重新打开后再读一遍",
   "environment": {
     "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
     "model": {
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
       "version": "deepseek-flash",
-      "responseId": "f8bc35c4-5874-46c1-9ad7-f4e11b0ac38c"
+      "responseId": "f33a575f-7c60-4b4a-8a7d-ec319512dc02"
     }
   },
   "status": "manufacturing_exported",
   "designedBy": "model",
   "requirements": {
     "schemaVersion": 2,
-    "description": "一块由 USB-C 供电、输出 3.3V 并带有一个 LED 的电路板。",
+    "description": "一块由 USB-C 供电、工作在 3.3V 并带有一个 LED 的电路板。",
     "power": {
       "inputVoltageV": null,
       "outputVoltageV": 3.3
@@ -56,7 +96,7 @@
     }
   },
   "design": {
-    "summary": "实现 USB-C 供电的 3.3 V 电源板，并带一个电源指示 LED。USB-C 的 VBUS（5 V）经 TLV75533 线性稳压器降到 3.3 V / 500 mA；EN 直接接 VBUS 使能。CC1、CC2 各用 5.1 kΩ 下拉到 GND，向 USB-C 主机申请 5 V 供电。输入和输出各配 10 µF 去耦电容。3.3 V 通过 220 Ω 限流电阻点亮红色 LED，电流约 5～6 mA。未使用 MCU、USB 数据、SBU 等接口，因为需求只要求供电、3.3 V 和 LED。",
+    "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
     "rails": [
       {
         "net": "VBUS",
@@ -71,6 +111,13 @@
       {
         "stage": "circuit",
         "attempt": 1,
+        "errors": [
+          "R3: 基础库里找不到 0603 68 Ω 的无源器件；请换一个封装（0603）或阻值/容值。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 2,
         "errors": []
       },
       {
@@ -82,19 +129,19 @@
     "components": [
       "J1",
       "U1",
-      "C1",
-      "C2",
       "R1",
       "R2",
       "R3",
-      "D1"
+      "D1",
+      "C1",
+      "C2"
     ],
     "passives": [
-      "C1 CL21A106KAYNNNE_C15850（C15850）",
-      "C2 CL21A106KAYNNNE_C15850（C15850）",
       "R1 0603WAF5101T5E（C23186）",
       "R2 0603WAF5101T5E（C23186）",
-      "R3 0603WAF2200T5E（C22962）"
+      "R3 0603WAF1000T5E（C22775）",
+      "C1 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CL10A105KB8NNNC（C15849）"
     ],
     "unaudited": [
       "C55111723",
@@ -106,13 +153,15 @@
       "status": "manufacturing_exported",
       "fault": null,
       "failedStage": null,
-      "runId": "2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
+      "runId": "2026-12-10T14-38-20-388Z-9f667d5a-bb98-45c8-bc30-98b6a87e1e9f",
       "runDirectory": "agent-run",
       "project": {
-        "uuid": "c711e69e20334051ba3ccf2869dbf638",
-        "friendlyName": "wish2pcb design mxhh1ynr"
+        "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+        "friendlyName": "wish2pcb design mxhnwmm8"
       },
       "cleanup": null,
+      "rollback": null,
+      "scopeCheck": null,
       "error": null
     }
   ],
@@ -132,8 +181,8 @@
         "totalCount": 0
       },
       "keepoutViolations": 0,
-      "tracks": 71,
-      "vias": 0,
+      "tracks": 81,
+      "vias": 2,
       "keepoutRegions": []
     },
     "requirementsOnReadback": {
@@ -152,11 +201,56 @@
           "evidence": "3V3（3.3 V，3 个引脚）"
         }
       ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 37,
+        "passed": 37,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "D1",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "D1",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 30,
+      "retried": 1
     }
   },
   "project": {
-    "friendlyName": "wish2pcb design mxhh1ynr",
-    "uuid": "c711e69e20334051ba3ccf2869dbf638",
+    "friendlyName": "wish2pcb design mxhnwmm8",
+    "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
     "reused": false
   },
   "manufacturing": {
@@ -167,20 +261,20 @@
     "files": {
       "gerber": {
         "name": "wish2pcb-provisional-gerber",
-        "size": 23806,
-        "sha256": "cae36611d7b889807a0ad5b9de2cee55395cff2bd3a52ac2fd7c71fda26aa314",
+        "size": 26998,
+        "sha256": "2ce9bae42adeb22b8da43ccabc4c391ce00ddfb8c196607c7c8f034d2874ec5d",
         "artifact": "exports/wish2pcb-provisional-gerber"
       },
       "bom": {
         "name": "wish2pcb-provisional-bom.csv",
-        "size": 1156,
-        "sha256": "09774666584febf345be4530912ffab6221bfbcb31a829542d6ec4408403fc31",
+        "size": 1272,
+        "sha256": "0bc1bef63a42264e67b570aa64ba5a12834b865b99d53b0a0f1465c92c089751",
         "artifact": "exports/wish2pcb-provisional-bom.csv"
       },
       "pickAndPlace": {
         "name": "wish2pcb-provisional-pnp",
-        "size": 3702,
-        "sha256": "13199342888f0a214a431a845f41766bffde14a23a93bdead35ec30c36a140c0",
+        "size": 3720,
+        "sha256": "4e23fad40819f81fe1bd3256821629d530ee18238e71f0af4654c2d22efa4d2e",
         "artifact": "exports/wish2pcb-provisional-pnp"
       }
     },
@@ -199,6 +293,7 @@
     "agent-run/actions/placement_precheck.json",
     "agent-run/actions/populate.json",
     "agent-run/actions/queryMode.json",
+    "agent-run/actions/reopen_check.json",
     "agent-run/actions/verify.json",
     "agent-run/design-ir.json",
     "agent-run/exports/wish2pcb-provisional-bom.csv",

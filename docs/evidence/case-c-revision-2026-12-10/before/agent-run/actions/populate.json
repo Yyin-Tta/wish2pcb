@@ -1,17 +1,16 @@
 {
-  "projectId": "47628cb90852423288183e0d607737a8",
+  "projectId": "9300f1cd51fb459f8a93f2e56d3ba585",
   "schematicName": "Schematic1",
   "pageName": "P1",
   "placed": {
-    "J1": "ea1d1f4204e71800",
-    "R1": "a3469fe3b887053c",
-    "R2": "36681b5bde16808e",
-    "U1": "fb9f077420faa8eb",
-    "C1": "f567baa64efd7bbb",
-    "C2": "d3a493a4d25333cb",
-    "C3": "7948162d8dde495f",
-    "R3": "de12a7ab4109a636",
-    "D1": "b03021b3dd1264fe"
+    "J1": "52773555f040cee1",
+    "U1": "038610a9e7eff48e",
+    "R1": "ee504cf45499587c",
+    "R2": "40e5c80bfd1b3652",
+    "R3": "2507dd5e7b44cecd",
+    "D1": "95c94303d004a86d",
+    "C1": "ea83f49d2efa45fc",
+    "C2": "7dfa3dd7680ba08d"
   },
   "pinSummary": {
     "J1": [
@@ -116,30 +115,6 @@
         "net": "GND"
       }
     ],
-    "R1": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GND"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "CC1"
-      }
-    ],
-    "R2": [
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GND"
-      },
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "CC2"
-      }
-    ],
     "U1": [
       {
         "pinNumber": "1",
@@ -167,7 +142,7 @@
         "net": "3V3"
       }
     ],
-    "C1": [
+    "R1": [
       {
         "pinNumber": "2",
         "pinName": "2",
@@ -176,10 +151,10 @@
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "VBUS"
+        "net": "CC1"
       }
     ],
-    "C2": [
+    "R2": [
       {
         "pinNumber": "2",
         "pinName": "2",
@@ -188,19 +163,7 @@
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3V3"
-      }
-    ],
-    "C3": [
-      {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "3V3"
-      },
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GND"
+        "net": "CC2"
       }
     ],
     "R3": [
@@ -226,6 +189,30 @@
         "pinName": "A",
         "net": "LED_A"
       }
+    ],
+    "C1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VBUS"
+      }
+    ],
+    "C2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
     ]
   },
   "standardizations": [
@@ -238,18 +225,10 @@
           "to": "={Manufacturer Part}"
         }
       ]
-    },
-    {
-      "ref": "C3",
-      "changes": [
-        {
-          "key": "Name",
-          "from": "CC0603KRX7R9BB104",
-          "to": "={Value}"
-        }
-      ]
     }
   ],
+  "wiresDrawn": 30,
+  "wiresRetried": 1,
   "persisted": {
     "notApplicable": true,
     "waitedMs": 0

@@ -1,37 +1,99 @@
 {
   "case": "C",
   "request": "把 LED 换成两个",
-  "appliedTo": {
-    "case": "A",
-    "request": "USB-C 供电，3.3V，一个 LED",
-    "project": "wish2pcb design mxhlddgd",
-    "designRun": "before/design-run.json"
-  },
+  "agentVersion": "运行时的 Agent：导线用画布接口绘制；导出后由 Agent 把工程切出去再打开，重读网表并跑原理图 DRC 和 PCB DRC；需求结构第 2 版（输出电压只能写一路）。",
+  "notVerified": [
+    "电气正确性没有独立签核。开发者看过改版前后的回读网表：新增的 D2 经 R4（100 Ω）接 3V3、阴极接地，与 D1/R3 那一路相同；删回去之后网表与改版之前逐网络相同。这不是闸门。",
+    "Type-C 连接器（C55111723）和 LED（C2286）是 Agent 自学的条目，引脚只与器件库符号核对过。",
+    "改版会把 PCB 上的走线、过孔、板框和净空区全部重做。网表对比证明的是器件和网络的改动都在改动清单里，不能证明没变的网络在板上的走线和上一版相同。",
+    "被人在编辑器里改过的工程，Agent 会拒绝改；这条分支只在假的 EDA 上和一次真实的误报上走过（第 3 次运行）。"
+  ],
+  "earlierEvidence": "2026-12-10 晚发现：此前每次运行导出的板子，原理图导线都是用 Source 接口画的，不会随工程保存；工程重新打开后图页上只剩器件。同一次运行里的回读和 DRC 是真实的，但交付的板子不完整。Agent 改用画布接口画导线，并在导出后把工程切出去再打开、重读一遍。下面标着重跑的运行是修复之后从头跑的，证据以它们为准。",
+  "runHistory": [
+    {
+      "run": 1,
+      "designRun": "2026-12-10T13-24-12-425Z-2b18d7b4",
+      "status": "manufacturing_exported，不计为通过",
+      "what": "网表、改动清单、范围核对都对，第一次 EDA 尝试就导出；但开发者事后在板上查到两条完全重合的板框。板框折线没有网络，按网络名过滤的读取永远返回空，重置脚本因此没有删掉旧板框，原有脚本里“已有板框就拒绝覆盖”的检查也从未生效。两条板框一样，所以 DRC 不报。",
+      "fix": "两处脚本改成不带参数读取后按图层筛板框。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-10T13-29-01-263Z-6f67cb00",
+      "status": "manufacturing_exported",
+      "what": "在为这次运行新建的 A 板上改版：重置时删掉 1 条板框，改版后板上只有 1 条。模型第一轮只声明了新增器件和新网络，忘了 3V3 和 GND 会各多一个引脚，被改动清单打回后补上。第 1 次 EDA 尝试导出。"
+    },
+    {
+      "run": 3,
+      "designRun": "2026-12-10T13-48-55-836Z-0a71e1e0",
+      "status": "failed_partial_write，不计",
+      "what": "在第 2 次改出的板上“把 LED 换回一个”。写入前的安全检查报告板子和交付时不一致（11 个器件的连接都对不上），拒绝动手；随后的恢复把 11 个器件全部重放。追查下去发现是上一版的导线在工程重新打开后全部丢失：Source 接口写的导线不保存。这是导线缺陷的发现经过。",
+      "fix": "导线改用画布接口；导出后由 Agent 重新打开工程再读一遍。"
+    },
+    {
+      "run": 4,
+      "designRun": "2026-12-10T14-43-06-245Z-e62d4ded",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "导线修复之后，在重跑得到的 A 板（案例 A 的第 7 次运行）上重跑“把 LED 换成两个”：新增 D2、R4 和网络 LED2_A，原理图里原有的 8 个器件和它们的导线没有删放，只新画了 4 根；引脚回读 41/41，原理图和 PCB 的 DRC 为 0。范围核对（前后两次回读网表的差异全部落在改动清单里）和重新打开核对都由 Agent 自己完成并通过。模型第一轮漏声明 3V3 和 GND 会变，被改动清单打回后补上。"
+    },
+    {
+      "run": "5（删回去）",
+      "designRun": "2026-12-10T14-44-03-629Z-887b80a6",
+      "status": "manufacturing_exported（删器件的改版，计入证据）",
+      "what": "接着在改过的板上“把 LED 换回一个”：删除 D2、R4 和网络 LED2_A，模型第一轮就声明对了；引脚回读 37/37，范围核对和重新打开核对通过，PCB 的 DRC 为 0，BOM 和坐标文件与改版之前那份逐字节相同。记录在 removal 目录。"
+    },
+    {
+      "run": 6,
+      "designRun": "2026-12-10T16-00-29-405Z-c3a66938",
+      "status": "manufacturing_exported（在最终的 Agent 上回归，不计入证据）",
+      "what": "在最终的 Agent 上，在重跑得到的 A 板（案例 A 的第 9 次运行）上重跑“把 LED 换成两个”：新增 D2、R4 和网络 LED_A2，模型第一轮又漏声明 3V3 和 GND，被打回后补上；引脚回读 41/41，原理图和 PCB 的 DRC 为 0，范围核对和重新打开核对通过。"
+    },
+    {
+      "run": "7（删回去）",
+      "designRun": "2026-12-10T16-16-22-805Z-e6dc8406",
+      "status": "failed_partial_write，不计",
+      "what": "在最终的 Agent 上，接着第 6 次运行“把 LED 换回一个”，启动时窗口停在别的工程上（中间跑过别的案例）。Agent 没有先打开要改的工程就去读它的原理图，而工程树只认窗口当前打开的工程，读不到，运行如实报告失败；随后恢复上一版的尝试因为同一个原因也失败。两次都发生在写入之前，工程没有被动过。（更早一次是开发者把起点指到了改版之前的板子，Agent 以“新设计和上一版完全一样”拒绝，同样没有动工程。）",
+      "fix": "改版先打开交付的工程、等工程树就绪，再读原理图。"
+    },
+    {
+      "run": "8（删回去）",
+      "designRun": "2026-12-10T16-19-57-777Z-db11b19c",
+      "status": "manufacturing_exported（在最终的 Agent 上回归，不计入证据）",
+      "what": "修好之后先让窗口停在别的工程上再重跑，复现上一次的条件：删除 D2、R4 和网络 LED_A2，模型第一轮就声明对了；引脚回读 37/37，范围核对和重新打开核对通过，PCB 的 DRC 为 0，删回去之后和重新打开之后读到的网表都与改版之前的 A 板逐网络相同。"
+    }
+  ],
   "date": "2026-12-10",
   "commands": [
     "npm run agent:design:env -- --session [redacted] \"USB-C 供电，3.3V，一个 LED\"",
-    "npm run agent:revise:env -- --session [redacted] --of <上一步的 design-run.json> \"把 LED 换成两个\""
+    "npm run agent:revise:env -- --session [redacted] --of <上一步的 design-run.json> \"把 LED 换成两个\"",
+    "npm run agent:revise:env -- --session [redacted] --of <上一步改版的 design-run.json> \"把 LED 换回一个\""
   ],
-  "path": "scripts/run-agent-revise.js → src/agent.js runRequest → 模型在上一版需求上更新 → 模型在上一版设计上修改并声明要动的器件和网络 → Agent 对比新旧两版得出改动清单 → 在原工程上收敛到新版 → 前后两次回读网表做范围核对 → DRC → 导出",
+  "path": "scripts/run-agent-revise.js → src/agent.js runRequest → 模型在上一版需求上更新 → 模型在上一版设计上修改并声明要动的器件和网络 → Agent 对比新旧两版得出改动清单 → 在原工程上收敛到新版 → 前后两次回读网表做范围核对 → DRC → 导出 → 重新打开后再读一遍",
   "environment": {
     "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
     "model": {
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
       "version": "deepseek-flash",
-      "responseId": "ee741ab0-a1de-4875-9525-c7c2ac50f760"
+      "responseId": "050e41c0-cad5-475d-bbb0-26be6af715ae"
     }
   },
   "status": "manufacturing_exported",
   "designedBy": "model",
+  "appliedTo": {
+    "case": "A",
+    "request": "USB-C 供电，3.3V，一个 LED",
+    "project": "wish2pcb design mxhnwmm8",
+    "designRun": "before/design-run.json"
+  },
   "project": {
-    "before": "47628cb90852423288183e0d607737a8",
-    "after": "47628cb90852423288183e0d607737a8",
+    "before": "9300f1cd51fb459f8a93f2e56d3ba585",
+    "after": "9300f1cd51fb459f8a93f2e56d3ba585",
     "sameProject": true
   },
   "requirementsBefore": {
     "schemaVersion": 2,
-    "description": "一块由 USB-C 供电、提供 3.3V 电源并带有一个 LED 的电路板。",
+    "description": "一块由 USB-C 供电、工作在 3.3V 并带有一个 LED 的电路板。",
     "power": {
       "inputVoltageV": null,
       "outputVoltageV": 3.3
@@ -52,7 +114,7 @@
   },
   "requirementsAfter": {
     "schemaVersion": 2,
-    "description": "一块由 USB-C 供电、提供 3.3V 电源并带有两个 LED 的电路板。",
+    "description": "一块由 USB-C 供电、工作在 3.3V 并带有两个 LED 的电路板。",
     "power": {
       "inputVoltageV": null,
       "outputVoltageV": 3.3
@@ -72,7 +134,7 @@
     }
   },
   "design": {
-    "summary": "在上一版 3.3 V 电源板的基础上，把电源指示灯从 1 个增加为 2 个。保留原有 J1 USB-C 受电口、CC1/CC2 各 5.1 kΩ 下拉、U1 TLV75533 稳压到 3.3 V，以及输入/输出去耦不变。新增第二路指示灯：D2（0603 红光 LED）经新增限流电阻 R4 = 220 Ω 接到 3.3 V；D1 与 R3 的连接和网络名保持不变。两路 LED 正向电流均约 (3.3−2.0 V)/220 Ω ≈ 5.9 mA，低于 LED 25 mA 额定值。用户已明确输出电压 3.3 V，无需提问。本版 3V3 和 GND 网络因新增 D2/R4 的连接而发生变化，已把它们一并列入 changes.nets。",
+    "summary": "在上一版基础上，只把指示灯从一个扩充为两个：保留原有 R3+D1 分支（3.3 V → 100 Ω → LED → GND），新增同规格的 R4+D2 分支，两个 LED 分别使用独立限流电阻，可各自独立点亮或同时点亮。每路按 VF≈2.0 V 估算电流约 13 mA，低于 LED 的 25 mA 额定值。本次修改只与新增 LED 分支有关：新增器件 R4、D2 接到已有的 3V3 与 GND 网络，因此这两个网络的引脚集合发生变化，已一并列入 changes.nets；其余网络（VBUS、CC1、CC2、LED_A）以及 J1、U1、R1、R2、R3、D1、C1、C2 的位号和引脚连接与上一版完全一致。上一版已实现的 USB-C 5 V 受电（CC1/CC2 各 5.1 kΩ 下拉）、TLV75533 稳压到 3.3 V/500 mA（EN 接 VBUS，输入 10 µF、输出 1 µF）均保持不变。需求未指定输出以外的其他接口，因此没有添加 MCU、传感器或编程接口。",
     "history": [
       {
         "stage": "circuit",
@@ -92,14 +154,25 @@
         "errors": []
       }
     ],
+    "components": [
+      "C1",
+      "C2",
+      "D1",
+      "D2",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "U1"
+    ],
     "passives": [
       "R1 0603WAF5101T5E（C23186）",
       "R2 0603WAF5101T5E（C23186）",
+      "R3 0603WAF1000T5E（C22775）",
       "C1 CL21A106KAYNNNE_C15850（C15850）",
       "C2 CL10A105KB8NNNC（C15849）",
-      "C3 CC0603KRX7R9BB104（C14663）",
-      "R3 0603WAF2200T5E（C22962）",
-      "R4 0603WAF2200T5E（C22962）"
+      "R4 0603WAF1000T5E（C22775）"
     ],
     "unaudited": [
       "C55111723",
@@ -109,13 +182,13 @@
   },
   "declaredChanges": {
     "refs": [
-      "D2",
-      "R4"
+      "R4",
+      "D2"
     ],
     "nets": [
+      "LED2_A",
       "3V3",
-      "GND",
-      "LED_A2"
+      "GND"
     ]
   },
   "changePlan": {
@@ -130,7 +203,6 @@
       "unchanged": [
         "C1",
         "C2",
-        "C3",
         "D1",
         "J1",
         "R1",
@@ -145,7 +217,7 @@
     ],
     "nets": {
       "added": [
-        "LED_A2"
+        "LED2_A"
       ],
       "removed": [],
       "changed": [
@@ -156,7 +228,7 @@
     "touchedNets": [
       "3V3",
       "GND",
-      "LED_A2"
+      "LED2_A"
     ],
     "placement": {
       "moved": [],
@@ -167,20 +239,19 @@
   "whatWasTouchedInTheSchematic": {
     "kept": [
       "J1",
+      "U1",
       "R1",
       "R2",
-      "U1",
-      "C1",
-      "C2",
-      "C3",
       "R3",
-      "D1"
+      "D1",
+      "C1",
+      "C2"
     ],
     "removed": []
   },
   "pcbReset": {
-    "tracks": 68,
-    "vias": 1,
+    "tracks": 81,
+    "vias": 2,
     "outlines": 1,
     "regions": 0
   },
@@ -193,7 +264,7 @@
     "allowedNets": [
       "3V3",
       "GND",
-      "LED_A2"
+      "LED2_A"
     ],
     "changedComponents": [
       {
@@ -208,7 +279,7 @@
     "changedNets": [
       "3V3",
       "GND",
-      "LED_A2"
+      "LED2_A"
     ],
     "errors": []
   },
@@ -217,11 +288,11 @@
       "status": "manufacturing_exported",
       "fault": null,
       "failedStage": null,
-      "runId": "2026-12-10T13-28-28-838Z-bfe150b5-dc73-4a5e-978f-9148ccac1045",
+      "runId": "2026-12-10T14-42-15-908Z-9f05fb4f-b119-4634-bdea-853769b87e3a",
       "runDirectory": "revision/agent-run",
       "project": {
-        "uuid": "47628cb90852423288183e0d607737a8",
-        "friendlyName": "wish2pcb design mxhlddgd"
+        "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+        "friendlyName": "wish2pcb design mxhnwmm8"
       },
       "cleanup": null,
       "rollback": null,
@@ -232,8 +303,8 @@
   "checks": {
     "schematic": {
       "pinsReadBack": {
-        "total": 43,
-        "passed": 43,
+        "total": 41,
+        "passed": 41,
         "failed": 0
       },
       "schematicDrcCount": 0
@@ -245,8 +316,8 @@
         "totalCount": 0
       },
       "keepoutViolations": 0,
-      "tracks": 87,
-      "vias": 1
+      "tracks": 88,
+      "vias": 3
     },
     "requirementsOnReadback": {
       "ok": true,
@@ -255,15 +326,64 @@
           "id": "functions[0]",
           "text": "功能 0：indicator_led（LED） × 2",
           "ok": true,
-          "evidence": "由 D1、R3、D2、R4 实现"
+          "evidence": "由 D1、D2 实现"
         },
         {
           "id": "power.输出电压",
           "text": "输出电压 3.3 V",
           "ok": true,
-          "evidence": "3V3（3.3 V，5 个引脚）"
+          "evidence": "3V3（3.3 V，4 个引脚）"
         }
       ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 41,
+        "passed": 41,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "D1",
+          "D2",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "U1"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "D1",
+          "D2",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "U1"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 4,
+      "retried": 0
     }
   },
   "netlistsCompared": {
@@ -280,13 +400,11 @@
         "net": "3V3",
         "before": [
           "C2.1",
-          "C3.1",
           "R3.1",
           "U1.5"
         ],
         "after": [
           "C2.1",
-          "C3.1",
           "R3.1",
           "R4.1",
           "U1.5"
@@ -297,7 +415,6 @@
         "before": [
           "C1.2",
           "C2.2",
-          "C3.2",
           "D1.2",
           "J1.1",
           "J1.2",
@@ -314,7 +431,6 @@
         "after": [
           "C1.2",
           "C2.2",
-          "C3.2",
           "D1.2",
           "D2.2",
           "J1.1",
@@ -331,7 +447,7 @@
         ]
       },
       {
-        "net": "LED_A2",
+        "net": "LED2_A",
         "before": [],
         "after": [
           "D2.1",
@@ -348,46 +464,329 @@
     "files": {
       "gerber": {
         "name": "wish2pcb-provisional-gerber",
-        "size": 28176,
-        "sha256": "6230d66e1bce1e8d3fdd5bb1a7de5cd15d6168f4ca543efd7528e2c2e2f44615",
+        "size": 27845,
+        "sha256": "17f8d2d5e8e53149c7874c7da9e29ce9a37c897b5cd02f8e2dfabb52dfe066b7",
         "artifact": "exports/wish2pcb-provisional-gerber"
       },
       "bom": {
         "name": "wish2pcb-provisional-bom.csv",
-        "size": 1414,
-        "sha256": "f94dd4bc6fed1a151ff5956ddcda4a79b26d40ac32f999f99deadf2a57596d2b",
+        "size": 1284,
+        "sha256": "32fd3e7cdf286bf3dcf250b11bd156e0e2a226b4f18920126f8c5d1d9f49a257",
         "artifact": "exports/wish2pcb-provisional-bom.csv"
       },
       "pickAndPlace": {
         "name": "wish2pcb-provisional-pnp",
-        "size": 4950,
-        "sha256": "6df5a11edd71a8fbb08ee3a7c813b387b58f197a78b890ccce172fbdd44afb5f",
+        "size": 4614,
+        "sha256": "878779098569bf734c5ced97546a42f7d4c87ec735ea1d092041a60663251c95",
         "artifact": "exports/wish2pcb-provisional-pnp"
       }
     },
     "validatedForManufacture": false,
     "productionReady": false
   },
-  "notVerified": [
-    "电气正确性没有独立签核。开发者看过回读网表：D2 阳极经 R4（220 Ω）接 3V3、阴极接地，与 D1/R3 那一路相同；这不是闸门。",
-    "改版把 PCB 上的走线、过孔和板框全部重做了。网表对比证明的是器件和网络的改动都在改动清单里，不能证明没变的网络在板上的走线和上一版相同。",
-    "Type-C 连接器（C55111723）和 LED（C2286）是 Agent 自学的条目，引脚只与器件库符号核对过。"
-  ],
-  "runHistory": [
-    {
-      "run": 1,
-      "designRun": "2026-12-10T13-24-12-425Z-2b18d7b4",
-      "status": "manufacturing_exported，不计为通过",
-      "what": "网表、改动清单、范围核对都对，第一次 EDA 尝试就导出；但开发者事后在板上查到两条完全重合的板框。板框折线没有网络，按网络名过滤的读取永远返回空，重置脚本因此没有删掉旧板框，原有脚本里“已有板框就拒绝覆盖”的检查也从未生效。两条板框一样，所以 DRC 不报。",
-      "fix": "两处脚本改成不带参数读取后按图层筛板框。"
+  "removal": {
+    "status": "manufacturing_exported",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "1790c47a-89a9-4552-b62d-44eb06a120d3"
     },
-    {
-      "run": 2,
-      "designRun": "2026-12-10T13-29-01-263Z-6f67cb00",
-      "status": "manufacturing_exported",
-      "what": "在为这次运行新建的 A 板上改版：重置时删掉 1 条板框，改版后板上只有 1 条。模型第一轮只声明了新增器件和新网络，忘了 3V3 和 GND 会各多一个引脚，被改动清单打回后补上。第 1 次 EDA 尝试导出。"
+    "requirements": {
+      "schemaVersion": 2,
+      "description": "一块由 USB-C 供电、工作在 3.3V 并带有一个 LED 的电路板。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": 3.3
+      },
+      "functions": [
+        {
+          "type": "indicator_led",
+          "count": 1,
+          "device": "LED"
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "design": {
+      "summary": "按修改要求把指示灯改回一个：删除上一版新增的第二路 LED 分支（R4、D2）及其中间网络 LED2_A，仅保留原有 R3 + D1 一路指示灯（3V3 → 100Ω → LED → GND），按 VF≈2.0 V 估算电流约 13 mA，低于 LED 的 25 mA 额定值。其余电路与上一版完全一致：USB-C 5 V 受电（CC1/CC2 各 5.1 kΩ 下拉），TLV75533 将 VBUS 稳压为 3.3 V/500 mA（EN 接 VBUS，输入 10 µF、输出 1 µF 去耦）。需求未指定其他接口，因此没有添加 MCU、传感器或编程接口。",
+      "history": [
+        {
+          "stage": "circuit",
+          "attempt": 1,
+          "errors": []
+        },
+        {
+          "stage": "layout",
+          "attempt": 1,
+          "errors": []
+        }
+      ],
+      "components": [
+        "C1",
+        "C2",
+        "D1",
+        "J1",
+        "R1",
+        "R2",
+        "R3",
+        "U1"
+      ],
+      "passives": [
+        "R1 0603WAF5101T5E（C23186）",
+        "R2 0603WAF5101T5E（C23186）",
+        "R3 0603WAF1000T5E（C22775）",
+        "C1 CL21A106KAYNNNE_C15850（C15850）",
+        "C2 CL10A105KB8NNNC（C15849）"
+      ],
+      "unaudited": [
+        "C55111723",
+        "C2286"
+      ]
+    },
+    "edaAttempts": [
+      {
+        "status": "manufacturing_exported",
+        "fault": null,
+        "failedStage": null,
+        "runId": "2026-12-10T14-43-18-747Z-59b02d54-dce7-405a-a241-2220673fad2a",
+        "runDirectory": "removal/agent-run",
+        "project": {
+          "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+          "friendlyName": "wish2pcb design mxhnwmm8"
+        },
+        "cleanup": null,
+        "rollback": null,
+        "scopeCheck": null,
+        "error": null
+      }
+    ],
+    "checks": {
+      "schematic": {
+        "pinsReadBack": {
+          "total": 37,
+          "passed": 37,
+          "failed": 0
+        },
+        "schematicDrcCount": 0
+      },
+      "pcb": {
+        "routing": true,
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "keepoutViolations": 0,
+        "tracks": 75,
+        "vias": 0
+      },
+      "requirementsOnReadback": {
+        "ok": true,
+        "checks": [
+          {
+            "id": "functions[0]",
+            "text": "功能 0：indicator_led（LED） × 1",
+            "ok": true,
+            "evidence": "由 D1 实现"
+          },
+          {
+            "id": "power.输出电压",
+            "text": "输出电压 3.3 V",
+            "ok": true,
+            "evidence": "3V3（3.3 V，3 个引脚）"
+          }
+        ]
+      },
+      "reopened": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 37,
+          "passed": 37,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "D1",
+            "J1",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "D1",
+            "J1",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      },
+      "wiresDrawn": {
+        "drawn": 0,
+        "retried": 0
+      }
+    },
+    "project": {
+      "friendlyName": "wish2pcb design mxhnwmm8",
+      "uuid": "9300f1cd51fb459f8a93f2e56d3ba585"
+    },
+    "manufacturing": {
+      "drc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "files": {
+        "gerber": {
+          "name": "wish2pcb-provisional-gerber",
+          "size": 23887,
+          "sha256": "5473e1277ad7f517a7fd82ce40c9677e8f77879826f8bdc2b491a940fc5fd177",
+          "artifact": "exports/wish2pcb-provisional-gerber"
+        },
+        "bom": {
+          "name": "wish2pcb-provisional-bom.csv",
+          "size": 1272,
+          "sha256": "0bc1bef63a42264e67b570aa64ba5a12834b865b99d53b0a0f1465c92c089751",
+          "artifact": "exports/wish2pcb-provisional-bom.csv"
+        },
+        "pickAndPlace": {
+          "name": "wish2pcb-provisional-pnp",
+          "size": 3720,
+          "sha256": "4e23fad40819f81fe1bd3256821629d530ee18238e71f0af4654c2d22efa4d2e",
+          "artifact": "exports/wish2pcb-provisional-pnp"
+        }
+      },
+      "validatedForManufacture": false,
+      "productionReady": false
+    },
+    "declaredChanges": {
+      "refs": [
+        "R4",
+        "D2"
+      ],
+      "nets": [
+        "LED2_A",
+        "3V3",
+        "GND"
+      ]
+    },
+    "changePlan": {
+      "components": {
+        "added": [],
+        "removed": [
+          "D2",
+          "R4"
+        ],
+        "replaced": [],
+        "rewired": [],
+        "unchanged": [
+          "C1",
+          "C2",
+          "D1",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "U1"
+        ]
+      },
+      "touchedRefs": [
+        "D2",
+        "R4"
+      ],
+      "nets": {
+        "added": [],
+        "removed": [
+          "LED2_A"
+        ],
+        "changed": [
+          "3V3",
+          "GND"
+        ]
+      },
+      "touchedNets": [
+        "3V3",
+        "GND",
+        "LED2_A"
+      ],
+      "placement": {
+        "moved": [],
+        "outlineChanged": false,
+        "keepoutsChanged": false
+      }
+    },
+    "whatWasTouchedInTheSchematic": {
+      "kept": [
+        "J1",
+        "U1",
+        "R1",
+        "R2",
+        "R3",
+        "D1",
+        "C1",
+        "C2"
+      ],
+      "removed": [
+        "R4",
+        "D2"
+      ]
+    },
+    "pcbReset": {
+      "tracks": 87,
+      "vias": 3,
+      "outlines": 1,
+      "regions": 0
+    },
+    "scopeCheck": {
+      "ok": true,
+      "allowedRefs": [
+        "D2",
+        "R4"
+      ],
+      "allowedNets": [
+        "3V3",
+        "GND",
+        "LED2_A"
+      ],
+      "changedComponents": [
+        {
+          "ref": "D2",
+          "change": "removed"
+        },
+        {
+          "ref": "R4",
+          "change": "removed"
+        }
+      ],
+      "changedNets": [
+        "3V3",
+        "GND",
+        "LED2_A"
+      ],
+      "errors": []
     }
-  ],
+  },
   "files": [
     "before/agent-run/actions/bootstrap.json",
     "before/agent-run/actions/doctor.json",
@@ -400,6 +799,7 @@
     "before/agent-run/actions/placement_precheck.json",
     "before/agent-run/actions/populate.json",
     "before/agent-run/actions/queryMode.json",
+    "before/agent-run/actions/reopen_check.json",
     "before/agent-run/actions/verify.json",
     "before/agent-run/design-ir.json",
     "before/agent-run/exports/wish2pcb-provisional-bom.csv",
@@ -407,6 +807,25 @@
     "before/agent-run/exports/wish2pcb-provisional-pnp",
     "before/agent-run/run.json",
     "before/design-run.json",
+    "removal/agent-run/actions/doctor.json",
+    "removal/agent-run/actions/listSessions.json",
+    "removal/agent-run/actions/manufacturing_export.json",
+    "removal/agent-run/actions/pcb_import.json",
+    "removal/agent-run/actions/pcb_outline.json",
+    "removal/agent-run/actions/pcb_placement.json",
+    "removal/agent-run/actions/pcb_reset.json",
+    "removal/agent-run/actions/pcb_route.json",
+    "removal/agent-run/actions/placement_precheck.json",
+    "removal/agent-run/actions/queryMode.json",
+    "removal/agent-run/actions/reopen_check.json",
+    "removal/agent-run/actions/schematic_revise.json",
+    "removal/agent-run/actions/verify.json",
+    "removal/agent-run/design-ir.json",
+    "removal/agent-run/exports/wish2pcb-provisional-bom.csv",
+    "removal/agent-run/exports/wish2pcb-provisional-gerber",
+    "removal/agent-run/exports/wish2pcb-provisional-pnp",
+    "removal/agent-run/run.json",
+    "removal/design-run.json",
     "revision/agent-run/actions/doctor.json",
     "revision/agent-run/actions/listSessions.json",
     "revision/agent-run/actions/manufacturing_export.json",
@@ -417,6 +836,7 @@
     "revision/agent-run/actions/pcb_route.json",
     "revision/agent-run/actions/placement_precheck.json",
     "revision/agent-run/actions/queryMode.json",
+    "revision/agent-run/actions/reopen_check.json",
     "revision/agent-run/actions/schematic_revise.json",
     "revision/agent-run/actions/verify.json",
     "revision/agent-run/design-ir.json",

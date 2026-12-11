@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "runId": "2026-12-10T11-39-43-177Z-ecbe8837-45b9-48e0-adea-bd6af605203b",
-  "startedAt": "2026-12-10T11:39:43.179Z",
+  "runId": "2026-12-10T14-54-41-698Z-17b8c661-85c7-4923-bd5e-f7f687100488",
+  "startedAt": "2026-12-10T14:54:41.702Z",
   "source": {
     "cli": "lceda-pro",
     "sessionId": "[redacted]",
@@ -11,15 +11,17 @@
     "provider": "api.deepseek.com",
     "name": "deepseek-flash",
     "version": "deepseek-flash",
-    "responseId": "ba09facc-4eb7-4ca2-b13d-6fc599bb223b"
+    "responseId": "e03b19f2-3fa9-4bba-8a28-15dd5fd6e5e4"
   },
-  "requestText": "USB-C 供电的稳压电源板\n我想做一块 USB-C 插进去就能出稳定 3.3V 的小板子，给单片机之类的东西供电。板子尽量小一点、便宜优先；具体用什么芯片和电路我不懂，你定就行。",
+  "requestText": "USB-C 供电的稳压电源板\n我就要 3.3 V 输出，给单片机和几个小传感器供电，电流应该不大，几百毫安以内吧；你说的 TLV75533 可以，就按这个来。具体电路细节我不懂，你决定就好。",
   "requirements": {
-    "schemaVersion": 2,
-    "description": "一块 USB-C 供电、可输出稳定 3.3V 的小型低成本稳压电源板，用于给单片机等设备供电。",
+    "schemaVersion": 3,
+    "description": "USB-C 供电、输出 3.3 V 的稳压电源板，用于给单片机和几个小传感器供电。",
     "power": {
       "inputVoltageV": null,
-      "outputVoltageV": 3.3
+      "outputVoltageV": [
+        3.3
+      ]
     },
     "functions": [
       {
@@ -46,15 +48,16 @@
     "pcbVerified": true,
     "keepoutClean": true,
     "manufacturingExports": true,
-    "productionReady": false
+    "productionReady": false,
+    "reopenReadback": true
   },
   "evidence": null,
   "stages": [
     {
       "id": "preflight",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:43.179Z",
-      "finishedAt": "2026-12-10T11:39:45.633Z",
+      "startedAt": "2026-12-10T14:54:41.702Z",
+      "finishedAt": "2026-12-10T14:54:44.298Z",
       "artifacts": [
         "actions/doctor.json",
         "actions/queryMode.json",
@@ -64,71 +67,78 @@
     {
       "id": "placement_precheck",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:45.633Z",
-      "finishedAt": "2026-12-10T11:39:47.303Z",
+      "startedAt": "2026-12-10T14:54:44.298Z",
+      "finishedAt": "2026-12-10T14:54:46.126Z",
       "artifact": "actions/placement_precheck.json"
     },
     {
       "id": "compile_design",
       "status": "completed",
-      "finishedAt": "2026-12-10T11:39:47.306Z",
+      "finishedAt": "2026-12-10T14:54:46.129Z",
       "artifact": "design-ir.json"
     },
     {
       "id": "bootstrap",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:47.306Z",
-      "finishedAt": "2026-12-10T11:39:52.959Z",
+      "startedAt": "2026-12-10T14:54:46.129Z",
+      "finishedAt": "2026-12-10T14:54:51.213Z",
       "artifact": "actions/bootstrap.json"
     },
     {
       "id": "populate",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:52.960Z",
-      "finishedAt": "2026-12-10T11:39:55.977Z",
+      "startedAt": "2026-12-10T14:54:51.214Z",
+      "finishedAt": "2026-12-10T14:54:56.856Z",
       "artifact": "actions/populate.json"
     },
     {
       "id": "verify",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:55.978Z",
-      "finishedAt": "2026-12-10T11:39:57.850Z",
+      "startedAt": "2026-12-10T14:54:56.857Z",
+      "finishedAt": "2026-12-10T14:54:58.199Z",
       "artifact": "actions/verify.json"
     },
     {
       "id": "pcb_import",
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:57.850Z",
-      "finishedAt": "2026-12-10T11:40:04.877Z",
+      "startedAt": "2026-12-10T14:54:58.200Z",
+      "finishedAt": "2026-12-10T14:55:06.276Z",
       "artifact": "actions/pcb_import.json"
     },
     {
       "id": "pcb_placement",
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:04.878Z",
-      "finishedAt": "2026-12-10T11:40:07.967Z",
+      "startedAt": "2026-12-10T14:55:06.277Z",
+      "finishedAt": "2026-12-10T14:55:09.713Z",
       "artifact": "actions/pcb_placement.json"
     },
     {
       "id": "pcb_outline",
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:07.968Z",
-      "finishedAt": "2026-12-10T11:40:10.552Z",
+      "startedAt": "2026-12-10T14:55:09.714Z",
+      "finishedAt": "2026-12-10T14:55:12.331Z",
       "artifact": "actions/pcb_outline.json"
     },
     {
       "id": "pcb_route",
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:10.553Z",
-      "finishedAt": "2026-12-10T11:40:20.522Z",
+      "startedAt": "2026-12-10T14:55:12.332Z",
+      "finishedAt": "2026-12-10T14:55:28.616Z",
       "artifact": "actions/pcb_route.json"
     },
     {
       "id": "manufacturing_export",
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:20.524Z",
-      "finishedAt": "2026-12-10T11:40:23.393Z",
+      "startedAt": "2026-12-10T14:55:28.618Z",
+      "finishedAt": "2026-12-10T14:55:31.614Z",
       "artifact": "actions/manufacturing_export.json"
+    },
+    {
+      "id": "reopen_check",
+      "status": "completed",
+      "startedAt": "2026-12-10T14:55:31.619Z",
+      "finishedAt": "2026-12-10T14:55:42.775Z",
+      "artifact": "actions/reopen_check.json"
     }
   ],
   "actions": [
@@ -137,46 +147,46 @@
       "surface": "cli",
       "writesEda": false,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:43.180Z",
+      "startedAt": "2026-12-10T14:54:41.702Z",
       "preconditions": [],
       "input": null,
       "artifact": "actions/doctor.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:43.951Z"
+      "finishedAt": "2026-12-10T14:54:42.513Z"
     },
     {
       "id": "queryMode",
       "surface": "cli",
       "writesEda": false,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:43.951Z",
+      "startedAt": "2026-12-10T14:54:42.513Z",
       "preconditions": [],
       "input": null,
       "artifact": "actions/queryMode.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:44.800Z"
+      "finishedAt": "2026-12-10T14:54:43.415Z"
     },
     {
       "id": "listSessions",
       "surface": "cli",
       "writesEda": false,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:44.801Z",
+      "startedAt": "2026-12-10T14:54:43.416Z",
       "preconditions": [],
       "input": null,
       "artifact": "actions/listSessions.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:45.632Z"
+      "finishedAt": "2026-12-10T14:54:44.298Z"
     },
     {
       "id": "readLibraryFootprints",
       "surface": "editor",
       "writesEda": false,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:45.633Z",
+      "startedAt": "2026-12-10T14:54:44.298Z",
       "preconditions": [],
       "input": {
         "partNumbers": [
@@ -190,14 +200,14 @@
       "artifact": "actions/placement_precheck.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:47.303Z"
+      "finishedAt": "2026-12-10T14:54:46.126Z"
     },
     {
       "id": "createScratchSchematic",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:47.306Z",
+      "startedAt": "2026-12-10T14:54:46.129Z",
       "preconditions": [
         "doctor.connected",
         "doctor.versionMatch",
@@ -211,20 +221,21 @@
       "artifact": "actions/bootstrap.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:52.959Z"
+      "finishedAt": "2026-12-10T14:54:51.213Z"
     },
     {
       "id": "populateSchematic",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:52.960Z",
+      "startedAt": "2026-12-10T14:54:51.214Z",
       "preconditions": [
         "selectedSession.alive",
         "validatedDesignIr"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
         "schematicName": "Schematic1",
         "pageName": "P1",
         "design": [
@@ -281,17 +292,17 @@
           },
           {
             "ref": "C2",
-            "part": "C14663",
+            "part": "C15850",
             "x": 540,
             "y": 160,
             "nets": {
-              "1": "VBUS",
+              "1": "3V3",
               "2": "GND"
             }
           },
           {
             "ref": "C3",
-            "part": "C15850",
+            "part": "C14663",
             "x": 700,
             "y": 160,
             "nets": {
@@ -305,7 +316,7 @@
             "x": 860,
             "y": 160,
             "nets": {
-              "1": "3V3",
+              "1": "VBUS",
               "2": "GND"
             }
           },
@@ -334,21 +345,21 @@
       "artifact": "actions/populate.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:55.977Z"
+      "finishedAt": "2026-12-10T14:54:56.856Z"
     },
     {
       "id": "verifySchematic",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:55.978Z",
+      "startedAt": "2026-12-10T14:54:56.857Z",
       "preconditions": [
         "selectedSession.alive",
         "schematicPopulated"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "schematicUuid": "51bc192aabb28425",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
         "expectedNetlist": {
           "J1": {
             "1": "GND",
@@ -384,7 +395,7 @@
             "2": "GND"
           },
           "C2": {
-            "1": "VBUS",
+            "1": "3V3",
             "2": "GND"
           },
           "C3": {
@@ -392,7 +403,7 @@
             "2": "GND"
           },
           "C4": {
-            "1": "3V3",
+            "1": "VBUS",
             "2": "GND"
           },
           "R1": {
@@ -408,21 +419,21 @@
       "artifact": "actions/verify.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:39:57.850Z"
+      "finishedAt": "2026-12-10T14:54:58.199Z"
     },
     {
       "id": "createPcbFromSchematic",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:39:57.850Z",
+      "startedAt": "2026-12-10T14:54:58.200Z",
       "preconditions": [
         "selectedSession.alive",
         "schematicVerified"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "schematicUuid": "51bc192aabb28425",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
         "expectedRefs": [
           "C1",
           "C2",
@@ -437,62 +448,62 @@
       "artifact": "actions/pcb_import.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:40:04.877Z"
+      "finishedAt": "2026-12-10T14:55:06.276Z"
     },
     {
       "id": "placePcbComponents",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:04.878Z",
+      "startedAt": "2026-12-10T14:55:06.277Z",
       "preconditions": [
         "selectedSession.alive",
         "pcbImported"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "schematicUuid": "51bc192aabb28425",
-        "pcbUuid": "0e79c2c781a0d31c",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
+        "pcbUuid": "f3b34dec517e2d21",
         "boardName": "Board1_1",
         "placements": {
           "J1": {
-            "x": 400,
+            "x": 180,
             "y": 150,
             "rotation": 0
           },
           "U1": {
-            "x": 400,
-            "y": 400,
+            "x": 1000,
+            "y": 1000,
             "rotation": 0
           },
           "C1": {
-            "x": 200,
-            "y": 400,
-            "rotation": 0
-          },
-          "C3": {
-            "x": 600,
-            "y": 400,
+            "x": 1000,
+            "y": 870,
             "rotation": 0
           },
           "C2": {
-            "x": 295,
-            "y": 505,
+            "x": 820,
+            "y": 1000,
+            "rotation": 0
+          },
+          "C3": {
+            "x": 1160,
+            "y": 1000,
             "rotation": 0
           },
           "C4": {
-            "x": 650,
-            "y": 505,
+            "x": 1000,
+            "y": 1170,
             "rotation": 0
           },
           "R1": {
-            "x": 150,
-            "y": 150,
+            "x": 800,
+            "y": 1200,
             "rotation": 0
           },
           "R2": {
-            "x": 650,
-            "y": 150,
+            "x": 1200,
+            "y": 1200,
             "rotation": 0
           }
         },
@@ -510,28 +521,28 @@
       "artifact": "actions/pcb_placement.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:40:07.967Z"
+      "finishedAt": "2026-12-10T14:55:09.713Z"
     },
     {
       "id": "createPcbOutline",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:07.968Z",
+      "startedAt": "2026-12-10T14:55:09.714Z",
       "preconditions": [
         "selectedSession.alive",
         "pcbPlaced"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "schematicUuid": "51bc192aabb28425",
-        "pcbUuid": "0e79c2c781a0d31c",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
+        "pcbUuid": "f3b34dec517e2d21",
         "boardName": "Board1_1",
         "bounds": {
           "left": 0,
-          "right": 800,
+          "right": 1400,
           "bottom": 0,
-          "top": 600
+          "top": 1300
         },
         "expectedComponentCount": 8,
         "keepouts": []
@@ -539,21 +550,21 @@
       "artifact": "actions/pcb_outline.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:40:10.552Z"
+      "finishedAt": "2026-12-10T14:55:12.331Z"
     },
     {
       "id": "routePcb",
       "surface": "editor",
       "writesEda": true,
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:10.553Z",
+      "startedAt": "2026-12-10T14:55:12.332Z",
       "preconditions": [
         "selectedSession.alive",
         "pcbOutlineCreated"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "pcbUuid": "0e79c2c781a0d31c",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "pcbUuid": "f3b34dec517e2d21",
         "boardName": "Board1_1",
         "nets": [
           "3V3",
@@ -568,27 +579,103 @@
       "artifact": "actions/pcb_route.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:40:20.522Z"
+      "finishedAt": "2026-12-10T14:55:28.616Z"
     },
     {
       "id": "exportManufacturing",
       "surface": "editor",
       "writesEda": false,
       "status": "completed",
-      "startedAt": "2026-12-10T11:40:20.524Z",
+      "startedAt": "2026-12-10T14:55:28.618Z",
       "preconditions": [
         "selectedSession.alive",
         "pcbRouted"
       ],
       "input": {
-        "projectId": "320f544d6edd43c580ec3297814cbc0e",
-        "pcbUuid": "0e79c2c781a0d31c",
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "pcbUuid": "f3b34dec517e2d21",
         "boardName": "Board1_1"
       },
       "artifact": "actions/manufacturing_export.json",
       "inputValidated": true,
       "preconditionsMet": true,
-      "finishedAt": "2026-12-10T11:40:23.393Z"
+      "finishedAt": "2026-12-10T14:55:31.614Z"
+    },
+    {
+      "id": "reopenReadback",
+      "surface": "editor",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-10T14:55:31.619Z",
+      "preconditions": [
+        "selectedSession.alive",
+        "pcbRouted"
+      ],
+      "input": {
+        "projectId": "95aa5490c33849c5bfc94d186ead8909",
+        "schematicUuid": "c35f7ea183f5bd41",
+        "expectedNetlist": {
+          "J1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "GND",
+            "4": "GND",
+            "A1": "GND",
+            "A4": "VBUS",
+            "A5": "CC1",
+            "A6": "",
+            "A7": "",
+            "A8": "",
+            "A9": "VBUS",
+            "A12": "GND",
+            "B1": "GND",
+            "B4": "VBUS",
+            "B5": "CC2",
+            "B6": "",
+            "B7": "",
+            "B8": "",
+            "B9": "VBUS",
+            "B12": "GND"
+          },
+          "U1": {
+            "1": "VBUS",
+            "2": "GND",
+            "3": "VBUS",
+            "4": "",
+            "5": "3V3"
+          },
+          "C1": {
+            "1": "VBUS",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "3V3",
+            "2": "GND"
+          },
+          "C3": {
+            "1": "3V3",
+            "2": "GND"
+          },
+          "C4": {
+            "1": "VBUS",
+            "2": "GND"
+          },
+          "R1": {
+            "1": "CC1",
+            "2": "GND"
+          },
+          "R2": {
+            "1": "CC2",
+            "2": "GND"
+          }
+        },
+        "pcbUuid": "f3b34dec517e2d21",
+        "viaProjectUuid": "b7e42ba614b3472aba7743bbca989fb5"
+      },
+      "artifact": "actions/reopen_check.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-10T14:55:42.775Z"
     }
   ],
   "writeAttempted": true,
@@ -602,23 +689,24 @@
   "design": {
     "schema": "wish2pcb.design-ir",
     "version": 1,
-    "designId": "model-designed-mxhhit3c",
+    "designId": "model-designed-mxhohjq8",
     "templateId": "model-designed-v1",
-    "sha256": "7ff52fa43c5e338074409b30c3a3b10ab45fdd3e8d40a29f5f5cd2629052c0a4",
+    "sha256": "1371d616ca66d3b0c3805f2709b50c6f93879dc73c3bd88fb60b5854b1aa8d8e",
     "componentCount": 8,
     "expectedConnectionCount": 37,
     "artifact": "design-ir.json"
   },
   "project": {
-    "uuid": "320f544d6edd43c580ec3297814cbc0e",
-    "name": "wish2pcb design mxhhiwwe",
-    "friendlyName": "wish2pcb design mxhhiwwe",
+    "uuid": "95aa5490c33849c5bfc94d186ead8909",
+    "name": "wish2pcb design mxhohnsi",
+    "friendlyName": "wish2pcb design mxhohnsi",
     "reused": false,
     "reuseSkipped": null,
-    "schematicUuid": "51bc192aabb28425",
+    "previousProjectUuid": "b7e42ba614b3472aba7743bbca989fb5",
+    "schematicUuid": "c35f7ea183f5bd41",
     "schematicName": "Schematic1",
     "pageName": "P1",
-    "pageUuid": "b4c92e67f37e485f"
+    "pageUuid": "ef9af64b174b58d6"
   },
   "componentDesignators": [
     "J1",
@@ -642,7 +730,7 @@
       ]
     },
     {
-      "ref": "C2",
+      "ref": "C3",
       "changes": [
         {
           "key": "Name",
@@ -727,7 +815,7 @@
         "2": "GND"
       },
       "C2": {
-        "1": "VBUS",
+        "1": "3V3",
         "2": "GND"
       },
       "C3": {
@@ -735,7 +823,7 @@
         "2": "GND"
       },
       "C4": {
-        "1": "3V3",
+        "1": "VBUS",
         "2": "GND"
       },
       "R1": {
@@ -759,7 +847,7 @@
   },
   "pcb": {
     "boardName": "Board1_1",
-    "pcbUuid": "0e79c2c781a0d31c",
+    "pcbUuid": "f3b34dec517e2d21",
     "createdBoard": true,
     "createdPcb": true,
     "imported": true,
@@ -782,7 +870,7 @@
         "y": -402.2354000000002,
         "rotation": 0,
         "padCount": 2,
-        "primitiveId": "9fdf20adaeb89d1d",
+        "primitiveId": "ef98dbcecc6ca5ff",
         "pads": [
           {
             "number": "2",
@@ -798,33 +886,12 @@
       },
       {
         "designator": "C2",
-        "supplierId": "C14663",
-        "x": 778.4670001640012,
-        "y": -402.2354,
-        "rotation": 0,
-        "padCount": 2,
-        "primitiveId": "b26ef31ace7a2219",
-        "pads": [
-          {
-            "number": "2",
-            "net": "GND",
-            "primitiveId": "e14"
-          },
-          {
-            "number": "1",
-            "net": "VBUS",
-            "primitiveId": "e15"
-          }
-        ]
-      },
-      {
-        "designator": "C3",
         "supplierId": "C15850",
-        "x": 1103.5460002050152,
+        "x": 799.0530000000007,
         "y": -402.23539999999986,
         "rotation": 0,
         "padCount": 2,
-        "primitiveId": "4a06e8052369446c",
+        "primitiveId": "ddab612870adcccc",
         "pads": [
           {
             "number": "2",
@@ -839,13 +906,13 @@
         ]
       },
       {
-        "designator": "C4",
+        "designator": "C3",
         "supplierId": "C14663",
-        "x": 1263.2590003690166,
-        "y": -402.23540000000014,
+        "x": 1124.1280001640025,
+        "y": -402.2354,
         "rotation": 0,
         "padCount": 2,
-        "primitiveId": "ddbe61e0f3cfa3ee",
+        "primitiveId": "4578f5278d9ff9af",
         "pads": [
           {
             "number": "2",
@@ -860,13 +927,34 @@
         ]
       },
       {
+        "designator": "C4",
+        "supplierId": "C14663",
+        "x": 1263.2590003690166,
+        "y": -402.23540000000014,
+        "rotation": 0,
+        "padCount": 2,
+        "primitiveId": "80f5c2b49001e572",
+        "pads": [
+          {
+            "number": "2",
+            "net": "GND",
+            "primitiveId": "e14"
+          },
+          {
+            "number": "1",
+            "net": "VBUS",
+            "primitiveId": "e15"
+          }
+        ]
+      },
+      {
         "designator": "J1",
         "supplierId": "C55111723",
         "x": 192.00699999999983,
         "y": -402.2354,
         "rotation": 0,
         "padCount": 20,
-        "primitiveId": "604af6a5e79e60e4",
+        "primitiveId": "0859a9373c6c866c",
         "pads": [
           {
             "number": "4",
@@ -977,7 +1065,7 @@
         "y": -402.2354,
         "rotation": 0,
         "padCount": 2,
-        "primitiveId": "15ca1a1da3185752",
+        "primitiveId": "d0b98f50a338c96f",
         "pads": [
           {
             "number": "2",
@@ -998,7 +1086,7 @@
         "y": -259.8408999999996,
         "rotation": 0,
         "padCount": 2,
-        "primitiveId": "77e66b20383fc53d",
+        "primitiveId": "79bf692a04b08d23",
         "pads": [
           {
             "number": "2",
@@ -1015,11 +1103,11 @@
       {
         "designator": "U1",
         "supplierId": "C404027",
-        "x": 930.7155002050149,
+        "x": 971.8835000000013,
         "y": -259.84090000000003,
         "rotation": 0,
         "padCount": 5,
-        "primitiveId": "e0296a2e9aaa72e8",
+        "primitiveId": "ca674b4038a3c4cb",
         "pads": [
           {
             "number": "5",
@@ -1091,43 +1179,43 @@
       "units": "mil",
       "placements": {
         "J1": {
-          "x": 400,
+          "x": 180,
           "y": 150,
           "rotation": 0
         },
         "U1": {
-          "x": 400,
-          "y": 400,
+          "x": 1000,
+          "y": 1000,
           "rotation": 0
         },
         "C1": {
-          "x": 200,
-          "y": 400,
-          "rotation": 0
-        },
-        "C3": {
-          "x": 600,
-          "y": 400,
+          "x": 1000,
+          "y": 870,
           "rotation": 0
         },
         "C2": {
-          "x": 295,
-          "y": 505,
+          "x": 820,
+          "y": 1000,
+          "rotation": 0
+        },
+        "C3": {
+          "x": 1160,
+          "y": 1000,
           "rotation": 0
         },
         "C4": {
-          "x": 650,
-          "y": 505,
+          "x": 1000,
+          "y": 1170,
           "rotation": 0
         },
         "R1": {
-          "x": 150,
-          "y": 150,
+          "x": 800,
+          "y": 1200,
           "rotation": 0
         },
         "R2": {
-          "x": 650,
-          "y": 150,
+          "x": 1200,
+          "y": 1200,
           "rotation": 0
         }
       },
@@ -1176,9 +1264,9 @@
       "layerName": "Board Outline Layer",
       "bounds": {
         "left": 0,
-        "right": 800,
+        "right": 1400,
         "bottom": 0,
-        "top": 600
+        "top": 1300
       },
       "units": "mil",
       "keepouts": [],
@@ -1186,16 +1274,16 @@
       "antennaCheck": null,
       "saved": true,
       "limitations": [
-        "Rectangular 800 x 600 mil outline; mechanical fit is unverified.",
+        "Rectangular 1400 x 1300 mil outline; mechanical fit is unverified.",
         "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
       ]
     },
     "routing": {
       "jobId": "autoroute-1",
       "terminalState": "completed",
-      "elapsedMs": 7593,
+      "elapsedMs": 13755,
       "routingCompleted": true,
-      "trackCount": 64,
+      "trackCount": 78,
       "viaCount": 1,
       "requestedNets": [
         "3V3",
@@ -1284,71 +1372,85 @@
       "saved": true
     },
     "copperNets": {
-      "cf223a75965f5259": "3V3",
-      "72fe6f57cc4da995": "3V3",
-      "8d2c4b8f97f9d6c8": "3V3",
-      "f3cfa916b6222d47": "3V3",
-      "b731717be473f217": "3V3",
-      "3bd4bee02dca5e78": "3V3",
-      "d53bd26d9ed14c69": "GND",
-      "fbfc2877842a52b7": "GND",
-      "783035aedf7b6bff": "GND",
-      "b978917b3062adea": "VBUS",
-      "918fcb46991a2498": "VBUS",
-      "0044b1320bcf1d3d": "VBUS",
-      "64b4ea61cfb311ca": "VBUS",
-      "41cb6dcca9abb122": "VBUS",
-      "3c5dce20c7c4fae4": "VBUS",
-      "ba4c8d0fc4f834d3": "VBUS",
-      "7a5d76c1ea830b45": "VBUS",
-      "e42bf11c86fc41d3": "VBUS",
-      "e53455f06d080d53": "VBUS",
-      "74283cf5e9059251": "VBUS",
-      "ec304c88520588b7": "VBUS",
-      "10746652e6749cc6": "VBUS",
-      "e12c4ae1c8744a50": "VBUS",
-      "2100314e6cc16ed8": "GND",
-      "e52ed66700ff9db6": "GND",
-      "52be64f4c8170cd0": "GND",
-      "be3eb421f500d911": "GND",
-      "df6bea46edbdf586": "GND",
-      "ab552b2ece3ddd24": "GND",
-      "b702982b0930d636": "GND",
-      "ae90c9c727432760": "CC1",
-      "14a07d1c2ec49eb6": "CC1",
-      "5be38f22336607c0": "CC1",
-      "0c692898923e7caa": "CC1",
-      "9cb12c2daaa5cede": "CC1",
-      "0c47f970bad0d897": "CC1",
-      "46f27e37efd8728f": "VBUS",
-      "595da38e1248f1bd": "VBUS",
-      "b201b255259a727b": "VBUS",
-      "95679fdbac0fe9f5": "VBUS",
-      "615e0f3c7e9abda7": "VBUS",
-      "f309feb3ecb36e35": "VBUS",
-      "a3d76457125f9421": "CC2",
-      "0dc248ed045824fc": "CC2",
-      "58d2a01aac9484d5": "CC2",
-      "8d084ce774c198cd": "CC2",
-      "172ffab783f4f891": "CC2",
-      "c8694af34bb628df": "GND",
-      "6a6c5cb932a0c8dc": "GND",
-      "13b4a0728262ee08": "GND",
-      "902144942a1e048d": "GND",
-      "d68170230ea94145": "GND",
-      "a5218c5d306fb24e": "GND",
-      "2c68db847b8aaba9": "GND",
-      "8e411837dc0b05c2": "GND",
-      "8c1739987af81f5a": "GND",
-      "83cd897b5c6d5d7d": "GND",
-      "4f7957c14dc4c920": "GND",
-      "d7dfb7a2bf653f75": "GND",
-      "f9549bea9564310c": "GND",
-      "6a25ab9e17057300": "GND",
-      "4c7d2227d653d617": "GND",
-      "e9ccf4b02a91f4ca": "GND",
-      "f3c49791e3cefb99": "GND",
-      "b4289f0c1e5b813a": "CC1"
+      "5be5a4b74a6d70e8": "3V3",
+      "b38df749ae5819ef": "3V3",
+      "7b14ab8241ef6682": "3V3",
+      "ff8487f93ceb2763": "3V3",
+      "838c244b9b57fa0e": "GND",
+      "f23e1646a66d3f1b": "3V3",
+      "313b6107e555fb13": "3V3",
+      "363543d3c5027231": "3V3",
+      "677b211fa88d8a6e": "3V3",
+      "ef1ef059f8eef816": "3V3",
+      "cb5fd523a887702b": "GND",
+      "57a8f3a599b661f8": "GND",
+      "6b8bfe5427b431bc": "VBUS",
+      "2b228f11f623e885": "VBUS",
+      "c54f133ecd24b116": "VBUS",
+      "d34523651b3fb1a0": "VBUS",
+      "48efd3c3f6e0e603": "VBUS",
+      "d77afc654cb88b3e": "VBUS",
+      "ee9a50b63e5676ac": "VBUS",
+      "9c927449d6839125": "VBUS",
+      "ac5068ba3cc14348": "VBUS",
+      "cc9cf90e901792cb": "VBUS",
+      "4544e07eac39d9a0": "VBUS",
+      "18e473e0cbfc9932": "VBUS",
+      "4dbd8b4d8af60c59": "VBUS",
+      "cbb011c09fbb3d10": "VBUS",
+      "3dbc4e5e1e83aae0": "VBUS",
+      "caf56d4adbd4607f": "VBUS",
+      "61011cb43b633147": "VBUS",
+      "d510a2858a32e70e": "VBUS",
+      "2a4d85fa68f96530": "VBUS",
+      "009dbaec20e3651c": "VBUS",
+      "36600d647e75de12": "GND",
+      "0f8d1bd8052c6780": "VBUS",
+      "21daff72542c16c2": "GND",
+      "4ae96a56b03de8af": "GND",
+      "538dbe2358068c2f": "CC1",
+      "290c7aba42689659": "CC1",
+      "a57fc4d9fbf8ab26": "CC1",
+      "4b389228f6866c7f": "GND",
+      "0d6dadae5751bf79": "GND",
+      "c8fa04c6a22a3e6c": "GND",
+      "1679803924ffad2e": "GND",
+      "8e7af29513ac57ef": "GND",
+      "90afb55c46130fe0": "GND",
+      "2fab473ac34d691e": "GND",
+      "f8ca42462a08b20d": "GND",
+      "728c79bc06d1b252": "GND",
+      "a6787924ded5f65d": "GND",
+      "9442a76b0817f8de": "GND",
+      "a2a1175631b36901": "CC2",
+      "b228a38dc112dcff": "CC2",
+      "f611baf51aa6fed2": "GND",
+      "9cb2f2fe734e02a6": "GND",
+      "b6ba03f49f29f7b5": "GND",
+      "06f5cb992d195d99": "GND",
+      "f7c9cdc72ceaf355": "GND",
+      "31936f802fb52cbb": "GND",
+      "0b3089a9a0168684": "GND",
+      "3826306dca286f44": "GND",
+      "0731bde19ef02d08": "GND",
+      "6da7c9a86eca9689": "GND",
+      "36058fbaed185137": "CC2",
+      "aa24db6b16d152ea": "CC2",
+      "476964ce84379329": "CC2",
+      "5dc19e9a2b7007c6": "CC2",
+      "c2b6b4319a31621c": "CC2",
+      "790270f275b7a28c": "CC2",
+      "8511a2d721d501cb": "GND",
+      "45e7706d38de773c": "GND",
+      "43644af915b29be2": "GND",
+      "274236e0c2d16843": "GND",
+      "11313328359f809e": "GND",
+      "3a9250a50d183b29": "GND",
+      "e662b4631917c29b": "GND",
+      "5f4dd645ac7cbabf": "GND",
+      "401e30a957709008": "GND",
+      "7fac59fe71bfa4e9": "GND",
+      "8efed80e4cfd57cd": "CC2"
     },
     "keepoutViolations": []
   },
@@ -1361,27 +1463,68 @@
       "gerber": {
         "name": "wish2pcb-provisional-gerber",
         "type": "application/zip",
-        "size": 26492,
-        "sha256": "ef68ffa6d4fe9a813d9a7c7d35d6c8faf52a2cbe7a5eea4a2decab0f35665836",
+        "size": 27015,
+        "sha256": "291321339ae2608ecfd907d36e95178676628d907c59fcb6e8715d9b98930ca7",
         "artifact": "exports/wish2pcb-provisional-gerber"
       },
       "bom": {
         "name": "wish2pcb-provisional-bom.csv",
         "type": "text/csv",
         "size": 1032,
-        "sha256": "4fe524ded712025150c86bda6076a22d6abc3b3f16f8387a09ed63eaa8c34da0",
+        "sha256": "4a7a8945428bfc89193ae4552176a566a7e6f8bdd51da17f5d530753fb39b2b2",
         "artifact": "exports/wish2pcb-provisional-bom.csv"
       },
       "pickAndPlace": {
         "name": "wish2pcb-provisional-pnp",
         "type": "text/csv",
-        "size": 3628,
-        "sha256": "bec1e5f7ccfdac804499c769d1a0ed18cfd49626dcf8cf8fc890ca4a0fd21d7f",
+        "size": 3632,
+        "sha256": "71c12643d579c84ff944e300bc4346d01289a30bb419997eb6d5fa9fce25c5fe",
         "artifact": "exports/wish2pcb-provisional-pnp"
       }
     },
     "validatedForManufacture": false
   },
+  "reopenCheck": {
+    "performed": true,
+    "ok": true,
+    "connectionChecks": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0
+    },
+    "componentSetCheck": {
+      "expected": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "J1",
+        "R1",
+        "R2",
+        "U1"
+      ],
+      "actual": [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "J1",
+        "R1",
+        "R2",
+        "U1"
+      ],
+      "unknownDesignators": [],
+      "ok": true
+    },
+    "drc": {
+      "count": 0
+    },
+    "pcbDrc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "failures": []
+  },
   "status": "manufacturing_exported",
-  "finishedAt": "2026-12-10T11:40:23.395Z"
+  "finishedAt": "2026-12-10T14:55:42.776Z"
 }

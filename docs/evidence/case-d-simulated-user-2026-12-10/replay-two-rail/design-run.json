@@ -1,0 +1,2550 @@
+{
+  "runId": "2026-12-10T14-59-41-324Z-89f94346",
+  "kind": "design",
+  "request": "USB-C 供电的稳压电源板",
+  "of": null,
+  "options": {
+    "mode": "dialogue",
+    "maxEdaAttempts": 3
+  },
+  "status": "manufacturing_exported",
+  "failure": null,
+  "result": {
+    "status": "manufacturing_exported",
+    "requirements": {
+      "schemaVersion": 3,
+      "description": "一块由 USB-C 供电、可同时输出 5V 和 3.3V 两路电压的紧凑型稳压电源板，用于给单片机和小模块供电。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": [
+          5,
+          3.3
+        ]
+      },
+      "functions": [
+        {
+          "type": "regulated_power_supply",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "a4f7d9b3-8e0f-43a0-a558-442b28068485"
+    },
+    "execution": {
+      "status": "manufacturing_exported",
+      "wroteToEda": true,
+      "writeAttempted": true,
+      "runId": "2026-12-10T14-58-47-617Z-5e123cd2-efcd-4377-9d1c-765b34fa5330",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T14-58-47-617Z-5e123cd2-efcd-4377-9d1c-765b34fa5330",
+      "project": {
+        "uuid": "8fd56aa530bc441f975544fff8d8fb67",
+        "name": "wish2pcb design mxhomxkp",
+        "friendlyName": "wish2pcb design mxhomxkp",
+        "reused": false,
+        "reuseSkipped": null,
+        "previousProjectUuid": "33492ed5c3804c6d81df57933475a28d",
+        "schematicUuid": "fb489f74271b599b",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "pageUuid": "69e23fba63a5af54"
+      },
+      "verification": {
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "J1",
+            "R1",
+            "R2",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "J1",
+            "R1",
+            "R2",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "connectionChecks": {
+          "total": 33,
+          "passed": 33,
+          "failed": 0
+        },
+        "netlist": {
+          "J1": {
+            "1": "GND",
+            "2": "GND",
+            "3": "GND",
+            "4": "GND",
+            "B1": "GND",
+            "B4": "5V",
+            "B5": "CC2",
+            "B6": "",
+            "B7": "",
+            "B8": "",
+            "B9": "5V",
+            "B12": "GND",
+            "A12": "GND",
+            "A9": "5V",
+            "A8": "",
+            "A7": "",
+            "A6": "",
+            "A5": "CC1",
+            "A4": "5V",
+            "A1": "GND"
+          },
+          "U1": {
+            "1": "5V",
+            "2": "GND",
+            "3": "5V",
+            "4": "",
+            "5": "3V3"
+          },
+          "C1": {
+            "1": "5V",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "3V3",
+            "2": "GND"
+          },
+          "R1": {
+            "1": "CC1",
+            "2": "GND"
+          },
+          "R2": {
+            "1": "CC2",
+            "2": "GND"
+          }
+        },
+        "schematicDrcCount": 0,
+        "saved": true,
+        "persisted": {
+          "ok": true,
+          "value": {
+            "notApplicable": true,
+            "waitedMs": 0
+          }
+        }
+      },
+      "netlist": {
+        "J1": {
+          "1": "GND",
+          "2": "GND",
+          "3": "GND",
+          "4": "GND",
+          "B1": "GND",
+          "B4": "5V",
+          "B5": "CC2",
+          "B6": "",
+          "B7": "",
+          "B8": "",
+          "B9": "5V",
+          "B12": "GND",
+          "A12": "GND",
+          "A9": "5V",
+          "A8": "",
+          "A7": "",
+          "A6": "",
+          "A5": "CC1",
+          "A4": "5V",
+          "A1": "GND"
+        },
+        "U1": {
+          "1": "5V",
+          "2": "GND",
+          "3": "5V",
+          "4": "",
+          "5": "3V3"
+        },
+        "C1": {
+          "1": "5V",
+          "2": "GND"
+        },
+        "C2": {
+          "1": "3V3",
+          "2": "GND"
+        },
+        "R1": {
+          "1": "CC1",
+          "2": "GND"
+        },
+        "R2": {
+          "1": "CC2",
+          "2": "GND"
+        }
+      },
+      "pcb": {
+        "boardName": "Board1_1",
+        "pcbUuid": "9d0866db902e67da",
+        "createdBoard": true,
+        "createdPcb": true,
+        "imported": true,
+        "componentCount": 6,
+        "componentRefs": [
+          "C1",
+          "C2",
+          "J1",
+          "R1",
+          "R2",
+          "U1"
+        ],
+        "padSummary": [
+          {
+            "designator": "C1",
+            "supplierId": "C15850",
+            "x": 484.00700000000035,
+            "y": -290.55190000000044,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "3cec1d8bbb51c305",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "1",
+                "net": "5V",
+                "primitiveId": "e16"
+              }
+            ]
+          },
+          {
+            "designator": "C2",
+            "supplierId": "C15849",
+            "x": 643.7200001640008,
+            "y": -290.5519000000003,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "e84b984961c2debf",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "3V3",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "J1",
+            "supplierId": "C55111723",
+            "x": 192.00699999999983,
+            "y": -290.5519000000003,
+            "rotation": 0,
+            "padCount": 20,
+            "primitiveId": "33ba98833d6dc5b7",
+            "pads": [
+              {
+                "number": "4",
+                "net": "GND",
+                "primitiveId": "e33"
+              },
+              {
+                "number": "3",
+                "net": "GND",
+                "primitiveId": "e34"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e35"
+              },
+              {
+                "number": "1",
+                "net": "GND",
+                "primitiveId": "e36"
+              },
+              {
+                "number": "B12",
+                "net": "GND",
+                "primitiveId": "e37"
+              },
+              {
+                "number": "B9",
+                "net": "5V",
+                "primitiveId": "e38"
+              },
+              {
+                "number": "B8",
+                "net": "",
+                "primitiveId": "e39"
+              },
+              {
+                "number": "B7",
+                "net": "",
+                "primitiveId": "e40"
+              },
+              {
+                "number": "B6",
+                "net": "",
+                "primitiveId": "e41"
+              },
+              {
+                "number": "B5",
+                "net": "CC2",
+                "primitiveId": "e42"
+              },
+              {
+                "number": "B4",
+                "net": "5V",
+                "primitiveId": "e43"
+              },
+              {
+                "number": "B1",
+                "net": "GND",
+                "primitiveId": "e44"
+              },
+              {
+                "number": "A12",
+                "net": "GND",
+                "primitiveId": "e45"
+              },
+              {
+                "number": "A9",
+                "net": "5V",
+                "primitiveId": "e46"
+              },
+              {
+                "number": "A8",
+                "net": "",
+                "primitiveId": "e47"
+              },
+              {
+                "number": "A7",
+                "net": "",
+                "primitiveId": "e48"
+              },
+              {
+                "number": "A6",
+                "net": "",
+                "primitiveId": "e49"
+              },
+              {
+                "number": "A5",
+                "net": "CC1",
+                "primitiveId": "e50"
+              },
+              {
+                "number": "A4",
+                "net": "5V",
+                "primitiveId": "e51"
+              },
+              {
+                "number": "A1",
+                "net": "GND",
+                "primitiveId": "e52"
+              }
+            ]
+          },
+          {
+            "designator": "R1",
+            "supplierId": "C23186",
+            "x": 780.6610002050132,
+            "y": -290.5519000000003,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "c75df57f7ec66b5b",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "CC1",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R2",
+            "supplierId": "C23186",
+            "x": 915.4080002050124,
+            "y": -290.55190000000044,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "fe2cbe9f0f103e19",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "CC2",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "U1",
+            "supplierId": "C404027",
+            "x": 1065.462500205013,
+            "y": -290.55190000000033,
+            "rotation": 0,
+            "padCount": 5,
+            "primitiveId": "da6d05c6627ee610",
+            "pads": [
+              {
+                "number": "5",
+                "net": "3V3",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "4",
+                "net": "",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "3",
+                "net": "5V",
+                "primitiveId": "e16"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e17"
+              },
+              {
+                "number": "1",
+                "net": "5V",
+                "primitiveId": "e18"
+              }
+            ]
+          }
+        ],
+        "importDrc": {
+          "state": "failed",
+          "totalCount": 26,
+          "groups": [
+            {
+              "name": "Clearance Error",
+              "count": 0
+            },
+            {
+              "name": "Clearance Error in the same footprint",
+              "count": 0
+            },
+            {
+              "name": "Physical Error",
+              "count": 0
+            },
+            {
+              "name": "Differential Pair Error",
+              "count": 0
+            },
+            {
+              "name": "Connection Error",
+              "count": 5
+            },
+            {
+              "name": "Netlist Error",
+              "count": 0
+            },
+            {
+              "name": "Panel Interference",
+              "count": 0
+            },
+            {
+              "name": "Creepage Error",
+              "count": 0
+            }
+          ]
+        },
+        "placement": {
+          "units": "mil",
+          "placements": {
+            "J1": {
+              "x": 200,
+              "y": 150,
+              "rotation": 0
+            },
+            "U1": {
+              "x": 450,
+              "y": 350,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 450,
+              "y": 240,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 300,
+              "y": 350,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 550,
+              "y": 450,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 550,
+              "y": 520,
+              "rotation": 0
+            }
+          },
+          "saved": true,
+          "drcBeforeRouting": {
+            "state": "failed",
+            "totalCount": 26,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 5
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          }
+        },
+        "outline": {
+          "layerId": 11,
+          "layerName": "Board Outline Layer",
+          "bounds": {
+            "left": 0,
+            "right": 700,
+            "bottom": 0,
+            "top": 600
+          },
+          "units": "mil",
+          "keepouts": [],
+          "keepoutRegions": [],
+          "antennaCheck": null,
+          "saved": true,
+          "limitations": [
+            "Rectangular 700 x 600 mil outline; mechanical fit is unverified.",
+            "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
+          ]
+        },
+        "routing": {
+          "jobId": "autoroute-1",
+          "terminalState": "completed",
+          "elapsedMs": 7645,
+          "routingCompleted": true,
+          "trackCount": 54,
+          "viaCount": 1,
+          "requestedNets": [
+            "3V3",
+            "5V",
+            "CC1",
+            "CC2",
+            "GND"
+          ],
+          "preDrc": {
+            "state": "failed",
+            "totalCount": 26,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 5
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          },
+          "postDrc": {
+            "state": "passed",
+            "totalCount": 0,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 0
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ],
+            "violations": []
+          },
+          "saved": true
+        },
+        "copperNets": {
+          "adc85ccf361dbf69": "5V",
+          "ba7110f5f281f2ca": "5V",
+          "9372bb22bd86e5e8": "5V",
+          "b994c545f0ec1bdf": "5V",
+          "07f76b0f5a1a0d73": "5V",
+          "4c94e5b6eb00a887": "5V",
+          "8bd35a78ac5a058f": "5V",
+          "4aaa678cd5f449de": "5V",
+          "0a1f06f9aeaf18d1": "5V",
+          "9cabd9ad5bfe8430": "5V",
+          "4270587b582a45c1": "GND",
+          "1389654749d734cb": "GND",
+          "7fd598e361b10c47": "GND",
+          "5556bcd7b397f4c9": "GND",
+          "26f5d2c081a80494": "CC2",
+          "a321e8aa7a2cbb4b": "CC2",
+          "8e7fe4d95d07c80e": "CC2",
+          "6e2b88df863b2c50": "CC2",
+          "b8cab396e5dd8c5c": "CC2",
+          "48ca24051be2ba80": "5V",
+          "85cff4a3cf894a7d": "5V",
+          "ee5b041f80fd1c27": "5V",
+          "ceff876b2cfce030": "3V3",
+          "0ed807406111b6e4": "3V3",
+          "72ff7068ee32cc5c": "GND",
+          "ebe6a31d0d85fdc2": "GND",
+          "01516d9ce9767a20": "GND",
+          "11ca7caae7b2bd5f": "GND",
+          "8d7070353ee7e84f": "GND",
+          "02e451d23ec57f06": "GND",
+          "45ff29f404a10ab4": "GND",
+          "999a524cdb9c74fa": "GND",
+          "d09f48d70d0280d2": "GND",
+          "66389c5c0019871f": "GND",
+          "de65ec5e594b6b81": "GND",
+          "9c5646ea1d76d71a": "GND",
+          "27865f849923ad6c": "GND",
+          "8d2dce48ed36c0b8": "GND",
+          "41dd8fd8195ebb49": "GND",
+          "1d870cacfa8465b9": "GND",
+          "90aa4775c4ed9e20": "CC1",
+          "2c3f794f66253241": "CC1",
+          "f59b29cee2cee2a5": "GND",
+          "e7e08350686020a9": "GND",
+          "840138eafd9fac86": "GND",
+          "31535623085f1120": "GND",
+          "3a674125a2b1b232": "GND",
+          "8e16520ce03d42e8": "GND",
+          "133eb2270fffa0d1": "CC1",
+          "4849f7c7c53b8eaf": "CC1",
+          "dc606cb29b8ee188": "CC1",
+          "268460d2a9b7cdd5": "CC1",
+          "16328a631bb087b1": "CC1",
+          "7a9cba3c1feee31e": "CC1",
+          "4c905bb3fe3917ef": "CC1"
+        },
+        "keepoutViolations": []
+      },
+      "manufacturing": {
+        "drc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "files": {
+          "gerber": {
+            "name": "wish2pcb-provisional-gerber",
+            "type": "application/zip",
+            "size": 25685,
+            "sha256": "8ecbd09a980cb9b9a89dd8f8845c75678bd82e224fbd91dcfe327c7262e3ec9f",
+            "artifact": "exports/wish2pcb-provisional-gerber"
+          },
+          "bom": {
+            "name": "wish2pcb-provisional-bom.csv",
+            "type": "text/csv",
+            "size": 1012,
+            "sha256": "33443b50a76b187508dafa48a90b27bd6d77771ddfc27256aa7f479848269290",
+            "artifact": "exports/wish2pcb-provisional-bom.csv"
+          },
+          "pickAndPlace": {
+            "name": "wish2pcb-provisional-pnp",
+            "type": "text/csv",
+            "size": 2794,
+            "sha256": "ca0ab28081618c0dab3202b6e6ae9f7e9438c8ad4352dc2859d6e71d42fa801d",
+            "artifact": "exports/wish2pcb-provisional-pnp"
+          }
+        },
+        "validatedForManufacture": false
+      },
+      "reopenCheck": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 33,
+          "passed": 33,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "J1",
+            "R1",
+            "R2",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "J1",
+            "R1",
+            "R2",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      },
+      "scope": {
+        "schematicCreated": true,
+        "schematicVerified": true,
+        "pcbCreated": true,
+        "boardOutlineCreated": true,
+        "routingCompleted": true,
+        "pcbVerified": true,
+        "keepoutClean": true,
+        "manufacturingExports": true,
+        "productionReady": false,
+        "reopenReadback": true
+      },
+      "requirementChecks": {
+        "ok": true,
+        "checks": [
+          {
+            "id": "functions[0]",
+            "text": "功能 0：regulated_power_supply × 1",
+            "ok": true,
+            "evidence": "由 J1、U1、C1、C2、R1、R2 实现"
+          },
+          {
+            "id": "power.输出电压",
+            "text": "输出电压 5 V、3.3 V",
+            "ok": true,
+            "evidence": "5V（5 V，7 个引脚）、3V3（3.3 V，2 个引脚）"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "runId": "2026-12-10T14-58-47-617Z-5e123cd2-efcd-4377-9d1c-765b34fa5330",
+          "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T14-58-47-617Z-5e123cd2-efcd-4377-9d1c-765b34fa5330",
+          "project": {
+            "uuid": "8fd56aa530bc441f975544fff8d8fb67",
+            "friendlyName": "wish2pcb design mxhomxkp"
+          },
+          "cleanup": null,
+          "rollback": null,
+          "scopeCheck": null,
+          "error": null
+        }
+      ],
+      "design": {
+        "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+        "rails": [
+          {
+            "net": "5V",
+            "voltageV": 5
+          },
+          {
+            "net": "3V3",
+            "voltageV": 3.3
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "J1",
+                "U1",
+                "C1",
+                "C2",
+                "R1",
+                "R2"
+              ]
+            }
+          ],
+          "connections": []
+        },
+        "passives": [
+          {
+            "ref": "C1",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 10000000,
+            "package": "0805",
+            "minVoltageV": 10,
+            "supplierPart": "C15850",
+            "name": "CL21A106KAYNNNE_C15850"
+          },
+          {
+            "ref": "C2",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 1000000,
+            "package": "0603",
+            "minVoltageV": 6.6,
+            "supplierPart": "C15849",
+            "name": "CL10A105KB8NNNC"
+          },
+          {
+            "ref": "R1",
+            "kind": "resistor",
+            "ohms": 5100,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C23186",
+            "name": "0603WAF5101T5E"
+          },
+          {
+            "ref": "R2",
+            "kind": "resistor",
+            "ohms": 5100,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C23186",
+            "name": "0603WAF5101T5E"
+          }
+        ],
+        "catalogUsed": [
+          "C55111723",
+          "C404027"
+        ],
+        "unaudited": [
+          "C55111723"
+        ],
+        "history": [
+          {
+            "stage": "circuit",
+            "attempt": 1,
+            "errors": []
+          },
+          {
+            "stage": "layout",
+            "attempt": 1,
+            "errors": []
+          }
+        ],
+        "changePlan": null,
+        "declaredChanges": null
+      },
+      "designPlan": {
+        "schema": "wish2pcb.design-ir",
+        "version": 1,
+        "designId": "model-designed-mxhomthb",
+        "templateId": "model-designed-v1",
+        "blocks": [
+          {
+            "id": "design",
+            "type": "model_designed",
+            "componentRefs": [
+              "J1",
+              "U1",
+              "C1",
+              "C2",
+              "R1",
+              "R2"
+            ],
+            "ports": {}
+          }
+        ],
+        "rails": [
+          {
+            "name": "5V",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          }
+        ],
+        "nets": [
+          {
+            "name": "5V",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          },
+          {
+            "name": "GND",
+            "kind": "ground"
+          },
+          {
+            "name": "CC1",
+            "kind": "signal"
+          },
+          {
+            "name": "CC2",
+            "kind": "signal"
+          }
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "supplierPart": "C55111723",
+            "placement": {
+              "x": 165,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "A1",
+                "netlistPins": [
+                  "A1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "A4",
+                "netlistPins": [
+                  "A4"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "A5",
+                "netlistPins": [
+                  "A5"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "A6",
+                "netlistPins": [
+                  "A6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A7",
+                "netlistPins": [
+                  "A7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A8",
+                "netlistPins": [
+                  "A8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A9",
+                "netlistPins": [
+                  "A9"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "A12",
+                "netlistPins": [
+                  "A12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B1",
+                "netlistPins": [
+                  "B1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B4",
+                "netlistPins": [
+                  "B4"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "B5",
+                "netlistPins": [
+                  "B5"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "B6",
+                "netlistPins": [
+                  "B6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B7",
+                "netlistPins": [
+                  "B7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B8",
+                "netlistPins": [
+                  "B8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B9",
+                "netlistPins": [
+                  "B9"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "B12",
+                "netlistPins": [
+                  "B12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "supplierPart": "C404027",
+            "placement": {
+              "x": 1020,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "5",
+                "netlistPins": [
+                  "5"
+                ],
+                "type": "net",
+                "net": "3V3"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "supplierPart": "C15850",
+            "placement": {
+              "x": 365,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "5V"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "supplierPart": "C15849",
+            "placement": {
+              "x": 525,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 685,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 845,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "pcb": {
+          "units": "mil",
+          "outline": {
+            "left": 0,
+            "right": 700,
+            "bottom": 0,
+            "top": 600
+          },
+          "placements": {
+            "J1": {
+              "x": 200,
+              "y": 150,
+              "rotation": 0
+            },
+            "U1": {
+              "x": 450,
+              "y": 350,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 450,
+              "y": 240,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 300,
+              "y": 350,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 550,
+              "y": 450,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 550,
+              "y": 520,
+              "rotation": 0
+            }
+          },
+          "routeNets": [
+            "3V3",
+            "5V",
+            "CC1",
+            "CC2",
+            "GND"
+          ],
+          "keepouts": []
+        },
+        "scope": {
+          "level": "schematic_and_pcb",
+          "designStatus": "provisional",
+          "unresolved": [
+            "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+            "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+            "本 IR 不表示可投板或已完成实板验证。"
+          ]
+        },
+        "source": {
+          "designer": "model",
+          "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+          "bindings": {
+            "functions": [
+              {
+                "index": 0,
+                "refs": [
+                  "J1",
+                  "U1",
+                  "C1",
+                  "C2",
+                  "R1",
+                  "R2"
+                ]
+              }
+            ],
+            "connections": []
+          }
+        }
+      }
+    },
+    "clarifications": [
+      {
+        "questions": [
+          "这块 USB-C 供电的稳压电源板需要输出的电压是多少（例如 3.3V、5V、可调）？请给出目标输出电压，确认后我再选型稳压器并完成设计。"
+        ],
+        "missing": [
+          "design_info"
+        ],
+        "answer": "我想输出 5V 和 3.3V 两路，平时给单片机和小模块供电用；电流够用就行，具体要多大我不清楚，你按常见够用的来定。板子尽量小一点、便宜优先。"
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "stage": "circuit",
+      "attempt": 1,
+      "output": {
+        "summary": "",
+        "questions": [
+          "这块 USB-C 供电的稳压电源板需要输出的电压是多少（例如 3.3V、5V、可调）？请给出目标输出电压，确认后我再选型稳压器并完成设计。"
+        ],
+        "power": [],
+        "nets": [],
+        "components": [],
+        "bindings": {
+          "functions": [],
+          "connections": []
+        }
+      },
+      "errors": []
+    },
+    {
+      "stage": "circuit",
+      "attempt": 1,
+      "output": {
+        "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+        "questions": [],
+        "power": [
+          {
+            "net": "5V",
+            "voltageV": 5
+          },
+          {
+            "net": "3V3",
+            "voltageV": 3.3
+          }
+        ],
+        "nets": [
+          "5V",
+          "3V3",
+          "GND",
+          "CC1",
+          "CC2"
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "part": {
+              "supplierPart": "C55111723",
+              "kind": null,
+              "value": null,
+              "package": null
+            },
+            "connections": [
+              {
+                "pin": "A1",
+                "net": "GND"
+              },
+              {
+                "pin": "A4",
+                "net": "5V"
+              },
+              {
+                "pin": "A5",
+                "net": "CC1"
+              },
+              {
+                "pin": "A6",
+                "net": null
+              },
+              {
+                "pin": "A7",
+                "net": null
+              },
+              {
+                "pin": "A8",
+                "net": null
+              },
+              {
+                "pin": "A9",
+                "net": "5V"
+              },
+              {
+                "pin": "A12",
+                "net": "GND"
+              },
+              {
+                "pin": "B1",
+                "net": "GND"
+              },
+              {
+                "pin": "B4",
+                "net": "5V"
+              },
+              {
+                "pin": "B5",
+                "net": "CC2"
+              },
+              {
+                "pin": "B6",
+                "net": null
+              },
+              {
+                "pin": "B7",
+                "net": null
+              },
+              {
+                "pin": "B8",
+                "net": null
+              },
+              {
+                "pin": "B9",
+                "net": "5V"
+              },
+              {
+                "pin": "B12",
+                "net": "GND"
+              },
+              {
+                "pin": "1",
+                "net": "GND"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "GND"
+              },
+              {
+                "pin": "4",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "part": {
+              "supplierPart": "C404027",
+              "kind": null,
+              "value": null,
+              "package": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "5V"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "5V"
+              },
+              {
+                "pin": "4",
+                "net": null
+              },
+              {
+                "pin": "5",
+                "net": "3V3"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "0805"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "5V"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "1uF",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC1"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC2"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "J1",
+                "U1",
+                "C1",
+                "C2",
+                "R1",
+                "R2"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      },
+      "errors": []
+    },
+    {
+      "stage": "layout",
+      "attempt": 1,
+      "output": {
+        "outline": {
+          "left": 0,
+          "right": 700,
+          "bottom": 0,
+          "top": 600
+        },
+        "keepouts": [],
+        "placements": [
+          {
+            "ref": "J1",
+            "x": 200,
+            "y": 150,
+            "rotation": 0
+          },
+          {
+            "ref": "U1",
+            "x": 450,
+            "y": 350,
+            "rotation": 0
+          },
+          {
+            "ref": "C1",
+            "x": 450,
+            "y": 240,
+            "rotation": 0
+          },
+          {
+            "ref": "C2",
+            "x": 300,
+            "y": 350,
+            "rotation": 0
+          },
+          {
+            "ref": "R1",
+            "x": 550,
+            "y": 450,
+            "rotation": 0
+          },
+          {
+            "ref": "R2",
+            "x": 550,
+            "y": 520,
+            "rotation": 0
+          }
+        ]
+      },
+      "errors": []
+    }
+  ],
+  "dialogue": {
+    "request": "USB-C 供电的稳压电源板",
+    "rounds": [
+      {
+        "questions": [
+          "请确认稳压电源板的输出电压是多少（以及所需输出电流）？"
+        ],
+        "answer": "我想输出 5V 和 3.3V 两路，平时给单片机和小模块供电用；电流够用就行，具体要多大我不清楚，你按常见够用的来定。板子尽量小一点、便宜优先。"
+      }
+    ],
+    "mismatches": [
+      {
+        "round": 0,
+        "questions": [
+          "这块 USB-C 供电的稳压电源板需要输出的电压是多少（例如 3.3V、5V、可调）？请给出目标输出电压，确认后我再选型稳压器并完成设计。"
+        ],
+        "recorded": [
+          "请确认稳压电源板的输出电压是多少（以及所需输出电流）？"
+        ]
+      }
+    ]
+  },
+  "delivered": {
+    "project": {
+      "uuid": "8fd56aa530bc441f975544fff8d8fb67",
+      "name": "wish2pcb design mxhomxkp",
+      "friendlyName": "wish2pcb design mxhomxkp",
+      "reused": false,
+      "reuseSkipped": null,
+      "previousProjectUuid": "33492ed5c3804c6d81df57933475a28d",
+      "schematicUuid": "fb489f74271b599b",
+      "schematicName": "Schematic1",
+      "pageName": "P1",
+      "pageUuid": "69e23fba63a5af54"
+    },
+    "pcb": {
+      "pcbUuid": "9d0866db902e67da",
+      "boardName": "Board1_1"
+    },
+    "request": "USB-C 供电的稳压电源板",
+    "requirements": {
+      "schemaVersion": 3,
+      "description": "一块由 USB-C 供电、可同时输出 5V 和 3.3V 两路电压的紧凑型稳压电源板，用于给单片机和小模块供电。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": [
+          5,
+          3.3
+        ]
+      },
+      "functions": [
+        {
+          "type": "regulated_power_supply",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "circuit": {
+      "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+      "questions": [],
+      "power": [
+        {
+          "net": "5V",
+          "voltageV": 5
+        },
+        {
+          "net": "3V3",
+          "voltageV": 3.3
+        }
+      ],
+      "nets": [
+        "5V",
+        "3V3",
+        "GND",
+        "CC1",
+        "CC2"
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "part": {
+            "supplierPart": "C55111723",
+            "kind": null,
+            "value": null,
+            "package": null
+          },
+          "connections": [
+            {
+              "pin": "A1",
+              "net": "GND"
+            },
+            {
+              "pin": "A4",
+              "net": "5V"
+            },
+            {
+              "pin": "A5",
+              "net": "CC1"
+            },
+            {
+              "pin": "A6",
+              "net": null
+            },
+            {
+              "pin": "A7",
+              "net": null
+            },
+            {
+              "pin": "A8",
+              "net": null
+            },
+            {
+              "pin": "A9",
+              "net": "5V"
+            },
+            {
+              "pin": "A12",
+              "net": "GND"
+            },
+            {
+              "pin": "B1",
+              "net": "GND"
+            },
+            {
+              "pin": "B4",
+              "net": "5V"
+            },
+            {
+              "pin": "B5",
+              "net": "CC2"
+            },
+            {
+              "pin": "B6",
+              "net": null
+            },
+            {
+              "pin": "B7",
+              "net": null
+            },
+            {
+              "pin": "B8",
+              "net": null
+            },
+            {
+              "pin": "B9",
+              "net": "5V"
+            },
+            {
+              "pin": "B12",
+              "net": "GND"
+            },
+            {
+              "pin": "1",
+              "net": "GND"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "GND"
+            },
+            {
+              "pin": "4",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "part": {
+            "supplierPart": "C404027",
+            "kind": null,
+            "value": null,
+            "package": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "5V"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "5V"
+            },
+            {
+              "pin": "4",
+              "net": null
+            },
+            {
+              "pin": "5",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "10uF",
+            "package": "0805"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "5V"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "1uF",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC1"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC2"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "bindings": {
+        "functions": [
+          {
+            "index": 0,
+            "refs": [
+              "J1",
+              "U1",
+              "C1",
+              "C2",
+              "R1",
+              "R2"
+            ]
+          }
+        ],
+        "connections": []
+      }
+    },
+    "layout": {
+      "outline": {
+        "left": 0,
+        "right": 700,
+        "bottom": 0,
+        "top": 600
+      },
+      "keepouts": [],
+      "placements": [
+        {
+          "ref": "J1",
+          "x": 200,
+          "y": 150,
+          "rotation": 0
+        },
+        {
+          "ref": "U1",
+          "x": 450,
+          "y": 350,
+          "rotation": 0
+        },
+        {
+          "ref": "C1",
+          "x": 450,
+          "y": 240,
+          "rotation": 0
+        },
+        {
+          "ref": "C2",
+          "x": 300,
+          "y": 350,
+          "rotation": 0
+        },
+        {
+          "ref": "R1",
+          "x": 550,
+          "y": 450,
+          "rotation": 0
+        },
+        {
+          "ref": "R2",
+          "x": 550,
+          "y": 520,
+          "rotation": 0
+        }
+      ]
+    },
+    "passives": [
+      {
+        "ref": "C1",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 10000000,
+        "package": "0805",
+        "minVoltageV": 10,
+        "supplierPart": "C15850",
+        "name": "CL21A106KAYNNNE_C15850"
+      },
+      {
+        "ref": "C2",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 1000000,
+        "package": "0603",
+        "minVoltageV": 6.6,
+        "supplierPart": "C15849",
+        "name": "CL10A105KB8NNNC"
+      },
+      {
+        "ref": "R1",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      },
+      {
+        "ref": "R2",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      }
+    ],
+    "designPlan": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "model-designed-mxhomthb",
+      "templateId": "model-designed-v1",
+      "blocks": [
+        {
+          "id": "design",
+          "type": "model_designed",
+          "componentRefs": [
+            "J1",
+            "U1",
+            "C1",
+            "C2",
+            "R1",
+            "R2"
+          ],
+          "ports": {}
+        }
+      ],
+      "rails": [
+        {
+          "name": "5V",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        }
+      ],
+      "nets": [
+        {
+          "name": "5V",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        },
+        {
+          "name": "GND",
+          "kind": "ground"
+        },
+        {
+          "name": "CC1",
+          "kind": "signal"
+        },
+        {
+          "name": "CC2",
+          "kind": "signal"
+        }
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "supplierPart": "C55111723",
+          "placement": {
+            "x": 165,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "A1",
+              "netlistPins": [
+                "A1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "A4",
+              "netlistPins": [
+                "A4"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "A5",
+              "netlistPins": [
+                "A5"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "A6",
+              "netlistPins": [
+                "A6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A7",
+              "netlistPins": [
+                "A7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A8",
+              "netlistPins": [
+                "A8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A9",
+              "netlistPins": [
+                "A9"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "A12",
+              "netlistPins": [
+                "A12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B1",
+              "netlistPins": [
+                "B1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B4",
+              "netlistPins": [
+                "B4"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "B5",
+              "netlistPins": [
+                "B5"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "B6",
+              "netlistPins": [
+                "B6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B7",
+              "netlistPins": [
+                "B7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B8",
+              "netlistPins": [
+                "B8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B9",
+              "netlistPins": [
+                "B9"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "B12",
+              "netlistPins": [
+                "B12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "supplierPart": "C404027",
+          "placement": {
+            "x": 1020,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "5",
+              "netlistPins": [
+                "5"
+              ],
+              "type": "net",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "supplierPart": "C15850",
+          "placement": {
+            "x": 365,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "5V"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "supplierPart": "C15849",
+          "placement": {
+            "x": 525,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 685,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 845,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "pcb": {
+        "units": "mil",
+        "outline": {
+          "left": 0,
+          "right": 700,
+          "bottom": 0,
+          "top": 600
+        },
+        "placements": {
+          "J1": {
+            "x": 200,
+            "y": 150,
+            "rotation": 0
+          },
+          "U1": {
+            "x": 450,
+            "y": 350,
+            "rotation": 0
+          },
+          "C1": {
+            "x": 450,
+            "y": 240,
+            "rotation": 0
+          },
+          "C2": {
+            "x": 300,
+            "y": 350,
+            "rotation": 0
+          },
+          "R1": {
+            "x": 550,
+            "y": 450,
+            "rotation": 0
+          },
+          "R2": {
+            "x": 550,
+            "y": 520,
+            "rotation": 0
+          }
+        },
+        "routeNets": [
+          "3V3",
+          "5V",
+          "CC1",
+          "CC2",
+          "GND"
+        ],
+        "keepouts": []
+      },
+      "scope": {
+        "level": "schematic_and_pcb",
+        "designStatus": "provisional",
+        "unresolved": [
+          "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+          "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+          "本 IR 不表示可投板或已完成实板验证。"
+        ]
+      },
+      "source": {
+        "designer": "model",
+        "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "J1",
+                "U1",
+                "C1",
+                "C2",
+                "R1",
+                "R2"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      }
+    }
+  }
+}

@@ -1,21 +1,23 @@
 {
-  "projectId": "55b478e3a6dc4d16926c23420fc3380c",
-  "schematicUuid": "7ac2cfec835f4e83",
-  "pageUuid": "ef0e4f69693f9379",
-  "tabId": "ef0e4f69693f9379@55b478e3a6dc4d16926c23420fc3380c",
+  "projectId": "26e9ba424fbb414db095117996a1015c",
+  "schematicUuid": "0abdb056b8dfd122",
+  "pageUuid": "08c0f674c010e1e1",
+  "tabId": "08c0f674c010e1e1@26e9ba424fbb414db095117996a1015c",
   "consistency": {
     "ok": true,
     "timeout": false,
-    "startTime": 1796902905079,
-    "endTime": 1796902905545
+    "startTime": 1796915076282,
+    "endTime": 1796915076468
   },
   "componentDesignators": [
     "J1",
-    "U1",
+    "R1",
+    "R2",
     "C1",
     "C2",
-    "R1",
-    "R2"
+    "U1",
+    "C3",
+    "C4"
   ],
   "netlist": {
     "J1": {
@@ -40,21 +42,6 @@
       "A4": "VBUS",
       "A1": "GND"
     },
-    "U1": {
-      "1": "VBUS",
-      "2": "GND",
-      "3": "VBUS",
-      "4": "",
-      "5": "3V3"
-    },
-    "C1": {
-      "1": "VBUS",
-      "2": "GND"
-    },
-    "C2": {
-      "1": "3V3",
-      "2": "GND"
-    },
     "R1": {
       "1": "CC1",
       "2": "GND"
@@ -62,12 +49,37 @@
     "R2": {
       "1": "CC2",
       "2": "GND"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "3V3"
+    },
+    "C3": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C4": {
+      "1": "3V3",
+      "2": "GND"
     }
   },
   "componentSetCheck": {
     "expected": [
       "C1",
       "C2",
+      "C3",
+      "C4",
       "J1",
       "R1",
       "R2",
@@ -76,6 +88,8 @@
     "actual": [
       "C1",
       "C2",
+      "C3",
+      "C4",
       "J1",
       "R1",
       "R2",
@@ -85,8 +99,8 @@
     "ok": true
   },
   "connectionChecks": {
-    "total": 33,
-    "passed": 33,
+    "total": 37,
+    "passed": 37,
     "failed": 0
   },
   "failures": [],

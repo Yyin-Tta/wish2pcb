@@ -1,0 +1,454 @@
+{
+  "schema": "wish2pcb.design-ir",
+  "version": 1,
+  "designId": "model-designed-mxhomthb",
+  "templateId": "model-designed-v1",
+  "blocks": [
+    {
+      "id": "design",
+      "type": "model_designed",
+      "componentRefs": [
+        "J1",
+        "U1",
+        "C1",
+        "C2",
+        "R1",
+        "R2"
+      ],
+      "ports": {}
+    }
+  ],
+  "rails": [
+    {
+      "name": "5V",
+      "kind": "power",
+      "nominalVoltageV": 5
+    },
+    {
+      "name": "3V3",
+      "kind": "power",
+      "nominalVoltageV": 3.3
+    }
+  ],
+  "nets": [
+    {
+      "name": "5V",
+      "kind": "power",
+      "nominalVoltageV": 5
+    },
+    {
+      "name": "3V3",
+      "kind": "power",
+      "nominalVoltageV": 3.3
+    },
+    {
+      "name": "GND",
+      "kind": "ground"
+    },
+    {
+      "name": "CC1",
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "kind": "signal"
+    }
+  ],
+  "components": [
+    {
+      "ref": "J1",
+      "supplierPart": "C55111723",
+      "placement": {
+        "x": 165,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "A1",
+          "netlistPins": [
+            "A1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "A4",
+          "netlistPins": [
+            "A4"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "A5",
+          "netlistPins": [
+            "A5"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "A6",
+          "netlistPins": [
+            "A6"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A7",
+          "netlistPins": [
+            "A7"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A8",
+          "netlistPins": [
+            "A8"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A9",
+          "netlistPins": [
+            "A9"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "A12",
+          "netlistPins": [
+            "A12"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "B1",
+          "netlistPins": [
+            "B1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "B4",
+          "netlistPins": [
+            "B4"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "B5",
+          "netlistPins": [
+            "B5"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "B6",
+          "netlistPins": [
+            "B6"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B7",
+          "netlistPins": [
+            "B7"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B8",
+          "netlistPins": [
+            "B8"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B9",
+          "netlistPins": [
+            "B9"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "B12",
+          "netlistPins": [
+            "B12"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "3",
+          "netlistPins": [
+            "3"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "4",
+          "netlistPins": [
+            "4"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "U1",
+      "supplierPart": "C404027",
+      "placement": {
+        "x": 1020,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "3",
+          "netlistPins": [
+            "3"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "4",
+          "netlistPins": [
+            "4"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "5",
+          "netlistPins": [
+            "5"
+          ],
+          "type": "net",
+          "net": "3V3"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "supplierPart": "C15850",
+      "placement": {
+        "x": 365,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "5V"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "supplierPart": "C15849",
+      "placement": {
+        "x": 525,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R1",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 685,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 845,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    }
+  ],
+  "pcb": {
+    "units": "mil",
+    "outline": {
+      "left": 0,
+      "right": 700,
+      "bottom": 0,
+      "top": 600
+    },
+    "placements": {
+      "J1": {
+        "x": 200,
+        "y": 150,
+        "rotation": 0
+      },
+      "U1": {
+        "x": 450,
+        "y": 350,
+        "rotation": 0
+      },
+      "C1": {
+        "x": 450,
+        "y": 240,
+        "rotation": 0
+      },
+      "C2": {
+        "x": 300,
+        "y": 350,
+        "rotation": 0
+      },
+      "R1": {
+        "x": 550,
+        "y": 450,
+        "rotation": 0
+      },
+      "R2": {
+        "x": 550,
+        "y": 520,
+        "rotation": 0
+      }
+    },
+    "routeNets": [
+      "3V3",
+      "5V",
+      "CC1",
+      "CC2",
+      "GND"
+    ],
+    "keepouts": []
+  },
+  "scope": {
+    "level": "schematic_and_pcb",
+    "designStatus": "provisional",
+    "unresolved": [
+      "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+      "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+      "本 IR 不表示可投板或已完成实板验证。"
+    ]
+  },
+  "source": {
+    "designer": "model",
+    "summary": "实现一块 USB-C 供电、输出 5V 与 3.3V 的小型稳压电源板。5V 轨直接取自 USB-C 的 VBUS（USB 主机本身提供稳压 5V），这样无需额外 5V 稳压器，体积和成本最低；3.3V 轨由 TLV75533PDBVR 线性稳压器从 5V 降压得到，最大 500mA，适合常见单片机和小模块。USB-C 作为受电端，CC1/CC2 各用 5.1kΩ 下拉到 GND，以请求 5V。5V 输入侧加 10uF 输入电容，3.3V 输出侧加 1uF 输出电容，满足 TLV75533 对输入/输出至少 1uF 的要求。LDO 的 EN 直接接 5V 使能。未添加需求之外的接口。5V 可用电流取决于 USB 电源，3.3V 由 LDO 限制在 500mA 以内。",
+    "bindings": {
+      "functions": [
+        {
+          "index": 0,
+          "refs": [
+            "J1",
+            "U1",
+            "C1",
+            "C2",
+            "R1",
+            "R2"
+          ]
+        }
+      ],
+      "connections": []
+    }
+  }
+}

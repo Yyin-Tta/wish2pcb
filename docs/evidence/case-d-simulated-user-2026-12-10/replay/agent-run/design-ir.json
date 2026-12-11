@@ -1,7 +1,7 @@
 {
   "schema": "wish2pcb.design-ir",
   "version": 1,
-  "designId": "model-designed-mxhhl4tq",
+  "designId": "model-designed-mxhotxxw",
   "templateId": "model-designed-v1",
   "blocks": [
     {
@@ -9,11 +9,13 @@
       "type": "model_designed",
       "componentRefs": [
         "J1",
-        "U1",
+        "R1",
+        "R2",
         "C1",
         "C2",
-        "R1",
-        "R2"
+        "U1",
+        "C3",
+        "C4"
       ],
       "ports": {}
     }
@@ -32,6 +34,10 @@
   ],
   "nets": [
     {
+      "name": "GND",
+      "kind": "ground"
+    },
+    {
       "name": "VBUS",
       "kind": "power",
       "nominalVoltageV": 5
@@ -40,10 +46,6 @@
       "name": "3V3",
       "kind": "power",
       "nominalVoltageV": 3.3
-    },
-    {
-      "name": "GND",
-      "kind": "ground"
     },
     {
       "name": "CC1",
@@ -59,7 +61,7 @@
       "ref": "J1",
       "supplierPart": "C55111723",
       "placement": {
-        "x": 165,
+        "x": 180,
         "y": 160
       },
       "connections": [
@@ -220,11 +222,115 @@
       ]
     },
     {
-      "ref": "U1",
-      "supplierPart": "C404027",
+      "ref": "R1",
+      "supplierPart": "C23186",
       "placement": {
         "x": 1020,
         "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 485,
+        "y": 410
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "supplierPart": "C15850",
+      "placement": {
+        "x": 380,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VBUS"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "supplierPart": "C14663",
+      "placement": {
+        "x": 540,
+        "y": 160
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VBUS"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "U1",
+      "supplierPart": "C404027",
+      "placement": {
+        "x": 660,
+        "y": 410
       },
       "connections": [
         {
@@ -269,36 +375,10 @@
       ]
     },
     {
-      "ref": "C1",
-      "supplierPart": "C15849",
+      "ref": "C3",
+      "supplierPart": "C15850",
       "placement": {
-        "x": 365,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "VBUS"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
-      "ref": "C2",
-      "supplierPart": "C15849",
-      "placement": {
-        "x": 525,
+        "x": 700,
         "y": 160
       },
       "connections": [
@@ -321,10 +401,10 @@
       ]
     },
     {
-      "ref": "R1",
-      "supplierPart": "C23186",
+      "ref": "C4",
+      "supplierPart": "C14663",
       "placement": {
-        "x": 685,
+        "x": 860,
         "y": 160
       },
       "connections": [
@@ -334,33 +414,7 @@
             "1"
           ],
           "type": "net",
-          "net": "CC1"
-        },
-        {
-          "symbolPin": "2",
-          "netlistPins": [
-            "2"
-          ],
-          "type": "net",
-          "net": "GND"
-        }
-      ]
-    },
-    {
-      "ref": "R2",
-      "supplierPart": "C23186",
-      "placement": {
-        "x": 845,
-        "y": 160
-      },
-      "connections": [
-        {
-          "symbolPin": "1",
-          "netlistPins": [
-            "1"
-          ],
-          "type": "net",
-          "net": "CC2"
+          "net": "3V3"
         },
         {
           "symbolPin": "2",
@@ -377,39 +431,49 @@
     "units": "mil",
     "outline": {
       "left": 0,
-      "right": 1200,
+      "right": 1000,
       "bottom": 0,
       "top": 800
     },
     "placements": {
       "J1": {
-        "x": 300,
-        "y": 136,
-        "rotation": 0
-      },
-      "U1": {
-        "x": 800,
-        "y": 600,
-        "rotation": 0
-      },
-      "C1": {
-        "x": 600,
-        "y": 600,
-        "rotation": 0
-      },
-      "C2": {
-        "x": 600,
-        "y": 680,
+        "x": 180,
+        "y": 400,
         "rotation": 0
       },
       "R1": {
-        "x": 600,
-        "y": 500,
+        "x": 900,
+        "y": 250,
         "rotation": 0
       },
       "R2": {
-        "x": 600,
-        "y": 430,
+        "x": 900,
+        "y": 550,
+        "rotation": 0
+      },
+      "C1": {
+        "x": 725,
+        "y": 320,
+        "rotation": 0
+      },
+      "C2": {
+        "x": 550,
+        "y": 560,
+        "rotation": 0
+      },
+      "U1": {
+        "x": 550,
+        "y": 400,
+        "rotation": 0
+      },
+      "C3": {
+        "x": 725,
+        "y": 480,
+        "rotation": 0
+      },
+      "C4": {
+        "x": 550,
+        "y": 240,
         "rotation": 0
       }
     },
@@ -433,18 +497,20 @@
   },
   "source": {
     "designer": "model",
-    "summary": "设计了一块 USB-C 输入的 3.3 V 稳压电源板：USB-C 连接器配置为受电设备（UFP/sink），CC1、CC2 各用 5.1 kΩ 下拉到 GND，插入标准 USB-C 电源即可从 VBUS 取得 5 V；VBUS 经 TLV75533PDBVR 固定 3.3 V/500 mA 线性稳压器输出 3.3 V，EN 直接接 VBUS 使能，输入与输出各配 1 µF 去耦/稳定电容。输出 3.3 V 由用户需求确定。为满足小尺寸、低成本优先，未增加指示灯、输出排针或多余接口；D+/D-、SBU 等未用引脚悬空处理。",
+    "summary": "实现了一款 USB-C 供电的 3.3 V 稳压电源板：USB-C 作为 5 V 受电输入，CC1/CC2 各用 5.1 kΩ 下拉电阻配置为受电设备；TLV75533PDBVR 将 VBUS 稳压为 3.3 V，最大 500 mA，适合给外部单片机和小传感器供电。输入侧配置 10 µF + 100 nF 去耦，输出侧配置 10 µF + 100 nF 去耦；EN 直接接 VBUS 使稳压器常开。按你的要求选择 3.3 V 固定输出，未在板上额外放置单片机或传感器，3V3 网络作为对外供电轨。",
     "bindings": {
       "functions": [
         {
           "index": 0,
           "refs": [
             "J1",
-            "U1",
+            "R1",
+            "R2",
             "C1",
             "C2",
-            "R1",
-            "R2"
+            "U1",
+            "C3",
+            "C4"
           ]
         }
       ],

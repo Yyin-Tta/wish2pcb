@@ -1,6 +1,8 @@
 {
-  "runId": "2026-12-10T11-27-16-277Z-6ece827f",
+  "runId": "2026-12-10T14-39-14-740Z-aed55795",
+  "kind": "design",
   "request": "USB-C 供电，3.3V，一个 LED",
+  "of": null,
   "options": {
     "mode": null,
     "maxEdaAttempts": 3
@@ -11,7 +13,7 @@
     "status": "manufacturing_exported",
     "requirements": {
       "schemaVersion": 2,
-      "description": "一块由 USB-C 供电、输出 3.3V 并带有一个 LED 的电路板。",
+      "description": "一块由 USB-C 供电、工作在 3.3V 并带有一个 LED 的电路板。",
       "power": {
         "inputVoltageV": null,
         "outputVoltageV": 3.3
@@ -34,24 +36,25 @@
       "provider": "api.deepseek.com",
       "name": "deepseek-flash",
       "version": "deepseek-flash",
-      "responseId": "f8bc35c4-5874-46c1-9ad7-f4e11b0ac38c"
+      "responseId": "f33a575f-7c60-4b4a-8a7d-ec319512dc02"
     },
     "execution": {
       "status": "manufacturing_exported",
       "wroteToEda": true,
       "writeAttempted": true,
-      "runId": "2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
-      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
+      "runId": "2026-12-10T14-38-20-388Z-9f667d5a-bb98-45c8-bc30-98b6a87e1e9f",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T14-38-20-388Z-9f667d5a-bb98-45c8-bc30-98b6a87e1e9f",
       "project": {
-        "uuid": "c711e69e20334051ba3ccf2869dbf638",
-        "name": "wish2pcb design mxhh1ynr",
-        "friendlyName": "wish2pcb design mxhh1ynr",
+        "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+        "name": "wish2pcb design mxhnwmm8",
+        "friendlyName": "wish2pcb design mxhnwmm8",
         "reused": false,
         "reuseSkipped": null,
-        "schematicUuid": "c43d9f3e5c3d4bda",
+        "previousProjectUuid": "38e27d2b4ec54bfbbffdcb9675dd007b",
+        "schematicUuid": "694cb85c2edf83b1",
         "schematicName": "Schematic1",
         "pageName": "P1",
-        "pageUuid": "6b6d10a0b6950bd6"
+        "pageUuid": "1a5b81747ba968ca"
       },
       "verification": {
         "componentSetCheck": {
@@ -113,14 +116,6 @@
             "4": "",
             "5": "3V3"
           },
-          "C1": {
-            "1": "VBUS",
-            "2": "GND"
-          },
-          "C2": {
-            "1": "3V3",
-            "2": "GND"
-          },
           "R1": {
             "1": "CC1",
             "2": "GND"
@@ -135,6 +130,14 @@
           },
           "D1": {
             "1": "LED_A",
+            "2": "GND"
+          },
+          "C1": {
+            "1": "VBUS",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "3V3",
             "2": "GND"
           }
         },
@@ -178,14 +181,6 @@
           "4": "",
           "5": "3V3"
         },
-        "C1": {
-          "1": "VBUS",
-          "2": "GND"
-        },
-        "C2": {
-          "1": "3V3",
-          "2": "GND"
-        },
         "R1": {
           "1": "CC1",
           "2": "GND"
@@ -201,11 +196,19 @@
         "D1": {
           "1": "LED_A",
           "2": "GND"
+        },
+        "C1": {
+          "1": "VBUS",
+          "2": "GND"
+        },
+        "C2": {
+          "1": "3V3",
+          "2": "GND"
         }
       },
       "pcb": {
         "boardName": "Board1_1",
-        "pcbUuid": "37d6d1816631b1e7",
+        "pcbUuid": "4380104230ab9732",
         "createdBoard": true,
         "createdPcb": true,
         "imported": true,
@@ -228,7 +231,7 @@
             "y": -402.2354000000002,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "a36776f75f165f0d",
+            "primitiveId": "602d24c592ab1afc",
             "pads": [
               {
                 "number": "2",
@@ -244,33 +247,33 @@
           },
           {
             "designator": "C2",
-            "supplierId": "C15850",
-            "x": 799.0530000000007,
-            "y": -402.23539999999986,
+            "supplierId": "C15849",
+            "x": 778.4670001640012,
+            "y": -402.2354,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "133899dfd0f02558",
+            "primitiveId": "ba975efeecf02f80",
             "pads": [
               {
                 "number": "2",
                 "net": "GND",
-                "primitiveId": "e15"
+                "primitiveId": "e14"
               },
               {
                 "number": "1",
                 "net": "3V3",
-                "primitiveId": "e16"
+                "primitiveId": "e15"
               }
             ]
           },
           {
             "designator": "D1",
             "supplierId": "C2286",
-            "x": 1136.3360000000016,
+            "x": 1095.1680002050152,
             "y": -402.2354000000001,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "c484bfdecc0f1690",
+            "primitiveId": "1ac3c9c0d16362e3",
             "pads": [
               {
                 "number": "2",
@@ -291,7 +294,7 @@
             "y": -402.2354,
             "rotation": 0,
             "padCount": 20,
-            "primitiveId": "57e5fd7159332478",
+            "primitiveId": "8ca87fb70ffe3299",
             "pads": [
               {
                 "number": "4",
@@ -398,11 +401,11 @@
           {
             "designator": "R1",
             "supplierId": "C23186",
-            "x": 1276.453,
+            "x": 1235.2850002050147,
             "y": -402.2354,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "f65105c72d78fd68",
+            "primitiveId": "df9e1cc527bd7952",
             "pads": [
               {
                 "number": "2",
@@ -419,11 +422,11 @@
           {
             "designator": "R2",
             "supplierId": "C23186",
-            "x": 1411.1999999999994,
+            "x": 1370.0320002050153,
             "y": -402.2353999999999,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "ee786b1cfc34f5ac",
+            "primitiveId": "b91504215436f1ba",
             "pads": [
               {
                 "number": "2",
@@ -439,12 +442,12 @@
           },
           {
             "designator": "R3",
-            "supplierId": "C22962",
+            "supplierId": "C22775",
             "x": 641.5300000000002,
             "y": -259.8408999999995,
             "rotation": 0,
             "padCount": 2,
-            "primitiveId": "0fbabe6cffe61740",
+            "primitiveId": "704e991fc3705bcf",
             "pads": [
               {
                 "number": "2",
@@ -461,11 +464,11 @@
           {
             "designator": "U1",
             "supplierId": "C404027",
-            "x": 971.8835000000013,
+            "x": 930.7155002050149,
             "y": -259.84090000000003,
             "rotation": 0,
             "padCount": 5,
-            "primitiveId": "0fac8c167f9b557b",
+            "primitiveId": "4ac5982cbacb5f4c",
             "pads": [
               {
                 "number": "5",
@@ -537,43 +540,43 @@
           "units": "mil",
           "placements": {
             "J1": {
-              "x": 180,
-              "y": 350,
+              "x": 162,
+              "y": 450,
               "rotation": 0
             },
             "U1": {
-              "x": 520,
-              "y": 500,
+              "x": 600,
+              "y": 700,
               "rotation": 0
             },
             "C1": {
-              "x": 520,
-              "y": 390,
+              "x": 600,
+              "y": 594,
               "rotation": 0
             },
             "C2": {
-              "x": 700,
-              "y": 500,
+              "x": 750,
+              "y": 700,
               "rotation": 0
             },
             "R1": {
-              "x": 300,
-              "y": 150,
+              "x": 400,
+              "y": 400,
               "rotation": 0
             },
             "R2": {
-              "x": 430,
-              "y": 150,
+              "x": 540,
+              "y": 400,
               "rotation": 0
             },
             "R3": {
-              "x": 560,
-              "y": 150,
+              "x": 680,
+              "y": 400,
               "rotation": 0
             },
             "D1": {
-              "x": 690,
-              "y": 150,
+              "x": 810,
+              "y": 400,
               "rotation": 0
             }
           },
@@ -622,9 +625,9 @@
           "layerName": "Board Outline Layer",
           "bounds": {
             "left": 0,
-            "right": 900,
+            "right": 1200,
             "bottom": 0,
-            "top": 600
+            "top": 900
           },
           "units": "mil",
           "keepouts": [],
@@ -632,17 +635,17 @@
           "antennaCheck": null,
           "saved": true,
           "limitations": [
-            "Rectangular 900 x 600 mil outline; mechanical fit is unverified.",
+            "Rectangular 1200 x 900 mil outline; mechanical fit is unverified.",
             "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
           ]
         },
         "routing": {
           "jobId": "autoroute-1",
           "terminalState": "completed",
-          "elapsedMs": 10724,
+          "elapsedMs": 7766,
           "routingCompleted": true,
-          "trackCount": 71,
-          "viaCount": 0,
+          "trackCount": 81,
+          "viaCount": 2,
           "requestedNets": [
             "3V3",
             "CC1",
@@ -731,77 +734,89 @@
           "saved": true
         },
         "copperNets": {
-          "647a85d68a01c5fa": "GND",
-          "4716f6c0429bd5a8": "GND",
-          "ace878fa22bb1612": "GND",
-          "2bceefeb88ba6356": "LED_A",
-          "f9ea20e3a61372e6": "LED_A",
-          "887aae01052349b6": "LED_A",
-          "6bed3fa5ec4a37c0": "CC1",
-          "d92af6fe66376505": "CC1",
-          "7cfe660387df3a9c": "CC1",
-          "ed17105197a20d19": "CC1",
-          "4ff720413aa64644": "CC1",
-          "8d4c745e6e8e9107": "CC2",
-          "f6ecf8bfb2c5090c": "CC2",
-          "c7d3126159ddf3c8": "CC2",
-          "2d3945db321d333d": "CC2",
-          "a3968b0b8c9bcecf": "CC2",
-          "a23af9df19243569": "3V3",
-          "685da5c09d8b87f0": "3V3",
-          "da7794e717f53ea1": "3V3",
-          "01bf27ba8fcb42f5": "3V3",
-          "2ee14854b2c1e893": "3V3",
-          "2a1f0e8598746ea5": "GND",
-          "e4bbfc1e0e7b1838": "GND",
-          "be6140488a617b59": "3V3",
-          "bee6a113089444b3": "3V3",
-          "e755a419e2716ae4": "VBUS",
-          "4654476d46932e49": "VBUS",
-          "cf2b0e444415175c": "VBUS",
-          "114a41ade84faee1": "VBUS",
-          "1d9a946e134948a3": "VBUS",
-          "b47d393fdbaa29ff": "VBUS",
-          "8a84c1a418319cee": "VBUS",
-          "ddaadcf226f81bd9": "VBUS",
-          "73196c891f5a4709": "VBUS",
-          "16be531fc7c59baf": "VBUS",
-          "112e6889ae7d9b9a": "VBUS",
-          "a53159a0ffb60221": "VBUS",
-          "967489d3d391a736": "VBUS",
-          "a02cfa4d3e106414": "VBUS",
-          "8120430455d710cc": "VBUS",
-          "723f55f19b9585ec": "GND",
-          "ef7060a02babf840": "GND",
-          "47fa19d264486cd3": "GND",
-          "b63a8e09c1299c9d": "VBUS",
-          "61e6c958f22cd6c4": "VBUS",
-          "8bccdb752bef4f5c": "VBUS",
-          "950e1d1b13c09d84": "VBUS",
-          "74ad2d536fb93de7": "GND",
-          "969410e3b6c5cf92": "GND",
-          "3675476b3052a8de": "GND",
-          "aa402bf0acf25d26": "GND",
-          "754deefd5ee5aec6": "GND",
-          "3491825ff52048ab": "GND",
-          "83ced25676fe8b05": "GND",
-          "1376bca98acbe67a": "GND",
-          "c0aee410c0d645a6": "GND",
-          "66131674c7853d6f": "GND",
-          "a3e0231037cd01f7": "GND",
-          "9f5cc4259d7d0545": "GND",
-          "e6795a43ec491330": "GND",
-          "6a08d5dcc1f73b7e": "GND",
-          "e1c7529c5610ca47": "GND",
-          "3b88ac88b50a34bb": "GND",
-          "bc6ef771991c2022": "GND",
-          "ee4712db120fad11": "GND",
-          "ef122b9084dd943c": "GND",
-          "bc5352edfd964cad": "GND",
-          "f4fc9ff16ceb034d": "GND",
-          "d69553b73960f4d7": "GND",
-          "8b20d33bd3daaf53": "GND",
-          "dc1c0573cb443360": "GND"
+          "b75461dcf75b5d47": "GND",
+          "2125aecc5c484acc": "GND",
+          "abfe6a175e704876": "GND",
+          "106a17a8f8f4fe71": "GND",
+          "f92909c38b69b10a": "GND",
+          "3341a330ab59c290": "LED_A",
+          "92f9887a09a30bee": "LED_A",
+          "6c1533a52c1d104c": "LED_A",
+          "904f7bc5758140a7": "3V3",
+          "7b4a221b4b512eb8": "3V3",
+          "bd81bf7e8a8d4761": "3V3",
+          "b1fce4a88c9ae155": "VBUS",
+          "2935459d054bd875": "3V3",
+          "17ca51970dc01bd4": "3V3",
+          "b330b4bfc8306333": "3V3",
+          "fde8855174f2d3fc": "3V3",
+          "10d06f8587f85f80": "3V3",
+          "74def956ad139996": "3V3",
+          "511bf3d1cf6dd3aa": "3V3",
+          "1b92dc15aa0b8ce7": "3V3",
+          "e5d29c39d0a27265": "3V3",
+          "1a39703e35542e1a": "GND",
+          "27bc7199c490db02": "GND",
+          "744a3e547304c096": "GND",
+          "b3de23f7ccfd7638": "GND",
+          "422d1f9e0fbc42ed": "GND",
+          "cf958673a117d3b5": "VBUS",
+          "fd6cd8db772be6aa": "CC1",
+          "db0fb2090e9933e0": "CC1",
+          "7beb858af0d8b65d": "CC1",
+          "25ffc50016e66d9a": "CC1",
+          "ca6840f4ed38172a": "VBUS",
+          "052549115cec371d": "VBUS",
+          "3275f1c28c0d9722": "VBUS",
+          "7046efdb9fe6767c": "VBUS",
+          "c8b412caf6f7ddce": "VBUS",
+          "417950e25f4271c9": "VBUS",
+          "98c9ad67890bfa3c": "VBUS",
+          "a69c6da2991656c2": "VBUS",
+          "cb18e48ce1688b4b": "VBUS",
+          "dd721afa158bf584": "VBUS",
+          "1a76a14f8e23d6c3": "VBUS",
+          "fc1cdfba10d961c4": "VBUS",
+          "be4a56233e6c817a": "VBUS",
+          "1b498e026d4248e6": "CC2",
+          "c20f38a79b99416b": "CC2",
+          "4dd0045848d37e46": "CC2",
+          "79fa14e2f5495a0f": "CC2",
+          "755da8e71f5b5a53": "CC2",
+          "b30a3643228e3e64": "CC2",
+          "c9bc3b3401354271": "CC2",
+          "eedc41c3d1e14a43": "GND",
+          "18c9183e513fa0e2": "GND",
+          "2d5f07b745793090": "GND",
+          "f5af511d2bffe15d": "GND",
+          "37713c20a6263a2b": "GND",
+          "77c35aff1b78f444": "GND",
+          "538f26175ca67b96": "GND",
+          "8bf8d9bb62fe3f01": "GND",
+          "e1d3d8f69fbb5fdc": "GND",
+          "1d7089a689254663": "GND",
+          "bcc58769f584140c": "GND",
+          "c791f5e84d39f19c": "GND",
+          "9a7e10b255aaec0c": "GND",
+          "2942480571fda02d": "GND",
+          "b579bab836b12cf1": "GND",
+          "946a7a7a7924c50e": "GND",
+          "3da01d8fb7018970": "GND",
+          "81467001d635f5f2": "VBUS",
+          "5703226939325030": "VBUS",
+          "21ca416e81542019": "VBUS",
+          "6fd3f0e2304ccbb6": "GND",
+          "4fdb27a909449cd0": "GND",
+          "31653043e160c9df": "GND",
+          "30864647c429032f": "GND",
+          "aaa525d3428753e1": "GND",
+          "70210dd2041beba3": "GND",
+          "987568854b417577": "GND",
+          "1559b683b72325d1": "GND",
+          "e5fa5c4be28676a2": "GND",
+          "79c0a9cd724368b7": "VBUS",
+          "d3bfa57729c48459": "VBUS",
+          "b0c5f7eb1c079110": "GND"
         },
         "keepoutViolations": []
       },
@@ -814,26 +829,67 @@
           "gerber": {
             "name": "wish2pcb-provisional-gerber",
             "type": "application/zip",
-            "size": 23806,
-            "sha256": "cae36611d7b889807a0ad5b9de2cee55395cff2bd3a52ac2fd7c71fda26aa314",
+            "size": 26998,
+            "sha256": "2ce9bae42adeb22b8da43ccabc4c391ce00ddfb8c196607c7c8f034d2874ec5d",
             "artifact": "exports/wish2pcb-provisional-gerber"
           },
           "bom": {
             "name": "wish2pcb-provisional-bom.csv",
             "type": "text/csv",
-            "size": 1156,
-            "sha256": "09774666584febf345be4530912ffab6221bfbcb31a829542d6ec4408403fc31",
+            "size": 1272,
+            "sha256": "0bc1bef63a42264e67b570aa64ba5a12834b865b99d53b0a0f1465c92c089751",
             "artifact": "exports/wish2pcb-provisional-bom.csv"
           },
           "pickAndPlace": {
             "name": "wish2pcb-provisional-pnp",
             "type": "text/csv",
-            "size": 3702,
-            "sha256": "13199342888f0a214a431a845f41766bffde14a23a93bdead35ec30c36a140c0",
+            "size": 3720,
+            "sha256": "4e23fad40819f81fe1bd3256821629d530ee18238e71f0af4654c2d22efa4d2e",
             "artifact": "exports/wish2pcb-provisional-pnp"
           }
         },
         "validatedForManufacture": false
+      },
+      "reopenCheck": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 37,
+          "passed": 37,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "D1",
+            "J1",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "D1",
+            "J1",
+            "R1",
+            "R2",
+            "R3",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
       },
       "scope": {
         "schematicCreated": true,
@@ -844,7 +900,8 @@
         "pcbVerified": true,
         "keepoutClean": true,
         "manufacturingExports": true,
-        "productionReady": false
+        "productionReady": false,
+        "reopenReadback": true
       },
       "requirementChecks": {
         "ok": true,
@@ -868,18 +925,20 @@
           "status": "manufacturing_exported",
           "fault": null,
           "failedStage": null,
-          "runId": "2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
-          "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-26-31-903Z-79ba1e70-41e3-42ad-ad89-44ed3244c54f",
+          "runId": "2026-12-10T14-38-20-388Z-9f667d5a-bb98-45c8-bc30-98b6a87e1e9f",
+          "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T14-38-20-388Z-9f667d5a-bb98-45c8-bc30-98b6a87e1e9f",
           "project": {
-            "uuid": "c711e69e20334051ba3ccf2869dbf638",
-            "friendlyName": "wish2pcb design mxhh1ynr"
+            "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+            "friendlyName": "wish2pcb design mxhnwmm8"
           },
           "cleanup": null,
+          "rollback": null,
+          "scopeCheck": null,
           "error": null
         }
       ],
       "design": {
-        "summary": "实现 USB-C 供电的 3.3 V 电源板，并带一个电源指示 LED。USB-C 的 VBUS（5 V）经 TLV75533 线性稳压器降到 3.3 V / 500 mA；EN 直接接 VBUS 使能。CC1、CC2 各用 5.1 kΩ 下拉到 GND，向 USB-C 主机申请 5 V 供电。输入和输出各配 10 µF 去耦电容。3.3 V 通过 220 Ω 限流电阻点亮红色 LED，电流约 5～6 mA。未使用 MCU、USB 数据、SBU 等接口，因为需求只要求供电、3.3 V 和 LED。",
+        "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
         "rails": [
           {
             "net": "VBUS",
@@ -903,26 +962,6 @@
         },
         "passives": [
           {
-            "ref": "C1",
-            "kind": "capacitor",
-            "ohms": null,
-            "pF": 10000000,
-            "package": "0805",
-            "minVoltageV": 10,
-            "supplierPart": "C15850",
-            "name": "CL21A106KAYNNNE_C15850"
-          },
-          {
-            "ref": "C2",
-            "kind": "capacitor",
-            "ohms": null,
-            "pF": 10000000,
-            "package": "0805",
-            "minVoltageV": 6.6,
-            "supplierPart": "C15850",
-            "name": "CL21A106KAYNNNE_C15850"
-          },
-          {
             "ref": "R1",
             "kind": "resistor",
             "ohms": 5100,
@@ -943,11 +982,31 @@
           {
             "ref": "R3",
             "kind": "resistor",
-            "ohms": 220,
+            "ohms": 100,
             "pF": null,
             "package": "0603",
-            "supplierPart": "C22962",
-            "name": "0603WAF2200T5E"
+            "supplierPart": "C22775",
+            "name": "0603WAF1000T5E"
+          },
+          {
+            "ref": "C1",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 10000000,
+            "package": "0805",
+            "minVoltageV": 10,
+            "supplierPart": "C15850",
+            "name": "CL21A106KAYNNNE_C15850"
+          },
+          {
+            "ref": "C2",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 1000000,
+            "package": "0603",
+            "minVoltageV": 6.6,
+            "supplierPart": "C15849",
+            "name": "CL10A105KB8NNNC"
           }
         ],
         "catalogUsed": [
@@ -963,6 +1022,13 @@
           {
             "stage": "circuit",
             "attempt": 1,
+            "errors": [
+              "R3: 基础库里找不到 0603 68 Ω 的无源器件；请换一个封装（0603）或阻值/容值。"
+            ]
+          },
+          {
+            "stage": "circuit",
+            "attempt": 2,
             "errors": []
           },
           {
@@ -970,7 +1036,527 @@
             "attempt": 1,
             "errors": []
           }
-        ]
+        ],
+        "changePlan": null,
+        "declaredChanges": null
+      },
+      "designPlan": {
+        "schema": "wish2pcb.design-ir",
+        "version": 1,
+        "designId": "model-designed-mxhnwijm",
+        "templateId": "model-designed-v1",
+        "blocks": [
+          {
+            "id": "design",
+            "type": "model_designed",
+            "componentRefs": [
+              "J1",
+              "U1",
+              "R1",
+              "R2",
+              "R3",
+              "D1",
+              "C1",
+              "C2"
+            ],
+            "ports": {}
+          }
+        ],
+        "rails": [
+          {
+            "name": "VBUS",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          }
+        ],
+        "nets": [
+          {
+            "name": "VBUS",
+            "kind": "power",
+            "nominalVoltageV": 5
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          },
+          {
+            "name": "GND",
+            "kind": "ground"
+          },
+          {
+            "name": "CC1",
+            "kind": "signal"
+          },
+          {
+            "name": "CC2",
+            "kind": "signal"
+          },
+          {
+            "name": "LED_A",
+            "kind": "signal"
+          }
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "supplierPart": "C55111723",
+            "placement": {
+              "x": 180,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "A1",
+                "netlistPins": [
+                  "A1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "A4",
+                "netlistPins": [
+                  "A4"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "A5",
+                "netlistPins": [
+                  "A5"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "A6",
+                "netlistPins": [
+                  "A6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A7",
+                "netlistPins": [
+                  "A7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A8",
+                "netlistPins": [
+                  "A8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "A9",
+                "netlistPins": [
+                  "A9"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "A12",
+                "netlistPins": [
+                  "A12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B1",
+                "netlistPins": [
+                  "B1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "B4",
+                "netlistPins": [
+                  "B4"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "B5",
+                "netlistPins": [
+                  "B5"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "B6",
+                "netlistPins": [
+                  "B6"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B7",
+                "netlistPins": [
+                  "B7"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B8",
+                "netlistPins": [
+                  "B8"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "B9",
+                "netlistPins": [
+                  "B9"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "B12",
+                "netlistPins": [
+                  "B12"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "supplierPart": "C404027",
+            "placement": {
+              "x": 660,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "no_connect"
+              },
+              {
+                "symbolPin": "5",
+                "netlistPins": [
+                  "5"
+                ],
+                "type": "net",
+                "net": "3V3"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 860,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC1"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "supplierPart": "C23186",
+            "placement": {
+              "x": 1020,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "CC2"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "supplierPart": "C22775",
+            "placement": {
+              "x": 485,
+              "y": 410
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "LED_A"
+              }
+            ]
+          },
+          {
+            "ref": "D1",
+            "supplierPart": "C2286",
+            "placement": {
+              "x": 700,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "LED_A"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "supplierPart": "C15850",
+            "placement": {
+              "x": 380,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VBUS"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "supplierPart": "C15849",
+            "placement": {
+              "x": 540,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "pcb": {
+          "units": "mil",
+          "outline": {
+            "left": 0,
+            "right": 1200,
+            "bottom": 0,
+            "top": 900
+          },
+          "placements": {
+            "J1": {
+              "x": 162,
+              "y": 450,
+              "rotation": 0
+            },
+            "U1": {
+              "x": 600,
+              "y": 700,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 600,
+              "y": 594,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 750,
+              "y": 700,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 400,
+              "y": 400,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 540,
+              "y": 400,
+              "rotation": 0
+            },
+            "R3": {
+              "x": 680,
+              "y": 400,
+              "rotation": 0
+            },
+            "D1": {
+              "x": 810,
+              "y": 400,
+              "rotation": 0
+            }
+          },
+          "routeNets": [
+            "3V3",
+            "CC1",
+            "CC2",
+            "GND",
+            "LED_A",
+            "VBUS"
+          ],
+          "keepouts": []
+        },
+        "scope": {
+          "level": "schematic_and_pcb",
+          "designStatus": "provisional",
+          "unresolved": [
+            "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+            "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+            "本 IR 不表示可投板或已完成实板验证。"
+          ]
+        },
+        "source": {
+          "designer": "model",
+          "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
+          "bindings": {
+            "functions": [
+              {
+                "index": 0,
+                "refs": [
+                  "D1"
+                ]
+              }
+            ],
+            "connections": []
+          }
+        }
       }
     }
   },
@@ -979,7 +1565,7 @@
       "stage": "circuit",
       "attempt": 1,
       "output": {
-        "summary": "实现 USB-C 供电的 3.3 V 电源板，并带一个电源指示 LED。USB-C 的 VBUS（5 V）经 TLV75533 线性稳压器降到 3.3 V / 500 mA；EN 直接接 VBUS 使能。CC1、CC2 各用 5.1 kΩ 下拉到 GND，向 USB-C 主机申请 5 V 供电。输入和输出各配 10 µF 去耦电容。3.3 V 通过 220 Ω 限流电阻点亮红色 LED，电流约 5～6 mA。未使用 MCU、USB 数据、SBU 等接口，因为需求只要求供电、3.3 V 和 LED。",
+        "summary": "实现了 USB-C 5 V 输入、3.3 V / 500 mA 输出的电源板，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 直接接到 VBUS 使能，输入加 10 µF、输出加 1 µF 去耦/稳定电容。LED 通过 68 Ω 限流电阻接在 3.3 V 与 GND 之间，工作电流约 19 mA（按 VF≈2.0 V 估算），低于 LED 最大 25 mA。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
         "questions": [],
         "power": [
           {
@@ -1123,6 +1709,82 @@
             ]
           },
           {
+            "ref": "R1",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC1"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "5.1kΩ",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "CC2"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "68Ω",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "LED_A"
+              }
+            ]
+          },
+          {
+            "ref": "D1",
+            "part": {
+              "supplierPart": "C2286",
+              "kind": null,
+              "value": null,
+              "package": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "LED_A"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
             "ref": "C1",
             "part": {
               "supplierPart": null,
@@ -1146,8 +1808,8 @@
             "part": {
               "supplierPart": null,
               "kind": "capacitor",
-              "value": "10uF",
-              "package": "0805"
+              "value": "1uF",
+              "package": "0603"
             },
             "connections": [
               {
@@ -1157,6 +1819,170 @@
               {
                 "pin": "2",
                 "net": "GND"
+              }
+            ]
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "D1"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      },
+      "errors": [
+        "R3: 基础库里找不到 0603 68 Ω 的无源器件；请换一个封装（0603）或阻值/容值。"
+      ]
+    },
+    {
+      "stage": "circuit",
+      "attempt": 2,
+      "output": {
+        "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
+        "questions": [],
+        "power": [
+          {
+            "net": "VBUS",
+            "voltageV": 5
+          },
+          {
+            "net": "3V3",
+            "voltageV": 3.3
+          }
+        ],
+        "nets": [
+          "VBUS",
+          "3V3",
+          "GND",
+          "CC1",
+          "CC2",
+          "LED_A"
+        ],
+        "components": [
+          {
+            "ref": "J1",
+            "part": {
+              "supplierPart": "C55111723",
+              "kind": null,
+              "value": null,
+              "package": null
+            },
+            "connections": [
+              {
+                "pin": "A1",
+                "net": "GND"
+              },
+              {
+                "pin": "A4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A5",
+                "net": "CC1"
+              },
+              {
+                "pin": "A6",
+                "net": null
+              },
+              {
+                "pin": "A7",
+                "net": null
+              },
+              {
+                "pin": "A8",
+                "net": null
+              },
+              {
+                "pin": "A9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "A12",
+                "net": "GND"
+              },
+              {
+                "pin": "B1",
+                "net": "GND"
+              },
+              {
+                "pin": "B4",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B5",
+                "net": "CC2"
+              },
+              {
+                "pin": "B6",
+                "net": null
+              },
+              {
+                "pin": "B7",
+                "net": null
+              },
+              {
+                "pin": "B8",
+                "net": null
+              },
+              {
+                "pin": "B9",
+                "net": "VBUS"
+              },
+              {
+                "pin": "B12",
+                "net": "GND"
+              },
+              {
+                "pin": "1",
+                "net": "GND"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "GND"
+              },
+              {
+                "pin": "4",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "U1",
+            "part": {
+              "supplierPart": "C404027",
+              "kind": null,
+              "value": null,
+              "package": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              },
+              {
+                "pin": "3",
+                "net": "VBUS"
+              },
+              {
+                "pin": "4",
+                "net": null
+              },
+              {
+                "pin": "5",
+                "net": "3V3"
               }
             ]
           },
@@ -1203,7 +2029,7 @@
             "part": {
               "supplierPart": null,
               "kind": "resistor",
-              "value": "220Ω",
+              "value": "100Ω",
               "package": "0603"
             },
             "connections": [
@@ -1235,6 +2061,44 @@
                 "net": "GND"
               }
             ]
+          },
+          {
+            "ref": "C1",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "0805"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VBUS"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "1uF",
+              "package": "0603"
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
           }
         ],
         "bindings": {
@@ -1257,58 +2121,58 @@
       "output": {
         "outline": {
           "left": 0,
-          "right": 900,
+          "right": 1200,
           "bottom": 0,
-          "top": 600
+          "top": 900
         },
         "keepouts": [],
         "placements": [
           {
             "ref": "J1",
-            "x": 180,
-            "y": 350,
+            "x": 162,
+            "y": 450,
             "rotation": 0
           },
           {
             "ref": "U1",
-            "x": 520,
-            "y": 500,
+            "x": 600,
+            "y": 700,
             "rotation": 0
           },
           {
             "ref": "C1",
-            "x": 520,
-            "y": 390,
+            "x": 600,
+            "y": 594,
             "rotation": 0
           },
           {
             "ref": "C2",
-            "x": 700,
-            "y": 500,
+            "x": 750,
+            "y": 700,
             "rotation": 0
           },
           {
             "ref": "R1",
-            "x": 300,
-            "y": 150,
+            "x": 400,
+            "y": 400,
             "rotation": 0
           },
           {
             "ref": "R2",
-            "x": 430,
-            "y": 150,
+            "x": 540,
+            "y": 400,
             "rotation": 0
           },
           {
             "ref": "R3",
-            "x": 560,
-            "y": 150,
+            "x": 680,
+            "y": 400,
             "rotation": 0
           },
           {
             "ref": "D1",
-            "x": 690,
-            "y": 150,
+            "x": 810,
+            "y": 400,
             "rotation": 0
           }
         ]
@@ -1316,5 +2180,942 @@
       "errors": []
     }
   ],
-  "dialogue": null
+  "dialogue": null,
+  "delivered": {
+    "project": {
+      "uuid": "9300f1cd51fb459f8a93f2e56d3ba585",
+      "name": "wish2pcb design mxhnwmm8",
+      "friendlyName": "wish2pcb design mxhnwmm8",
+      "reused": false,
+      "reuseSkipped": null,
+      "previousProjectUuid": "38e27d2b4ec54bfbbffdcb9675dd007b",
+      "schematicUuid": "694cb85c2edf83b1",
+      "schematicName": "Schematic1",
+      "pageName": "P1",
+      "pageUuid": "1a5b81747ba968ca"
+    },
+    "pcb": {
+      "pcbUuid": "4380104230ab9732",
+      "boardName": "Board1_1"
+    },
+    "request": "USB-C 供电，3.3V，一个 LED",
+    "requirements": {
+      "schemaVersion": 2,
+      "description": "一块由 USB-C 供电、工作在 3.3V 并带有一个 LED 的电路板。",
+      "power": {
+        "inputVoltageV": null,
+        "outputVoltageV": 3.3
+      },
+      "functions": [
+        {
+          "type": "indicator_led",
+          "count": 1,
+          "device": "LED"
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "circuit": {
+      "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
+      "questions": [],
+      "power": [
+        {
+          "net": "VBUS",
+          "voltageV": 5
+        },
+        {
+          "net": "3V3",
+          "voltageV": 3.3
+        }
+      ],
+      "nets": [
+        "VBUS",
+        "3V3",
+        "GND",
+        "CC1",
+        "CC2",
+        "LED_A"
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "part": {
+            "supplierPart": "C55111723",
+            "kind": null,
+            "value": null,
+            "package": null
+          },
+          "connections": [
+            {
+              "pin": "A1",
+              "net": "GND"
+            },
+            {
+              "pin": "A4",
+              "net": "VBUS"
+            },
+            {
+              "pin": "A5",
+              "net": "CC1"
+            },
+            {
+              "pin": "A6",
+              "net": null
+            },
+            {
+              "pin": "A7",
+              "net": null
+            },
+            {
+              "pin": "A8",
+              "net": null
+            },
+            {
+              "pin": "A9",
+              "net": "VBUS"
+            },
+            {
+              "pin": "A12",
+              "net": "GND"
+            },
+            {
+              "pin": "B1",
+              "net": "GND"
+            },
+            {
+              "pin": "B4",
+              "net": "VBUS"
+            },
+            {
+              "pin": "B5",
+              "net": "CC2"
+            },
+            {
+              "pin": "B6",
+              "net": null
+            },
+            {
+              "pin": "B7",
+              "net": null
+            },
+            {
+              "pin": "B8",
+              "net": null
+            },
+            {
+              "pin": "B9",
+              "net": "VBUS"
+            },
+            {
+              "pin": "B12",
+              "net": "GND"
+            },
+            {
+              "pin": "1",
+              "net": "GND"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "GND"
+            },
+            {
+              "pin": "4",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "part": {
+            "supplierPart": "C404027",
+            "kind": null,
+            "value": null,
+            "package": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBUS"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            },
+            {
+              "pin": "3",
+              "net": "VBUS"
+            },
+            {
+              "pin": "4",
+              "net": null
+            },
+            {
+              "pin": "5",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC1"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "5.1kΩ",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "CC2"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "100Ω",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "LED_A"
+            }
+          ]
+        },
+        {
+          "ref": "D1",
+          "part": {
+            "supplierPart": "C2286",
+            "kind": null,
+            "value": null,
+            "package": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "LED_A"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "10uF",
+            "package": "0805"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VBUS"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "1uF",
+            "package": "0603"
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "bindings": {
+        "functions": [
+          {
+            "index": 0,
+            "refs": [
+              "D1"
+            ]
+          }
+        ],
+        "connections": []
+      }
+    },
+    "layout": {
+      "outline": {
+        "left": 0,
+        "right": 1200,
+        "bottom": 0,
+        "top": 900
+      },
+      "keepouts": [],
+      "placements": [
+        {
+          "ref": "J1",
+          "x": 162,
+          "y": 450,
+          "rotation": 0
+        },
+        {
+          "ref": "U1",
+          "x": 600,
+          "y": 700,
+          "rotation": 0
+        },
+        {
+          "ref": "C1",
+          "x": 600,
+          "y": 594,
+          "rotation": 0
+        },
+        {
+          "ref": "C2",
+          "x": 750,
+          "y": 700,
+          "rotation": 0
+        },
+        {
+          "ref": "R1",
+          "x": 400,
+          "y": 400,
+          "rotation": 0
+        },
+        {
+          "ref": "R2",
+          "x": 540,
+          "y": 400,
+          "rotation": 0
+        },
+        {
+          "ref": "R3",
+          "x": 680,
+          "y": 400,
+          "rotation": 0
+        },
+        {
+          "ref": "D1",
+          "x": 810,
+          "y": 400,
+          "rotation": 0
+        }
+      ]
+    },
+    "passives": [
+      {
+        "ref": "R1",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      },
+      {
+        "ref": "R2",
+        "kind": "resistor",
+        "ohms": 5100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C23186",
+        "name": "0603WAF5101T5E"
+      },
+      {
+        "ref": "R3",
+        "kind": "resistor",
+        "ohms": 100,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C22775",
+        "name": "0603WAF1000T5E"
+      },
+      {
+        "ref": "C1",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 10000000,
+        "package": "0805",
+        "minVoltageV": 10,
+        "supplierPart": "C15850",
+        "name": "CL21A106KAYNNNE_C15850"
+      },
+      {
+        "ref": "C2",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 1000000,
+        "package": "0603",
+        "minVoltageV": 6.6,
+        "supplierPart": "C15849",
+        "name": "CL10A105KB8NNNC"
+      }
+    ],
+    "designPlan": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "model-designed-mxhnwijm",
+      "templateId": "model-designed-v1",
+      "blocks": [
+        {
+          "id": "design",
+          "type": "model_designed",
+          "componentRefs": [
+            "J1",
+            "U1",
+            "R1",
+            "R2",
+            "R3",
+            "D1",
+            "C1",
+            "C2"
+          ],
+          "ports": {}
+        }
+      ],
+      "rails": [
+        {
+          "name": "VBUS",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        }
+      ],
+      "nets": [
+        {
+          "name": "VBUS",
+          "kind": "power",
+          "nominalVoltageV": 5
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        },
+        {
+          "name": "GND",
+          "kind": "ground"
+        },
+        {
+          "name": "CC1",
+          "kind": "signal"
+        },
+        {
+          "name": "CC2",
+          "kind": "signal"
+        },
+        {
+          "name": "LED_A",
+          "kind": "signal"
+        }
+      ],
+      "components": [
+        {
+          "ref": "J1",
+          "supplierPart": "C55111723",
+          "placement": {
+            "x": 180,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "A1",
+              "netlistPins": [
+                "A1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "A4",
+              "netlistPins": [
+                "A4"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "A5",
+              "netlistPins": [
+                "A5"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "A6",
+              "netlistPins": [
+                "A6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A7",
+              "netlistPins": [
+                "A7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A8",
+              "netlistPins": [
+                "A8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "A9",
+              "netlistPins": [
+                "A9"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "A12",
+              "netlistPins": [
+                "A12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B1",
+              "netlistPins": [
+                "B1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "B4",
+              "netlistPins": [
+                "B4"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "B5",
+              "netlistPins": [
+                "B5"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "B6",
+              "netlistPins": [
+                "B6"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B7",
+              "netlistPins": [
+                "B7"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B8",
+              "netlistPins": [
+                "B8"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "B9",
+              "netlistPins": [
+                "B9"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "B12",
+              "netlistPins": [
+                "B12"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "U1",
+          "supplierPart": "C404027",
+          "placement": {
+            "x": 660,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "no_connect"
+            },
+            {
+              "symbolPin": "5",
+              "netlistPins": [
+                "5"
+              ],
+              "type": "net",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 860,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC1"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "supplierPart": "C23186",
+          "placement": {
+            "x": 1020,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "CC2"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "supplierPart": "C22775",
+          "placement": {
+            "x": 485,
+            "y": 410
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "LED_A"
+            }
+          ]
+        },
+        {
+          "ref": "D1",
+          "supplierPart": "C2286",
+          "placement": {
+            "x": 700,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "LED_A"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "supplierPart": "C15850",
+          "placement": {
+            "x": 380,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VBUS"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "supplierPart": "C15849",
+          "placement": {
+            "x": 540,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "pcb": {
+        "units": "mil",
+        "outline": {
+          "left": 0,
+          "right": 1200,
+          "bottom": 0,
+          "top": 900
+        },
+        "placements": {
+          "J1": {
+            "x": 162,
+            "y": 450,
+            "rotation": 0
+          },
+          "U1": {
+            "x": 600,
+            "y": 700,
+            "rotation": 0
+          },
+          "C1": {
+            "x": 600,
+            "y": 594,
+            "rotation": 0
+          },
+          "C2": {
+            "x": 750,
+            "y": 700,
+            "rotation": 0
+          },
+          "R1": {
+            "x": 400,
+            "y": 400,
+            "rotation": 0
+          },
+          "R2": {
+            "x": 540,
+            "y": 400,
+            "rotation": 0
+          },
+          "R3": {
+            "x": 680,
+            "y": 400,
+            "rotation": 0
+          },
+          "D1": {
+            "x": 810,
+            "y": 400,
+            "rotation": 0
+          }
+        },
+        "routeNets": [
+          "3V3",
+          "CC1",
+          "CC2",
+          "GND",
+          "LED_A",
+          "VBUS"
+        ],
+        "keepouts": []
+      },
+      "scope": {
+        "level": "schematic_and_pcb",
+        "designStatus": "provisional",
+        "unresolved": [
+          "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+          "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+          "本 IR 不表示可投板或已完成实板验证。"
+        ]
+      },
+      "source": {
+        "designer": "model",
+        "summary": "实现了 USB-C 5 V 受电输入、3.3 V / 500 mA 输出的电源电路，并带一个 3.3 V 电源指示 LED。USB-C 的 CC1、CC2 各用 5.1 kΩ 下拉电阻，使连接器作为受电设备申请 5 V；VBUS 经 TLV75533PDBVR 稳压到 3.3 V，EN 接 VBUS 使能，输入加 10 µF、输出加 1 µF 电容满足稳压器稳定与去耦要求。LED 通过 100 Ω 限流电阻接在 3.3 V 与 GND 之间，按 VF≈2.0 V 估算电流约 13 mA，处于 LED 额定 25 mA 以内。上一版 68 Ω 电阻库中不可用，因此改为常用的 100 Ω / 0603。需求只要求 USB-C 供电、3.3 V 和 LED，因此没有额外添加 MCU、传感器或编程接口。",
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "D1"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      }
+    }
+  }
 }

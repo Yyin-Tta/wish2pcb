@@ -1,16 +1,16 @@
 {
-  "projectId": "320f544d6edd43c580ec3297814cbc0e",
+  "projectId": "95aa5490c33849c5bfc94d186ead8909",
   "schematicName": "Schematic1",
   "pageName": "P1",
   "placed": {
-    "J1": "fed1b6dcca3b133d",
-    "U1": "a3132326b766c418",
-    "C1": "2049268391af0f50",
-    "C2": "e95b857c21bb169b",
-    "C3": "ab367942333d7f54",
-    "C4": "0f22464fcc705d81",
-    "R1": "b6f4a21c4b807196",
-    "R2": "39a6bf98cb496d7b"
+    "J1": "d12fb0db7a190c9a",
+    "U1": "07a0256c3c5cab8e",
+    "C1": "09d2d366963839da",
+    "C2": "210915935d9a1632",
+    "C3": "b8c318754b31c674",
+    "C4": "d52165436eec3674",
+    "R1": "56198d8003bd2271",
+    "R2": "290e46c9a1869f34"
   },
   "pinSummary": {
     "J1": [
@@ -156,18 +156,6 @@
     ],
     "C2": [
       {
-        "pinNumber": "1",
-        "pinName": "1",
-        "net": "VBUS"
-      },
-      {
-        "pinNumber": "2",
-        "pinName": "2",
-        "net": "GND"
-      }
-    ],
-    "C3": [
-      {
         "pinNumber": "2",
         "pinName": "2",
         "net": "GND"
@@ -176,13 +164,25 @@
         "pinNumber": "1",
         "pinName": "1",
         "net": "3V3"
+      }
+    ],
+    "C3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
       }
     ],
     "C4": [
       {
         "pinNumber": "1",
         "pinName": "1",
-        "net": "3V3"
+        "net": "VBUS"
       },
       {
         "pinNumber": "2",
@@ -227,7 +227,7 @@
       ]
     },
     {
-      "ref": "C2",
+      "ref": "C3",
       "changes": [
         {
           "key": "Name",
@@ -247,6 +247,8 @@
       ]
     }
   ],
+  "wiresDrawn": 30,
+  "wiresRetried": 1,
   "persisted": {
     "notApplicable": true,
     "waitedMs": 0

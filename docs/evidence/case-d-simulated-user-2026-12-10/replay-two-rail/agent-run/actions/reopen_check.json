@@ -1,0 +1,124 @@
+{
+  "projectId": "8fd56aa530bc441f975544fff8d8fb67",
+  "schematicUuid": "fb489f74271b599b",
+  "reloaded": true,
+  "leftFor": "33492ed5c3804c6d81df57933475a28d",
+  "viaError": null,
+  "netlist": {
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "5V",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "5V",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "5V",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "5V",
+      "A1": "GND"
+    },
+    "U1": {
+      "1": "5V",
+      "2": "GND",
+      "3": "5V",
+      "4": "",
+      "5": "3V3"
+    },
+    "C1": {
+      "1": "5V",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "CC2",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "J1",
+      "R1",
+      "R2",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "J1",
+      "R1",
+      "R2",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 33,
+    "passed": 33,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "pcbDrc": {
+    "state": "passed",
+    "totalCount": 0,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ],
+    "violations": []
+  },
+  "clientVersion": "4.1.126"
+}

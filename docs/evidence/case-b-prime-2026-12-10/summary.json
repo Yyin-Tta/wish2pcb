@@ -1,208 +1,13 @@
 {
   "case": "B′",
   "request": "ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO",
-  "date": "2026-12-10",
-  "command": "npm run agent:design:env -- --session [redacted] \"ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO\"",
-  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出",
-  "environment": {
-    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
-    "model": {
-      "provider": "api.deepseek.com",
-      "name": "deepseek-flash",
-      "version": "deepseek-flash",
-      "responseId": "8d38afe9-28e7-4f5a-8f50-9b26aa7fe086"
-    }
-  },
-  "status": "manufacturing_exported",
-  "designedBy": "model",
-  "requirements": {
-    "schemaVersion": 2,
-    "description": "一块基于 ESP32-C3 的 SHT30 温湿度采集板，SHT30 的 ALERT 引脚接到 GPIO。",
-    "power": {
-      "inputVoltageV": null,
-      "outputVoltageV": null
-    },
-    "functions": [
-      {
-        "type": "mcu_esp32c3",
-        "count": 1,
-        "device": "ESP32-C3"
-      },
-      {
-        "type": "i2c_temperature_humidity_sensor",
-        "count": 1,
-        "device": "SHT30"
-      }
-    ],
-    "connections": [
-      {
-        "from": {
-          "device": "SHT30",
-          "pin": "ALERT"
-        },
-        "to": {
-          "device": null,
-          "pin": "GPIO"
-        }
-      }
-    ],
-    "constraints": {
-      "layers": null,
-      "interfaces": null,
-      "usbProgramming": null
-    }
-  },
-  "design": {
-    "summary": "实现了 ESP32-C3 + SHT30 温湿度采集板。采用 USB-C 5V 输入，经 TLV75533 稳压到 3.3V 给 ESP32-C3 模组和 SHT30 供电；SHT30 的 I2C 使用 GPIO0（SDA，引脚12）和 GPIO1（SCL，引脚13），ALERT 按要求接到 GPIO3（引脚6）。SHT30 的 ADDR 接地选择 0x44，SDA/SCL 各加 10kΩ 上拉到 3.3V，ALERT 加 10kΩ 上拉；nRESET 按数据手册建议悬空。ESP32-C3 的 EN 用 10kΩ 上拉并配 1uF 电容做 RC 延迟，3.3V 电源加 10uF 与 100nF 去耦；SHT30 的 VDD 加 100nF 去耦，Pin7 与 EPAD 接地。USB-C 仅用于 5V 供电，CC1/CC2 各用 5.1kΩ 下拉到 GND，D+/D- 未连接。",
-    "rails": [
-      {
-        "net": "VBUS",
-        "voltageV": 5
-      },
-      {
-        "net": "3V3",
-        "voltageV": 3.3
-      }
-    ],
-    "history": [
-      {
-        "stage": "circuit",
-        "attempt": 1,
-        "errors": []
-      },
-      {
-        "stage": "layout",
-        "attempt": 1,
-        "errors": [
-          "antenna 净空区必须贴着板框的上边或下边（U1 的天线要朝板边）。"
-        ]
-      },
-      {
-        "stage": "layout",
-        "attempt": 2,
-        "errors": []
-      }
-    ],
-    "passives": [
-      "R1 0603WAF1002T5E（C25804）",
-      "R2 0603WAF1002T5E（C25804）",
-      "R3 0603WAF1002T5E（C25804）",
-      "R4 0603WAF1002T5E（C25804）",
-      "R5 0603WAF5101T5E（C23186）",
-      "R6 0603WAF5101T5E（C23186）",
-      "C1 CL21A106KAYNNNE_C15850（C15850）",
-      "C2 CC0603KRX7R9BB104（C14663）",
-      "C3 CC0603KRX7R9BB104（C14663）",
-      "C4 CL10A105KB8NNNC（C15849）",
-      "C6 CL10A105KB8NNNC（C15849）"
-    ],
-    "unaudited": [
-      "C55111723"
-    ]
-  },
-  "edaAttempts": [
-    {
-      "status": "manufacturing_exported",
-      "fault": null,
-      "failedStage": null,
-      "runId": "2026-12-10T11-18-39-957Z-92a95c9c-2dc8-4885-89c2-d7bfbb82e197",
-      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-10T11-18-39-957Z-92a95c9c-2dc8-4885-89c2-d7bfbb82e197",
-      "project": {
-        "uuid": "bfd489caad6a4706b5b652241bffc813",
-        "friendlyName": "wish2pcb design mxhg4rnu"
-      },
-      "cleanup": null,
-      "error": null
-    }
-  ],
-  "checks": {
-    "schematic": {
-      "pinsReadBack": {
-        "total": 109,
-        "passed": 109,
-        "failed": 0
-      },
-      "schematicDrcCount": 0
-    },
-    "pcb": {
-      "routing": true,
-      "pcbDrc": {
-        "state": "passed",
-        "totalCount": 0
-      },
-      "keepoutViolations": 0,
-      "tracks": 224,
-      "vias": 11
-    },
-    "requirementsOnReadback": {
-      "ok": true,
-      "checks": [
-        {
-          "id": "functions[0]",
-          "text": "功能 0：mcu_esp32c3（ESP32-C3） × 1",
-          "ok": true,
-          "evidence": "由 U1 实现"
-        },
-        {
-          "id": "functions[1]",
-          "text": "功能 1：i2c_temperature_humidity_sensor（SHT30） × 1",
-          "ok": true,
-          "evidence": "由 U2 实现"
-        },
-        {
-          "id": "connections[0]",
-          "text": "连接 0：SHT30 的 ALERT 接到 GPIO",
-          "ok": true,
-          "evidence": "U2.3 与 U1.6 同在网络 ALERT"
-        }
-      ]
-    }
-  },
-  "project": {
-    "uuid": "bfd489caad6a4706b5b652241bffc813",
-    "name": "wish2pcb design mxhg4rnu",
-    "friendlyName": "wish2pcb design mxhg4rnu",
-    "reused": true,
-    "reuseSkipped": null,
-    "schematicUuid": "6b1e24d7525a5393",
-    "schematicName": "Schematic1",
-    "pageName": "P1",
-    "pageUuid": "cfdd4cfc44a629bc"
-  },
-  "manufacturing": {
-    "drc": {
-      "state": "passed",
-      "totalCount": 0
-    },
-    "files": {
-      "gerber": {
-        "name": "wish2pcb-provisional-gerber",
-        "size": 33220,
-        "sha256": "315a9bc94081638d4265fea539fcf86b26ef576250ea1e4485d532a2e08a2469",
-        "artifact": "exports/wish2pcb-provisional-gerber"
-      },
-      "bom": {
-        "name": "wish2pcb-provisional-bom.csv",
-        "size": 1690,
-        "sha256": "6ea10c0b632add4ce726fe34e24547ae8294f81771d73467bf0996a01e2f70e3",
-        "artifact": "exports/wish2pcb-provisional-bom.csv"
-      },
-      "pickAndPlace": {
-        "name": "wish2pcb-provisional-pnp",
-        "size": 6508,
-        "sha256": "3733318e390b44c84a546fe431ce4aa237ac05a2e8a478c0e45005abf20187be",
-        "artifact": "exports/wish2pcb-provisional-pnp"
-      }
-    },
-    "validatedForManufacture": false,
-    "productionReady": false
-  },
+  "agentVersion": "运行时的 Agent：需求结构第 3 版；设计回路里接了器件学习；原理图符号按实际伸出的范围排行；网络名统一成大写；导出后由 Agent 把工程切出去再打开，重读网表并跑原理图 DRC 和 PCB DRC。",
   "notVerified": [
-    "电气正确性没有独立签核。开发者对照数据手册看过回读网表（模组去耦、EN 的 RC、SHT30 的上拉和去耦、CC 下拉电阻、LDO 接法），没有发现错误，但这不是闸门。",
+    "电气正确性没有独立签核。开发者看过回读网表：Type-C 的 CC1/CC2 各 5.1 kΩ 下拉，稳压器的输入、使能和输出接法，模组的 EN 用 10 kΩ 上拉加 1 µF，I2C 和启动 strap 引脚的上拉，没有发现错误；引脚号与数据手册的对应沿用 Agent 学到的器件条目，这次没有重新对照数据手册。这不是闸门。",
     "Type-C 连接器（C55111723）是 Agent 自学的条目，引脚只与器件库符号核对过，封装没有和数据手册焊盘图核对。",
-    "ESP32-C3 的 GPIO2、GPIO8 没有上拉；数据手册对 GPIO2 的上拉是建议，不是要求。",
-    "天线净空区的大小取自器件知识，没有做射频方面的审核。"
+    "ESP32-C3 的启动 strap 引脚怎么处理由模型每次自行决定，几次运行并不相同。"
   ],
+  "earlierEvidence": "2026-12-10 晚发现：此前每次运行导出的板子，原理图导线都是用 Source 接口画的，不会随工程保存；工程重新打开后图页上只剩器件。同一次运行里的回读和 DRC 是真实的，但交付的板子不完整。Agent 改用画布接口画导线，并在导出后把工程切出去再打开、重读一遍。下面标着重跑的运行是修复之后从头跑的，证据以它们为准。",
   "runHistory": [
     {
       "run": 1,
@@ -237,8 +42,329 @@
       "designRun": "2026-12-10T11-20-00-702Z-67aabd77",
       "status": "manufacturing_exported",
       "what": "电路一轮设计通过，布局两轮（第一轮天线净空区没有贴板边，被校验器打回）；第 1 次 EDA 尝试即通过。复用了第 3 次运行留下并清空的临时工程。"
+    },
+    {
+      "run": 6,
+      "designRun": "2026-12-10T14-30-46-697Z-aa077872",
+      "status": "manufacturing_exported，不计",
+      "what": "导线修复之后的第一次重跑：第 1 次 EDA 尝试导出，引脚回读 113/113，重新打开核对通过，但那时的核对只读了网表和原理图 DRC，没有跑 PCB 的 DRC。给核对补上 PCB 的 DRC 之后重跑。"
+    },
+    {
+      "run": 7,
+      "designRun": "2026-12-10T14-33-24-844Z-ae37b37b",
+      "status": "manufacturing_exported，不计",
+      "what": "导出后的重新打开核对补上 PCB 的 DRC 之后从头重跑，第 1 次 EDA 尝试即导出：引脚回读 82/82，原理图和 PCB 的 DRC 为 0，SHT30 的 ALERT（U2.3）与模组的 GPIO0（U1.12）同在网络 ALERT，Agent 自己重新打开核对通过。电路一轮、布局两轮（第一轮天线净空区没有贴板边，被校验器打回）。"
+    },
+    {
+      "run": 8,
+      "designRun": "2026-12-10T15-38-21-569Z-2d894ab3",
+      "status": "design_failed，不计",
+      "what": "在输出电压改成列表、接了器件学习之后的 Agent 上回归。模型的电路一轮、布局一轮都通过校验（模组、Type-C、稳压器、传感器加 14 个阻容，共 18 个器件），但 Agent 自己往图纸上排符号时要排 4 行，图幅只放得下 3 行：每一行上下都留了引线的位置，一行两脚器件和一行模组一样高。运行在写入 EDA 之前如实失败，没有交给模型去改设计。",
+      "fix": "按每个符号实际伸出的范围排行，两脚器件的行只按器件本身算高，行间留 40 mil。图幅约 1170 × 800 mil，现在放得下大约 30 个两脚器件加几个大器件。"
+    },
+    {
+      "run": 9,
+      "designRun": "2026-12-10T15-49-27-582Z-f2ffb109",
+      "status": "failed_partial_write，不计",
+      "what": "符号排得下了，电路和布局一轮通过校验。写入原理图时，模型把传感器复位脚的网络命名成 nRESET，而编辑器把网络名一律存成大写，画线后的比对发现导线在网络 NRESET 上。Agent 判定是自己写入失败，运行如实报告并清空了写入的文档。随后在一个空的临时工程里试过：alert、Sda、3v3 画出来都是 ALERT、SDA、3V3。",
+      "fix": "设计数据进入校验之前把网络名统一成大写；只差大小写的两个名字当成同一个网络，打回给模型。"
+    },
+    {
+      "run": 10,
+      "designRun": "2026-12-10T15-56-38-350Z-272f7397",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "网络名统一成大写之后从头重跑，在最终的 Agent 上通过：电路一轮，布局两轮（第一轮一个电容的焊盘离模组太近、天线净空区没有贴板边，被校验器打回），第 1 次 EDA 尝试即导出。这块板有 17 个器件（模组、Type-C、稳压器、传感器和 13 个阻容），符号排成 3 行放进了一张图纸。引脚回读 113/113，原理图和 PCB 的 DRC 为 0，SHT30 的 ALERT（U2.3）与模组的 GPIO3（U1.6）同在网络 ALERT_GPIO，Agent 自己把工程切出去再打开，重新读网表、跑两项 DRC，结果与设计一致。"
     }
   ],
+  "date": "2026-12-10",
+  "command": "npm run agent:design:env -- --session [redacted] \"ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO\"",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出 → 重新打开后再读一遍",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "6b0163bb-f7e3-4939-aab6-696dcd0e0343"
+    }
+  },
+  "status": "manufacturing_exported",
+  "designedBy": "model",
+  "requirements": {
+    "schemaVersion": 3,
+    "description": "一块基于 ESP32-C3 和 SHT30 的温湿度检测板，并将 SHT30 的 ALERT 信号接到 GPIO。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": []
+    },
+    "functions": [
+      {
+        "type": "mcu_esp32c3",
+        "count": 1,
+        "device": "ESP32-C3"
+      },
+      {
+        "type": "i2c_temperature_humidity_sensor",
+        "count": 1,
+        "device": "SHT30"
+      }
+    ],
+    "connections": [
+      {
+        "from": {
+          "device": null,
+          "pin": "ALERT"
+        },
+        "to": {
+          "device": null,
+          "pin": "GPIO"
+        }
+      }
+    ],
+    "constraints": {
+      "layers": null,
+      "interfaces": null,
+      "usbProgramming": null
+    }
+  },
+  "design": {
+    "summary": "实现了 ESP32-C3 + SHT30 温湿度板。电源方案：Type-C 5 V 输入经 TLV75533 稳压到 3.3 V，为 ESP32-C3 模组和 SHT30 供电（两者均在 3.3 V 允许范围内）。SHT30 使用 I2C：SDA 接 GPIO0、SCL 接 GPIO1，均用 10 kΩ 上拉到 3.3 V；ADDR 接地选择默认地址 0x44；ALERT 按要求接到 GPIO3。ESP32-C3 的 EN 用 10 kΩ + 1 µF RC 复位电路，GPIO8/GPIO9 各用 10 kΩ 上拉保证默认 SPI 启动；3V3 上为模组配置 10 µF + 100 nF 去耦，SHT30 就近配置 100 nF 去耦；Type-C 的 CC1/CC2 各用 5.1 kΩ 下拉，VBUS 用 1 µF 旁路。未添加需求外的电池充电或 USB 数据接口。",
+    "rails": [
+      {
+        "net": "VBUS",
+        "voltageV": 5
+      },
+      {
+        "net": "3V3",
+        "voltageV": 3.3
+      }
+    ],
+    "history": [
+      {
+        "stage": "circuit",
+        "attempt": 1,
+        "errors": []
+      },
+      {
+        "stage": "layout",
+        "attempt": 1,
+        "errors": [
+          "C2 与 U1 的焊盘只相隔 1.7 mil（C2.1 / U1.10），至少需要 30 mil。",
+          "antenna 净空区必须贴着板框的上边或下边（U1 的天线要朝板边）。"
+        ]
+      },
+      {
+        "stage": "layout",
+        "attempt": 2,
+        "errors": []
+      }
+    ],
+    "components": [
+      "U1",
+      "U2",
+      "U3",
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6"
+    ],
+    "passives": [
+      "R1 0603WAF1002T5E（C25804）",
+      "R2 0603WAF1002T5E（C25804）",
+      "R3 0603WAF1002T5E（C25804）",
+      "R4 0603WAF5101T5E（C23186）",
+      "R5 0603WAF5101T5E（C23186）",
+      "R6 0603WAF1002T5E（C25804）",
+      "R7 0603WAF1002T5E（C25804）",
+      "C1 CL10A105KB8NNNC（C15849）",
+      "C2 CL10A105KB8NNNC（C15849）",
+      "C3 CL10A105KB8NNNC（C15849）",
+      "C4 CL10A106KP8NNNC（C19702）",
+      "C5 CC0603KRX7R9BB104（C14663）",
+      "C6 CC0603KRX7R9BB104（C14663）"
+    ],
+    "unaudited": [
+      "C55111723"
+    ]
+  },
+  "edaAttempts": [
+    {
+      "status": "manufacturing_exported",
+      "fault": null,
+      "failedStage": null,
+      "runId": "2026-12-10T15-54-13-502Z-3fc4dc58-6f7b-466d-9b33-4f24bd68691b",
+      "runDirectory": "agent-run",
+      "project": {
+        "uuid": "723f8119704d42a29a5dd82870da3264",
+        "friendlyName": "wish2pcb design mxhqfn74"
+      },
+      "cleanup": null,
+      "rollback": null,
+      "scopeCheck": null,
+      "error": null
+    }
+  ],
+  "checks": {
+    "schematic": {
+      "pinsReadBack": {
+        "total": 113,
+        "passed": 113,
+        "failed": 0
+      },
+      "schematicDrcCount": 0
+    },
+    "pcb": {
+      "routing": true,
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "keepoutViolations": 0,
+      "tracks": 227,
+      "vias": 18,
+      "keepoutRegions": [
+        {
+          "name": "antenna",
+          "layer": 12,
+          "ruleType": [
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    "requirementsOnReadback": {
+      "ok": true,
+      "checks": [
+        {
+          "id": "functions[0]",
+          "text": "功能 0：mcu_esp32c3（ESP32-C3） × 1",
+          "ok": true,
+          "evidence": "由 U1 实现"
+        },
+        {
+          "id": "functions[1]",
+          "text": "功能 1：i2c_temperature_humidity_sensor（SHT30） × 1",
+          "ok": true,
+          "evidence": "由 U2 实现"
+        },
+        {
+          "id": "connections[0]",
+          "text": "连接 0：ALERT 接到 GPIO",
+          "ok": true,
+          "evidence": "U2.3 与 U1.6 同在网络 ALERT_GPIO"
+        }
+      ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 113,
+        "passed": 113,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "U1",
+          "U2",
+          "U3"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "J1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "U1",
+          "U2",
+          "U3"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 81,
+      "retried": 4
+    }
+  },
+  "project": {
+    "friendlyName": "wish2pcb design mxhqfn74",
+    "uuid": "723f8119704d42a29a5dd82870da3264",
+    "reused": true
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "size": 34560,
+        "sha256": "a30e283b1dbebc5de84df4fbd15ae1a59a4b75809782ce4b35585286cf561121",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "size": 1702,
+        "sha256": "67b2c570e7a4622686b28e5d9faa53b2d139eea89eb99fec1a9a38aa90b8e8b2",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "size": 7340,
+        "sha256": "4c9114d13c39a0aed268482b0f08f61eb6b7e9178a628ca9291119bca6614395",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false,
+    "productionReady": false
+  },
   "files": [
     "agent-run/actions/bootstrap.json",
     "agent-run/actions/doctor.json",
@@ -251,12 +377,14 @@
     "agent-run/actions/placement_precheck.json",
     "agent-run/actions/populate.json",
     "agent-run/actions/queryMode.json",
+    "agent-run/actions/reopen_check.json",
     "agent-run/actions/verify.json",
     "agent-run/design-ir.json",
     "agent-run/exports/wish2pcb-provisional-bom.csv",
     "agent-run/exports/wish2pcb-provisional-gerber",
     "agent-run/exports/wish2pcb-provisional-pnp",
     "agent-run/run.json",
-    "design-run.json"
+    "design-run.json",
+    "summary.json"
   ]
 }

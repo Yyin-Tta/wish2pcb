@@ -7,8 +7,9 @@
 - 常用命令：`lceda-pro doctor`、`mode query`、`session list`、`invoke --session <id> --code-file <脚本> --args '<JSON>' --timeout <ms>`。返回统一是 `{ ok, value, logs, durationMs }`；`invoke` 的 `ok: true` 只表示代码跑了，业务结果要看 `value`。
 - 控制台输出在 Node 里管道捕获时是 UTF-8，其他情况下可能是 GBK。
 - 需要 `origin=user` 且 `status=alive` 的会话。编辑器登录态失效时 `dmt_Project.createProject` 返回 `undefined`，重新登录后恢复。
+- 登录正常时 `createProject` 也见过返回 `undefined` 而工程其实已经建出来的情况（2026-12-10，Agent 的一次真实运行）。`doc api` 写明返回值是 `string | undefined`，所以调用之后要按友好名回读确认。
 - `invoke` 的代码运行在编辑器的命令空间里，不是渲染页面：有 `eda` 和 `__CLI__`，没有 `document`，也没有 `Function`。可以用 `String(eda.dmt_Project.deleteProject)` 读到一个方法的实现。
-- `getAllProjectsUuid` 偶尔会列出一些 `getProjectInfo` 读不到（返回 `undefined`）的 UUID，工程树刷新后消失。判断工程是否存在以 `getProjectInfo` 为准。
+- `getAllProjectsUuid` 偶尔会列出一些 `getProjectInfo` 读不到（返回 `undefined`）的 UUID，工程树刷新后消失。判断工程是否存在以 `getProjectInfo` 为准。它自己也会偶尔返回 `undefined`（文档写的是数组），隔 1.5 秒再读就正常；直接对它做 `for…of` 会抛一个与此无关的 `TypeError: Cannot read properties of undefined (reading 'Symbol')`。
 
 ## 工程的建立、复用和清理（2026-12-10 确认）
 
@@ -33,7 +34,7 @@ Agent 的做法（`scripts/eda/bootstrap-scratch-schematic.js`、`wipe-project-d
 - `sch_Drc.check(strict, userInterface, includeVerboseError)` 在详细模式下返回违规数组，`type` 分 `fatalError`、`error`、`warn`。
 - `ATTRMATCHCODE` 是“器件标准化”警告：器件实例的属性与供应商料号的数据不一致。`sch_SourcePrimitiveComponent.add` 并不总是带入库里的属性值（例如显示名称的公式），放置后要读回实例、与 `lib_Device.getByLcscIds` 返回的属性对齐。
 - `sch_SourcePrimitiveComponent.update` 的 `properties` 是整表覆盖；传入前要剔除内部键（`Symbol`、`Device`、`Unique ID`、`Footprint` 等）。
-- **图幅**（2026-12-10 用 DRC 量的）：新建原理图的图纸约为 1170 × 800 mil，器件包围盒比引脚端点再宽 10–30 mil。文档里没有读取图幅的接口。原理图 DRC 的 `OBJECTOUTSIDESHEET`（`warn`）就是器件出了图纸；两个器件的引脚重合报 `OVERLAPPIN`（`fatalError`）。`sch_Document.checkComponentOverlaps()`（4.1.118 起）能列出疑似重叠的器件，返回 `overlaps` 和 `uncheckedComponents`。
+- **图幅**（2026-12-10 用 DRC 量的）：新建原理图的图纸约为 1170 × 800 mil，器件包围盒比引脚端点再宽 10–30 mil。文档里没有读取图幅的接口，也没有设置图幅的接口（4.1.126 的 `doc api` 里搜 sheet、图纸、Paper、PageSetup 都没有结果；`TMSheet` 只是图页的 META 行）。原理图 DRC 的 `OBJECTOUTSIDESHEET`（`warn`）就是器件出了图纸；两个器件的引脚重合报 `OVERLAPPIN`（`fatalError`）。`sch_Document.checkComponentOverlaps()`（4.1.118 起）能列出疑似重叠的器件，返回 `overlaps` 和 `uncheckedComponents`。`sch_Document.autoLayout(props?)`（beta）可以让编辑器给器件自动布局，参数里可以给网表和位号到器件类型的映射；Agent 没有用它，符号的位置由 Agent 自己排。
 - `lib_Symbol.getGeometry` 给出的引脚坐标是引脚的连接端点。给每个引脚画一段引线时，相邻符号的引线不能碰到，否则网络会连错；回读能发现这种错误。
 
 ## 改版：在已有工程上原地修改（2026-12-10 确认）
@@ -43,6 +44,14 @@ Agent 的做法（`scripts/eda/bootstrap-scratch-schematic.js`、`wipe-project-d
 - `sch_SourcePrimitiveComponent.remove({ …identity, primitiveId, withWires: true })` 删除器件并连带删除它的引线；之后用同一个位号重新放置没有问题。
 - 没有改动的器件不删不放，它们的引脚网络回读出来和改版前一致。
 - PCB 用 `pcb_Document.importChanges(schematicUuid, true)` 同步器件的增减，已有的板子关联不变。走线、过孔、板框、净空区用各自的 `getAll()` 加 `delete([...])` 清掉后，摆放、板框、布线、导出和新建时一样。
+
+- **用 Source 接口画的导线不会随工程保存。** `sch_SourcePrimitiveWire.add({ line, net })` 写入的导线在同一次会话里读得到，网表和 DRC 也对；工程一旦被重新打开（切到别的工程再切回来），图页上只剩器件，导线和导线上的网络名都没有了。器件、器件属性和 NC 标记（`sch_SourcePin.setNoConnect`，是引脚自身的属性）都能保存。用画布接口 `sch_PrimitiveWire.create([[x1, y1, x2, y2]], net, null, null, null)` 画的导线能保存，网络名也在。画布接口要求图页已打开并激活（`openDocument`、`waitForDocumentReady`、`activateDocument`、`waitForAllDocsConsistent`），返回对象的 `getState_Net()` 是它实际采用的网络名。2026-12-10 之前交付的板子（包括模板期的）原理图都是这样丢线的，当时只在同一次会话里回读过，所以没有发现。
+- **网络名一律是大写。** 用画布接口画导线时传 `nRESET`、`alert`、`Sda`、`3v3`，返回的导线和网表里是 `NRESET`、`ALERT`、`SDA`、`3V3`；`I2C_SCL` 不变（2026-12-10 在一个空的临时工程里试的，试完已删除）。所以模型写的小写网络名不能直接拿去和回读比较。Agent 在设计数据进入校验之前把网络名统一成大写；两个名字只差大小写时当成同一个网络，打回给模型。
+- **画布接口会偶发拒绝创建导线**，抛 `create failed!`，而且在画布重新稳定之前一直拒绝后面的导线。2026-12-10 一次 34 根导线的真实流程里，前 4 到 8 根成功，之后全部失败；画线前多等 1.5 秒没有用。失败后等 `waitForAllDocsConsistent`、重新 `activateDocument`、再等 1 秒后重试，34 根全部成功，总共只重试了 1 次。Agent 的画线因此带重试（最多 5 次），重试次数记进动作输出（`wiresRetried`）。
+- **“重新打开同一个工程”不会从存储重新加载**：关掉图页标签再 `openProject` 同一个工程，没保存的导线仍然在。要确认板子保存住了，必须先切到另一个工程再切回来。Agent 用运行开始时窗口所在的工程作为这个“另一个工程”，所以失败的运行会把窗口放回原处。
+- 切换工程之后立刻读网表，如果板子的导线已经丢了，读到的结果是所有引脚都未连接，等再久也不会变。
+- **工程树只认窗口当前打开的工程。** 窗口停在别的工程上时，`dmt_Schematic.getSchematicInfo` 查另一个工程里的原理图返回 `undefined`，`getAllSchematicsInfo()` 只列出当前工程的原理图；`openProject` 加 `waitForReady` 之后才读得到（2026-12-10 在一次真实的改版上遇到，随后只读地试过）。对一个工程做任何读取之前，先打开它。
+- `createPcb` 之后立刻 `getPcbInfo`，新 PCB 偶尔还没有出现在工程树里（2026-12-10 当天约 80 次运行里 1 次）。隔 1.5 秒再读就有了，Agent 的回读最多试 5 次。
 
 ## PCB
 

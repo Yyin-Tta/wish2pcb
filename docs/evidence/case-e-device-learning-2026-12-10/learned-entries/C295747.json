@@ -1,0 +1,213 @@
+{
+  "schema": "wish2pcb.device-knowledge",
+  "version": 1,
+  "supplierPart": "C295747",
+  "title": "S2B-PH-SM4-TB(LF)(SN)",
+  "manufacturer": "JST",
+  "manufacturerPart": "S2B-PH-SM4-TB(LF)(SN)",
+  "datasheet": {
+    "url": "https://atta.szlcsc.com/upload/public/pdf/source/20210203/C295747_344B2E64535E381E727D98C302AB61C7.pdf",
+    "bytes": 719637,
+    "sha256": "19ec5596816894cd526c3f2e0dd6752e9ea68bd5ff4886ab93bc2966da4677ca"
+  },
+  "documentTitle": "PH CONNECTOR",
+  "knowledge": {
+    "documentTitle": "PH CONNECTOR",
+    "manufacturerPart": null,
+    "pins": [
+      {
+        "number": "1",
+        "name": "1",
+        "kind": "other",
+        "function": "Connector contact for Circuit No. 1."
+      },
+      {
+        "number": "2",
+        "name": "2",
+        "kind": "other",
+        "function": "Connector contact for Circuit No. 2."
+      },
+      {
+        "number": "3",
+        "name": "3",
+        "kind": "other",
+        "function": "Connector contact for Circuit No. 3."
+      },
+      {
+        "number": "4",
+        "name": "4",
+        "kind": "other",
+        "function": "Connector contact for Circuit No. 4."
+      }
+    ],
+    "supplyV": null,
+    "peakCurrentMA": null,
+    "interfaces": [],
+    "facts": [
+      {
+        "topic": "Current rating",
+        "value": "2 A AC/DC (AWG #24)",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Voltage rating",
+        "value": "100 V AC/DC",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Operating temperature range",
+        "value": "-25°C to +85°C, including temperature rise in applying electrical current",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Contact resistance",
+        "value": "Initial value 10 mΩ max; after environmental tests 20 mΩ max",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Insulation resistance",
+        "value": "1,000 MΩ min",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Withstanding voltage",
+        "value": "800 VAC/minute",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Applicable wire",
+        "value": "AWG #32 to #24",
+        "source": "Specifications"
+      },
+      {
+        "topic": "Applicable PC board thickness",
+        "value": "0.8 to 1.6 mm",
+        "source": "Specifications"
+      },
+      {
+        "topic": "PC board layout tolerance",
+        "value": "Tolerances are non-cumulative: ±0.05 mm for all centers",
+        "source": "PC board layout and Assembly layout, Note 1"
+      },
+      {
+        "topic": "PC board hole dimensions",
+        "value": "Hole dimensions differ according to PC board type and piercing method; use larger holes for hard material boards; dimensions are guideline only",
+        "source": "PC board layout and Assembly layout, Note 2"
+      },
+      {
+        "topic": "Circuit No.1 marking",
+        "value": "Board layout drawings identify Circuit No.1 for through-hole and SMT headers",
+        "source": "PC board layout and Assembly layout"
+      },
+      {
+        "topic": "SMT top-entry layout",
+        "value": "SM4 top-entry layout uses 1.6±0.1 mm pad spacing",
+        "source": "SMT type (viewed from component side), SM4 type, Top entry type"
+      },
+      {
+        "topic": "SMT side-entry layout",
+        "value": "SM4 side-entry layout uses 1.5±0.1 mm pad spacing",
+        "source": "SMT type (viewed from component side), SM4 type, Side entry type"
+      },
+      {
+        "topic": "RoHS2 compliance",
+        "value": "RoHS2 compliance",
+        "source": "Specifications / Standards"
+      },
+      {
+        "topic": "Contact material and finish",
+        "value": "Phosphor bronze, tin-plated (reflow treatment)",
+        "source": "Contact, Material and Finish"
+      },
+      {
+        "topic": "Through-hole header material and finish",
+        "value": "Post: copper alloy, copper-undercut, tin-plated (reflow treatment); wafer: PA 66, UL94V-0, gray",
+        "source": "Through-hole type Header, Material and Finish"
+      },
+      {
+        "topic": "SMT header material and finish",
+        "value": "Post: copper alloy, copper-undercut, tin-plated (reflow treatment); wafer: PA, UL94V-0, natural (ivory); solder tab: brass, copper-undercut, tin-plated (reflow treatment)",
+        "source": "SMT type Header, Material and Finish"
+      }
+    ]
+  },
+  "library": {
+    "datasheetUrl": "https://item.szlcsc.com/datasheet/S2B-PH-SM4-TB(LF)(SN)/280164.html",
+    "symbolPins": [
+      {
+        "pinNumber": "1",
+        "pinName": "1"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "3"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "4"
+      }
+    ],
+    "footprintPads": [
+      {
+        "padNumber": "1",
+        "shape": "RECT",
+        "x": -39.37,
+        "y": 115.16,
+        "width": 39.37,
+        "height": 149.606
+      },
+      {
+        "padNumber": "2",
+        "shape": "RECT",
+        "x": 39.37,
+        "y": 115.16,
+        "width": 39.37,
+        "height": 149.606
+      },
+      {
+        "padNumber": "3",
+        "shape": "RECT",
+        "x": 131.89,
+        "y": -115.16,
+        "width": 59.055,
+        "height": 133.858
+      },
+      {
+        "padNumber": "4",
+        "shape": "RECT",
+        "x": -131.89,
+        "y": -115.16,
+        "width": 59.055,
+        "height": 133.858
+      }
+    ]
+  },
+  "crossCheck": {
+    "datasheetPinCount": 4,
+    "libraryPinCount": 4,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "provenance": {
+    "extractedAt": "2026-12-10T15:31:02.772Z",
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "7635c0dc-2ed5-44dd-9c6c-5e2037beb0b6"
+    },
+    "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\device-runs\\2026-12-10T15-30-35-965Z-2fc3a215-b193-4e6b-9d5a-7d1ed19aa478"
+  },
+  "review": {
+    "status": "auto",
+    "note": "Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。"
+  }
+}

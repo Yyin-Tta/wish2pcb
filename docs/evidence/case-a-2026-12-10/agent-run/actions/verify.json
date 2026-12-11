@@ -1,23 +1,23 @@
 {
-  "projectId": "c711e69e20334051ba3ccf2869dbf638",
-  "schematicUuid": "c43d9f3e5c3d4bda",
-  "pageUuid": "6b6d10a0b6950bd6",
-  "tabId": "6b6d10a0b6950bd6@c711e69e20334051ba3ccf2869dbf638",
+  "projectId": "9300f1cd51fb459f8a93f2e56d3ba585",
+  "schematicUuid": "694cb85c2edf83b1",
+  "pageUuid": "1a5b81747ba968ca",
+  "tabId": "1a5b81747ba968ca@9300f1cd51fb459f8a93f2e56d3ba585",
   "consistency": {
     "ok": true,
     "timeout": false,
-    "startTime": 1796902005913,
-    "endTime": 1796902006351
+    "startTime": 1796913517290,
+    "endTime": 1796913517468
   },
   "componentDesignators": [
     "J1",
     "U1",
-    "C1",
-    "C2",
     "R1",
     "R2",
     "R3",
-    "D1"
+    "D1",
+    "C1",
+    "C2"
   ],
   "netlist": {
     "J1": {
@@ -49,14 +49,6 @@
       "4": "",
       "5": "3V3"
     },
-    "C1": {
-      "1": "VBUS",
-      "2": "GND"
-    },
-    "C2": {
-      "1": "3V3",
-      "2": "GND"
-    },
     "R1": {
       "1": "CC1",
       "2": "GND"
@@ -71,6 +63,14 @@
     },
     "D1": {
       "1": "LED_A",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "3V3",
       "2": "GND"
     }
   },
