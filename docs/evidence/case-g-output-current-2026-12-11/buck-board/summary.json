@@ -1,0 +1,473 @@
+{
+  "case": "G（用户说出的输出电流）",
+  "request": "USB-C 供电，输出 3.3V 2A 的稳压板",
+  "agentVersion": "运行时的 Agent：需求结构第 4 版（带输出电流）；设计回路里接了器件学习，学会的器件带类别和额定输出电流；一条输出电源轨只由一个器件供电，按数据手册的额定输出电流核对；导出后由 Agent 把工程切出去再打开，重读网表并跑原理图 DRC 和 PCB DRC。",
+  "command": "npm run agent:design:env -- --session [redacted] \"USB-C 供电，输出 3.3V 2A 的稳压板\" --simulate-user",
+  "userRole": "--simulate-user：模型扮演提出需求的用户，只看得到这句需求、Agent 的问题和它自己给过的回答。这几次运行 Agent 都没有提问。",
+  "howToRead": "buck-board/ 是这次运行的记录。deviceLookups 是 Agent 为这次设计找器件的经过：第二个器件第一次入库没有通过，模型换了一个。learned-entries/ 是当场学会的两个器件条目的副本，存放在不入库的 devices.local/；device-runs/ 是入库记录，含数据手册的链接和哈希、模型提取的引脚和额定输出电流、与器件库符号的核对结果。checks.requirementsOnReadback 里的“输出电流 2 A”，是 Agent 拿 EDA 回读的网表核对的结果。",
+  "notVerified": [
+    "电气正确性没有独立签核。开发者对照 Agent 学到的数据手册要点看过回读网表：Type-C 的 CC1/CC2 各 5.1 kΩ 下拉，降压稳压器的输入、使能、自举电容和反馈分压，开关引脚经电感到 3V3，没有发现错误；但开发者没有打开数据手册原文，这不是闸门。",
+    "额定输出电流是模型从数据手册里提取的一个数（这次是 2000 mA），引脚只与器件库符号核对过。电感、电容、连接器各自的额定值没有核对，反馈分压算出来的输出电压也没有核对。",
+    "核对的只有用户说出的输出电流，而且只对电源类器件核对。耐压、功耗、封装这类规格不在需求里。",
+    "这次学会的两个器件和此前学会的 Type-C、PH 连接器都是 Agent 自学的条目，未经工程复核，封装没有和数据手册焊盘图核对。",
+    "回答提问的是模型扮演的用户。真实用户的试用还没有开始。"
+  ],
+  "runHistory": [
+    {
+      "run": 1,
+      "designRun": "2026-12-11T01-47-59-169Z-df041bf3",
+      "status": "manufacturing_exported，不计为通过",
+      "what": "把输出电流写进需求之后的第一次真实运行。Agent 当场学会了 2 A 的降压稳压器 TPS562201 和一个电感，板子也导出了，但核对没有真正起作用：降压稳压器的输出要经过电感才到 3.3 V，芯片本身不在 3V3 上，核对报“不满足”；模型接着把使能脚接到了 3V3 上，核对就过了。模型的设计说明里写着“该连接同时让稳压器落在 3V3 输出轨上”。器件确实能供 2 A，但这是绕过核对。",
+      "fix": "核对沿着供电路径走：输出引脚直接接在电源轨上，或者只经过电感、二极管；供电、使能、反馈引脚接在电源轨上不算。器件入库时多提取类别和额定输出电流，自举引脚不再记成供电引脚。"
+    },
+    {
+      "run": 2,
+      "designRun": "2026-12-11T01-59-02-105Z-25ff8e79",
+      "status": "manufacturing_exported，不计",
+      "what": "删掉上次学会的两个器件、从同样的知识出发重跑：模型写明需要“额定输出电流 ≥ 2 A 的降压稳压器”，Agent 学会了 MSTPS563201（额定 3 A）和一个 1.5 µH 电感，电路是标准的降压拓扑，核对沿“开关引脚 → 电感 → 3V3”认出稳压器，结果是 3000 mA。引脚回读 52/52，原理图和 PCB 的 DRC 为 0。之后 Agent 又有修改（见案例 H），所以证据取第 3 次运行。"
+    },
+    {
+      "run": 3,
+      "designRun": "2026-12-11T02-20-57-565Z-1f68dd6d",
+      "status": "manufacturing_exported（重跑，计入证据）",
+      "what": "在最终的 Agent 上从头重跑，先删掉第 2 次运行学会的两个器件。第 1 轮电路里稳压器写成 need，Agent 从 4 个带数据手册的候选里选中 TPS562201，提取到额定输出电流 2000 mA；第 2 轮模型又为电感写了 need，Agent 选中的第一个电感入库时引脚没有和库里的符号对上，9 个候选的清单反馈给模型，模型换写法后学会了 NR6020T3R3N；第 4 轮电路通过（中间一轮是基础库里没有的 22 µF 电容）。第 1 次 EDA 尝试导出：引脚回读 52/52，原理图和 PCB 的 DRC 为 0，“输出电流 2 A”核对到“U1 的输出电流 2000 mA”，Agent 重新打开工程核对通过，输出经一个 PH 插座引出。"
+    }
+  ],
+  "date": "2026-12-10",
+  "path": "scripts/run-agent-design.js → src/agent.js runRequest → 模型解析需求 → 模型设计电路和布局 → 校验 → 执行器写入 EDA → 回读和 DRC → 导出 → 重新打开后再读一遍",
+  "environment": {
+    "client": "JLCEDA Pro 4.1.126.e878aa07（lceda-pro，ONLINE 模式，Windows）",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "3471275d-edd4-414e-bc24-bab8b66cf977"
+    }
+  },
+  "status": "manufacturing_exported",
+  "designedBy": "model",
+  "requirements": {
+    "schemaVersion": 4,
+    "description": "一块由 USB-C 供电、输出 3.3V/2A 的稳压电源板。",
+    "power": {
+      "inputVoltageV": null,
+      "outputVoltageV": [
+        3.3
+      ],
+      "outputCurrentA": 2
+    },
+    "functions": [
+      {
+        "type": "regulated_power_supply",
+        "count": 1,
+        "device": null
+      }
+    ],
+    "connections": [],
+    "constraints": {
+      "layers": null,
+      "interfaces": null,
+      "usbProgramming": null
+    }
+  },
+  "design": {
+    "summary": "实现一块 USB-C 供电的 3.3 V / 2 A 降压稳压板：J1 为 USB-C 受电座，CC1/CC2 各用 5.1 kΩ Rd 下拉请求 5 V；VBUS 经 2×10 µF(0805)+100 nF 去耦后送入 TPS562201 同步降压（VIN 4.5–17 V，额定 2 A），SW 经 3.3 µH 电感输出 3V3，反馈分压 R3=33 kΩ / R4=10 kΩ 得 3.302 V；输出侧 2×10 µF(0805)+100 nF 滤波后由 J2 引出。\n\n本轮修正：上一版 C1、C4 使用 0805 22 µF，基础库中找不到对应无源器件；现改为输入 2×10 µF(0805) 并联、输出 2×10 µF(0805) 并联，并各保留 100 nF 高频去耦，输入总容量 20 µF（满足手册 >10 µF 建议），输出总容量 20 µF（落在手册 20–68 µF 建议范围内）。\n\n我替用户做的选择：输出电压由 0.768×(1+R3/R4) 设定为 3.3 V；电感按手册 2.5–6.5 V 输出推荐取 3.3 µH；自举电容 100 nF 跨接 VBST–SW；EN 直接接 VBUS 上电即工作（高于 VENH 最小 1.6 V）；USB-C 按 UFP 受电端处理，D+/D−、SBU 悬空，EH 与地脚接 GND；输出经 2 A 额定 B2B-PH-K-S 端子引出。",
+    "rails": [
+      {
+        "net": "VBUS",
+        "voltageV": 5
+      },
+      {
+        "net": "3V3",
+        "voltageV": 3.3
+      }
+    ],
+    "history": [
+      {
+        "stage": "circuit",
+        "attempt": 1,
+        "errors": [
+          "U1: 缺少引脚 1（GND）的连接声明。",
+          "U1: 缺少引脚 2（SW）的连接声明。",
+          "U1: 缺少引脚 3（VIN）的连接声明。",
+          "U1: 缺少引脚 4（VFB）的连接声明。",
+          "U1: 缺少引脚 5（EN）的连接声明。",
+          "U1: 缺少引脚 6（VBST）的连接声明。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 2,
+        "errors": [
+          "L1: 没有找到可用的“功率电感 3.3 µH，饱和电流 ≥3.5 A，RMS 额定 ≥2.5 A，DCR ≤60 mΩ，屏蔽贴片 6×6 mm（如 Sunlord SWPA6045S3R3）”：数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。考虑过的候选：C83456 SWPA6045S3R3MT、C9900019611 LP160_200H100、C364121 SLS5D28S3R3NTT、C223073 NR6020T3R3N、C167278 CDRH5D18BHPNP-3R3MC、C316353 SWPA6028S3R3NT、C9900094592 CM1270-CCA-A、C9900074016 FAS11-028、C279943 SWPA6045S3R3NT。请换一种可用器件能实现的方案，并把 part 改成 supplierPart；如果这个器件无可替代，就保留 need。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 3,
+        "errors": [
+          "C1: 基础库里找不到 0805 22 µF（耐压 ≥ 10 V） 的无源器件；请换一个封装（0603 或 0805）或阻值/容值。",
+          "C4: 基础库里找不到 0805 22 µF（耐压 ≥ 6.6 V） 的无源器件；请换一个封装（0603 或 0805）或阻值/容值。"
+        ]
+      },
+      {
+        "stage": "circuit",
+        "attempt": 4,
+        "errors": []
+      },
+      {
+        "stage": "layout",
+        "attempt": 1,
+        "errors": []
+      }
+    ],
+    "components": [
+      "J1",
+      "R1",
+      "R2",
+      "C1",
+      "C6",
+      "C2",
+      "U1",
+      "C3",
+      "L1",
+      "R3",
+      "R4",
+      "C4",
+      "C7",
+      "C5",
+      "J2"
+    ],
+    "passives": [
+      "R1 0603WAF5101T5E（C23186）",
+      "R2 0603WAF5101T5E（C23186）",
+      "C1 CL21A106KAYNNNE_C15850（C15850）",
+      "C6 CL21A106KAYNNNE_C15850（C15850）",
+      "C2 CC0603KRX7R9BB104（C14663）",
+      "C3 CC0603KRX7R9BB104（C14663）",
+      "R3 0603WAF3302T5E（C4216）",
+      "R4 0603WAF1002T5E（C25804）",
+      "C4 CL21A106KAYNNNE_C15850（C15850）",
+      "C7 CL21A106KAYNNNE_C15850（C15850）",
+      "C5 CC0603KRX7R9BB104（C14663）"
+    ],
+    "unaudited": [
+      "C55111723",
+      "C90061",
+      "C223073",
+      "C20504437"
+    ]
+  },
+  "edaAttempts": [
+    {
+      "status": "manufacturing_exported",
+      "fault": null,
+      "failedStage": null,
+      "runId": "2026-12-11T02-19-51-936Z-019f0c23-4e32-41c7-83ab-8ec791240539",
+      "runDirectory": "agent-run",
+      "project": {
+        "uuid": "f7ae6c5785b4432b9476abf35d8fc49e",
+        "friendlyName": "wish2pcb design mxicytvw"
+      },
+      "cleanup": null,
+      "rollback": null,
+      "scopeCheck": null,
+      "error": null
+    }
+  ],
+  "deviceLookups": [
+    {
+      "need": "3.3 V / 2 A 同步降压 DC-DC 转换器（Buck），输入 4.5–5.5 V，集成上下管，带 EN 使能脚，SOT-23-6 或同类小封装",
+      "status": "learned",
+      "reason": null,
+      "queries": [
+        "TPS562201",
+        "MT2492",
+        "同步降压 2A SOT-23-6 带EN"
+      ],
+      "candidates": [
+        "C2863595 TPS562201DDCT",
+        "C49208506 MSTPS562201DDCR",
+        "C90061 TPS562201DDCR",
+        "C89358 MT2492"
+      ],
+      "chosen": {
+        "supplierPart": "C90061",
+        "title": "TPS562201DDCR",
+        "manufacturer": "TI(德州仪器)",
+        "manufacturerPart": "TPS562201DDCR",
+        "pinCount": null,
+        "footprint": "TSOT-23-6",
+        "datasheet": true
+      },
+      "onboarding": {
+        "status": "learned",
+        "reason": null,
+        "crossCheck": {
+          "datasheetPinCount": 6,
+          "libraryPinCount": 6,
+          "missingInDatasheet": [],
+          "missingInLibrary": [],
+          "aliases": [],
+          "nameMismatches": [],
+          "status": "match"
+        },
+        "entryPath": "devices.local/C90061.json",
+        "runId": "2026-12-11T02-16-41-981Z-10927aee-e4a1-4ea8-ab42-804b81d15e6a"
+      }
+    },
+    {
+      "need": "功率电感 3.3 µH，饱和电流 ≥3.5 A，RMS 额定 ≥2.5 A，DCR ≤60 mΩ，屏蔽贴片 6×6 mm（如 Sunlord SWPA6045S3R3）",
+      "status": "not_learned",
+      "reason": "数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。",
+      "queries": [
+        "SWPA6045S3R3MT",
+        "屏蔽功率电感 3.3uH 4A 6x6mm",
+        "SWPA6045S 系列 3.3uH"
+      ],
+      "candidates": [
+        "C83456 SWPA6045S3R3MT",
+        "C9900019611 LP160_200H100",
+        "C364121 SLS5D28S3R3NTT",
+        "C223073 NR6020T3R3N",
+        "C167278 CDRH5D18BHPNP-3R3MC",
+        "C316353 SWPA6028S3R3NT",
+        "C9900094592 CM1270-CCA-A",
+        "C9900074016 FAS11-028",
+        "C279943 SWPA6045S3R3NT"
+      ],
+      "chosen": {
+        "supplierPart": "C83456",
+        "title": "SWPA6045S3R3MT",
+        "manufacturer": "Sunlord(顺络)",
+        "manufacturerPart": "SWPA6045S3R3MT",
+        "pinCount": null,
+        "footprint": "SMD,6x6mm",
+        "datasheet": true
+      },
+      "onboarding": {
+        "status": "learned_needs_review",
+        "reason": null,
+        "crossCheck": {
+          "datasheetPinCount": 1,
+          "libraryPinCount": 2,
+          "missingInDatasheet": [
+            "2"
+          ],
+          "missingInLibrary": [],
+          "aliases": [],
+          "nameMismatches": [],
+          "status": "mismatch",
+          "reconciled": []
+        },
+        "entryPath": "devices.local/C83456.json",
+        "runId": "2026-12-11T02-18-05-935Z-c2cb9216-1329-49e9-a556-07f360ad57f7"
+      }
+    },
+    {
+      "need": "贴片功率电感 3.3 µH，2 引脚，饱和电流 ≥3.5 A，RMS 额定 ≥2.5 A，直流电阻 ≤60 mΩ，5×5 或 6×6 mm 屏蔽型（如 NR6020T3R3N、SWPA6045S3R3MT 等同类）",
+      "status": "learned",
+      "reason": null,
+      "queries": [
+        "NR6020T3R3N",
+        "SWPA6045S3R3MT",
+        "贴片功率电感 3.3uH 3.5A 屏蔽 6x6"
+      ],
+      "candidates": [
+        "C223073 NR6020T3R3N",
+        "C83456 SWPA6045S3R3MT",
+        "C9900160978 SPT68H-183ML_",
+        "C9900015806 网络接口RJ45插座 1×2 立式2口 180度直插带屏蔽5",
+        "C9900031875 YS0070B1_0.15mm",
+        "C9900013793 E56131100-REV04-56LED-S-B-单胞带灯",
+        "C49274261 TS-1102FSS-6x6x3.5A"
+      ],
+      "chosen": {
+        "supplierPart": "C223073",
+        "title": "NR6020T3R3N",
+        "manufacturer": "TAIYO YUDEN(太诱)",
+        "manufacturerPart": "NR6020T3R3N",
+        "pinCount": null,
+        "footprint": "SMD,6x6mm",
+        "datasheet": true
+      },
+      "onboarding": {
+        "status": "learned",
+        "reason": null,
+        "crossCheck": {
+          "datasheetPinCount": 2,
+          "libraryPinCount": 2,
+          "missingInDatasheet": [],
+          "missingInLibrary": [],
+          "aliases": [],
+          "nameMismatches": [],
+          "status": "match"
+        },
+        "entryPath": "devices.local/C223073.json",
+        "runId": "2026-12-11T02-18-55-871Z-6aea1b59-5238-45ca-a804-b2978b600a29"
+      }
+    }
+  ],
+  "devicesLearned": [
+    "C90061（TPS562201DDCR）",
+    "C223073（NR6020T3R3N）"
+  ],
+  "checks": {
+    "schematic": {
+      "pinsReadBack": {
+        "total": 52,
+        "passed": 52,
+        "failed": 0
+      },
+      "schematicDrcCount": 0
+    },
+    "pcb": {
+      "routing": true,
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "keepoutViolations": 0,
+      "tracks": 102,
+      "vias": 4,
+      "keepoutRegions": []
+    },
+    "requirementsOnReadback": {
+      "ok": true,
+      "checks": [
+        {
+          "id": "functions[0]",
+          "text": "功能 0：regulated_power_supply × 1",
+          "ok": true,
+          "evidence": "由 U1、L1、R3、R4、C4、C5、C7、C1、C6、J1、J2 实现"
+        },
+        {
+          "id": "power.输出电压",
+          "text": "输出电压 3.3 V",
+          "ok": true,
+          "evidence": "3V3（3.3 V，6 个引脚）"
+        },
+        {
+          "id": "power.输出电流",
+          "text": "输出电流 2 A",
+          "ok": true,
+          "evidence": "3V3：U1 的输出电流 2000 mA"
+        }
+      ]
+    },
+    "reopened": {
+      "performed": true,
+      "ok": true,
+      "connectionChecks": {
+        "total": 52,
+        "passed": 52,
+        "failed": 0
+      },
+      "componentSetCheck": {
+        "expected": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "J1",
+          "J2",
+          "L1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "U1"
+        ],
+        "actual": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "J1",
+          "J2",
+          "L1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "U1"
+        ],
+        "unknownDesignators": [],
+        "ok": true
+      },
+      "drc": {
+        "count": 0
+      },
+      "pcbDrc": {
+        "state": "passed",
+        "totalCount": 0
+      },
+      "failures": []
+    },
+    "wiresDrawn": {
+      "drawn": 46,
+      "retried": 1
+    }
+  },
+  "project": {
+    "friendlyName": "wish2pcb design mxicytvw",
+    "uuid": "f7ae6c5785b4432b9476abf35d8fc49e",
+    "reused": false
+  },
+  "manufacturing": {
+    "drc": {
+      "state": "passed",
+      "totalCount": 0
+    },
+    "files": {
+      "gerber": {
+        "name": "wish2pcb-provisional-gerber",
+        "size": 33835,
+        "sha256": "141623c9316c13aaeef43de8a6f0e126ad1006beeff39d6cb0c8a1d48a258bc7",
+        "artifact": "exports/wish2pcb-provisional-gerber"
+      },
+      "bom": {
+        "name": "wish2pcb-provisional-bom.csv",
+        "size": 1608,
+        "sha256": "94c62c8fe33a83ca777320ed5bf86447c72e6ccd68a4bafc8802b38c5a1f9664",
+        "artifact": "exports/wish2pcb-provisional-bom.csv"
+      },
+      "pickAndPlace": {
+        "name": "wish2pcb-provisional-pnp",
+        "size": 6596,
+        "sha256": "ecd27a9dd910671bd2b24c26febbbd7348e6072355de68846e0ce66e25dd87d6",
+        "artifact": "exports/wish2pcb-provisional-pnp"
+      }
+    },
+    "validatedForManufacture": false,
+    "productionReady": false
+  },
+  "files": [
+    "agent-run/actions/bootstrap.json",
+    "agent-run/actions/doctor.json",
+    "agent-run/actions/listSessions.json",
+    "agent-run/actions/manufacturing_export.json",
+    "agent-run/actions/pcb_import.json",
+    "agent-run/actions/pcb_outline.json",
+    "agent-run/actions/pcb_placement.json",
+    "agent-run/actions/pcb_route.json",
+    "agent-run/actions/placement_precheck.json",
+    "agent-run/actions/populate.json",
+    "agent-run/actions/queryMode.json",
+    "agent-run/actions/reopen_check.json",
+    "agent-run/actions/verify.json",
+    "agent-run/design-ir.json",
+    "agent-run/exports/wish2pcb-provisional-bom.csv",
+    "agent-run/exports/wish2pcb-provisional-gerber",
+    "agent-run/exports/wish2pcb-provisional-pnp",
+    "agent-run/run.json",
+    "design-run.json",
+    "summary.json"
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-12-11T02-18-55-871Z-6aea1b59-5238-45ca-a804-b2978b600a29",
+  "startedAt": "2026-12-11T02:18:55.872Z",
+  "source": {
+    "cli": "lceda-pro",
+    "sessionId": "[redacted]",
+    "entry": "agent:device"
+  },
+  "request": {
+    "lcsc": "C223073",
+    "query": null,
+    "datasheet": null
+  },
+  "actions": [
+    {
+      "id": "doctor",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:55.872Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/doctor.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-11T02:18:56.647Z"
+    },
+    {
+      "id": "queryMode",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:56.647Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/queryMode.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-11T02:18:57.509Z"
+    },
+    {
+      "id": "listSessions",
+      "surface": "cli",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:57.509Z",
+      "preconditions": [],
+      "input": null,
+      "artifact": "actions/listSessions.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-11T02:18:58.335Z"
+    },
+    {
+      "id": "resolveLibraryDevice",
+      "surface": "editor",
+      "writesEda": false,
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:58.335Z",
+      "preconditions": [
+        "selectedSession.alive"
+      ],
+      "input": {
+        "lcsc": "C223073"
+      },
+      "artifact": "actions/resolve.json",
+      "inputValidated": true,
+      "preconditionsMet": true,
+      "finishedAt": "2026-12-11T02:18:59.505Z"
+    }
+  ],
+  "stages": [
+    {
+      "id": "preflight",
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:55.872Z",
+      "finishedAt": "2026-12-11T02:18:58.335Z",
+      "artifacts": [
+        "actions/doctor.json",
+        "actions/queryMode.json",
+        "actions/listSessions.json"
+      ]
+    },
+    {
+      "id": "resolve",
+      "status": "completed",
+      "startedAt": "2026-12-11T02:18:58.335Z",
+      "finishedAt": "2026-12-11T02:18:59.505Z",
+      "artifact": "actions/resolve.json"
+    }
+  ],
+  "writeAttempted": false,
+  "wroteToEda": false,
+  "versions": {
+    "cliBridge": "4.1.126.e878aa07",
+    "endpoint": "JLCEDAPro76ce44e0",
+    "mode": "ONLINE"
+  },
+  "candidates": [
+    {
+      "supplierPart": "C223073",
+      "title": "NR6020T3R3N",
+      "manufacturer": "TAIYO YUDEN(太诱)",
+      "manufacturerPart": "NR6020T3R3N",
+      "pinCount": 2,
+      "padCount": 2
+    }
+  ],
+  "datasheet": {
+    "url": "https://atta.szlcsc.com/upload/public/pdf/source/20210429/D283EEC4B2B32E0C06ACD7E308182B38.pdf",
+    "bytes": 488966,
+    "sha256": "433026db37d85d5d3f6c38f53e0cc769b1bbb988060f12d4432f720e6cb69761"
+  },
+  "extraction": {
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "54c8e503-4db1-48f7-a447-87c0fcf27c3f"
+    },
+    "knowledge": {
+      "documentTitle": "SMD POWER INDUCTORS (NR SERIES/NR SERIES H TYPE/S TYPE/V TYPE)",
+      "manufacturerPart": null,
+      "category": "inductor",
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "kind": "other",
+          "function": "电感的一个端子，无极性。"
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "kind": "other",
+          "function": "电感的另一个端子，无极性。"
+        }
+      ],
+      "supplyV": null,
+      "peakCurrentMA": null,
+      "outputCurrent": null,
+      "interfaces": [],
+      "facts": [
+        {
+          "topic": "额定电流定义",
+          "value": "饱和电流 Idc1 为电感量下降至 30% 时的直流电流（20°C）；温升电流 Idc2 为温度上升至 40°C 时的直流电流（20°C）；额定电流需同时满足两者。",
+          "source": "Page 5、Page 6、Page 7、Page 8、Page 9、Page 10、Page 11、Page 12"
+        },
+        {
+          "topic": "工作温度范围",
+          "value": "NR30/40/50/60/80、NRS20、NRV20/30、NRH24/30 型为 -25~+120°C；NRS40/50/60/80 型为 -25~+125°C；均含自发热。",
+          "source": "Page 2、Page 17"
+        },
+        {
+          "topic": "存储温度范围",
+          "value": "NR30/40/50/60/80、NRV20/30、NRH24/30、NRS20/40/50/60/80 型为 -40~+85°C；带编带产品存储温度为 -5~40°C。",
+          "source": "Page 17"
+        },
+        {
+          "topic": "焊接方式",
+          "value": "适用焊接工艺仅为回流焊；应使用推荐焊盘图形。",
+          "source": "Page 22"
+        },
+        {
+          "topic": "PCB 布局与机械应力",
+          "value": "应布置 SMD 电感以尽量减少板翘曲或变形带来的机械应力；安装后分割 PCB 时需避免对板施加弯曲或扭曲应力。",
+          "source": "Page 22"
+        },
+        {
+          "topic": "磁场注意事项",
+          "value": "产品应远离所有磁铁和磁性物体。",
+          "source": "Page 24"
+        },
+        {
+          "topic": "存储条件",
+          "value": "推荐存储环境温度 -5~40°C、湿度低于 70%RH；产品应在交货后 6 个月内使用，超过 6 个月使用前应检查可焊性。",
+          "source": "Page 24"
+        },
+        {
+          "topic": "电感编码与容差",
+          "value": "标称电感编码中 R 表示小数点；M 表示 ±20%，N 表示 ±30%。",
+          "source": "Page 2"
+        }
+      ]
+    }
+  },
+  "crossCheck": {
+    "datasheetPinCount": 2,
+    "libraryPinCount": 2,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "entry": "devices.local/C223073.json",
+  "status": "learned",
+  "finishedAt": "2026-12-11T02:19:20.147Z"
+}

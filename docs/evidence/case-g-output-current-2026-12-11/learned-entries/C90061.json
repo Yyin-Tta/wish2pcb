@@ -1,0 +1,249 @@
+{
+  "schema": "wish2pcb.device-knowledge",
+  "version": 1,
+  "supplierPart": "C90061",
+  "title": "TPS562201DDCR",
+  "manufacturer": "TI(德州仪器)",
+  "manufacturerPart": "TPS562201 / TPS562208",
+  "datasheet": {
+    "url": "https://www.ti.com/cn/lit/ds/symlink/tps562201.pdf",
+    "bytes": 2152935,
+    "sha256": "d97a49f67081928597b2fcc469a1109c3b560d94ee8631aec8daab35a58d03bd"
+  },
+  "documentTitle": "TPS562201, TPS562208 2-A Synchronous Step-Down Converter（ZHCSEL5D，SLVSD91）",
+  "knowledge": {
+    "documentTitle": "TPS562201, TPS562208 2-A Synchronous Step-Down Converter（ZHCSEL5D，SLVSD91）",
+    "manufacturerPart": "TPS562201 / TPS562208",
+    "category": "power_supply",
+    "pins": [
+      {
+        "number": "1",
+        "name": "GND",
+        "kind": "ground",
+        "function": "Ground pin：低边功率 NFET 源极以及控制电路的地，VFB 应在该 GND 上单点连接。"
+      },
+      {
+        "number": "2",
+        "name": "SW",
+        "kind": "other",
+        "function": "开关节，连接高边 NFET 与低边 NFET 之间的开关节点。"
+      },
+      {
+        "number": "3",
+        "name": "VIN",
+        "kind": "power",
+        "function": "输入电压供电引脚，也是高边功率 NFET 的漏极。"
+      },
+      {
+        "number": "4",
+        "name": "VFB",
+        "kind": "input",
+        "function": "转换器反馈输入，通过反馈电阻分压器连接到输出电压。"
+      },
+      {
+        "number": "5",
+        "name": "EN",
+        "kind": "input",
+        "function": "使能输入控制，高电平有效，必须上拉以使能该器件。"
+      },
+      {
+        "number": "6",
+        "name": "VBST",
+        "kind": "other",
+        "function": "高边 NFET 栅极驱动电路的供电输入，需在 VBST 与 SW 之间接 0.1-µF 电容。"
+      }
+    ],
+    "supplyV": {
+      "min": 4.5,
+      "max": 17
+    },
+    "peakCurrentMA": 3200,
+    "outputCurrent": {
+      "milliamps": 2000,
+      "topic": "输出电流",
+      "source": "6.1 Overview；7.1 Application Information（maximum available output current of 2 A）；表 7-1 Output current rating 2 A"
+    },
+    "interfaces": [],
+    "facts": [
+      {
+        "topic": "自举电容",
+        "value": "必须在 VBST 与 SW 之间连接 0.1-µF 陶瓷电容，器件才能正常工作。",
+        "source": "表 4-1；7.2.2.5 Bootstrap Capacitor Selection"
+      },
+      {
+        "topic": "输入去耦",
+        "value": "需要输入去耦电容；TI 建议使用大于 10 µF 的陶瓷电容作为去耦电容，此外可选 0.1-µF 电容从 VIN 到 GND 以提供额外高频滤波；电容耐压需大于最大输入电压。",
+        "source": "7.2.2.4 Input Capacitor Selection"
+      },
+      {
+        "topic": "输出电容",
+        "value": "建议使用低 ESR 陶瓷输出电容，C8+C9 取值范围为 20 µF 到 68 µF。",
+        "source": "表 7-2；7.2.2.3 Output Filter Selection"
+      },
+      {
+        "topic": "输出电压设定",
+        "value": "VOUT = 0.768 × (1 + R1/R2)，由输出到 VFB 的电阻分压器设定，建议分压电阻使用 1% 或更好精度；R2 典型值为 10.0 kΩ（1.05 V 输出时 R1=3.74 kΩ）。",
+        "source": "方程式 2；表 7-2"
+      },
+      {
+        "topic": "电感选择",
+        "value": "推荐 L1 为 2.2 µH（1 V–1.8 V 输出）或 3.3 µH（2.5 V–6.5 V 输出），最小值 2.2 µH、最大值 4.7 µH；电感饱和电流需大于计算峰值电流，RMS 电流额定值需大于计算 RMS 电流。",
+        "source": "表 7-2；方程式 4–6"
+      },
+      {
+        "topic": "使能电路",
+        "value": "EN 为高有效，必须上拉才能使能；VENH 最小为 1.6 V，VENL 最大为 0.8 V；EN 对 GND 的内部下拉电阻为 600 kΩ（最小）到 2400 kΩ（最大），EN 下拉电流典型值为 1 µA。",
+        "source": "表 4-1；5.5 Electrical Characteristics"
+      },
+      {
+        "topic": "软启动",
+        "value": "内部软启动时间为 1.0 ms；若启动时输出已被预偏置，则内部基准电压超过 VFB 后才开始开关并爬升。",
+        "source": "5.5 Electrical Characteristics；6.3.3 Soft Start and Prebiased Soft Start"
+      },
+      {
+        "topic": "UVLO",
+        "value": "VIN 唤醒电压为 3.8 V（最小）到 4.3 V（最大），关断电压为 3.3 V（最小）到 3.4 V（最大），回差为 0.4 V；该保护为非锁存。",
+        "source": "5.5 Electrical Characteristics（UVLO）；6.3.5"
+      },
+      {
+        "topic": "过流保护",
+        "value": "采用逐周期谷值检测的 OCL，限流点为 2.4 A（最小）、3.2 A（典型）、4.0 A（最大）；发生过流后，当 VFB 低于 UVP 阈值（65%）时，器件关断并在约 10 ms 的 hiccup 时间后重启（UVP 延时典型值 256 µs）。",
+        "source": "5.5 Electrical Characteristics（CURRENT LIMIT、UVP）；6.3.4 Current Protection"
+      },
+      {
+        "topic": "热关断",
+        "value": "结温超过典型值 160 °C 时会关断器件，回差为 25 °C，该保护为非锁存。",
+        "source": "5.5 Electrical Characteristics（THERMAL SHUTDOWN）；6.3.6"
+      },
+      {
+        "topic": "开关频率",
+        "value": "CCM 下开关频率典型值为 580 kHz；当 VIN < 7 V 且 VFB 低于内部基准电压时，允许 TON 延长，使频率平滑下降，最低约 200 kHz；最小关断时间为 220 ns（最小）到 310 ns（典型）。",
+        "source": "5.5 Electrical Characteristics；6.4.1 Normal Operation"
+      },
+      {
+        "topic": "占空比限制",
+        "value": "最大推荐工作占空比为 75%，因此最小推荐输入电压为 VO/0.75；降压转换器要求输入电压高于输出电压。",
+        "source": "7.3 Power Supply Recommendations"
+      },
+      {
+        "topic": "布局要求",
+        "value": "VIN 与 GND 走线应尽量宽；输入电容与输出电容应尽量靠近器件放置，并设置足够过孔；SW 走线应短而宽以降低辐射；开关电流不得从器件下方流过；反馈分压上端电阻应单独连接 VOUT；反馈路径应对 GND 引脚做开尔文连接；VFB 走线应尽量短小，远离高压开关走线，最好有地屏蔽；输出电容与 GND 引脚之间的 GND 走线应尽量宽。",
+        "source": "7.4.1 Layout Guidelines；图 7-18"
+      },
+      {
+        "topic": "热阻",
+        "value": "RθJA = 90.8 °C/W，RθJC(top) = 42.3 °C/W，RθJB = 16.3 °C/W（DDC，6 引脚 SOT-23-THIN）。",
+        "source": "5.4 Thermal Information"
+      },
+      {
+        "topic": "功率管与静态电流",
+        "value": "高边开关 RDS(on) 典型值为 140 mΩ，低边开关 RDS(on) 典型值为 84 mΩ；工作非开关电源电流 TPS562201 典型值为 120 µA、TPS562208 典型值为 350 µA；关断电流最大为 20 µA。",
+        "source": "5.5 Electrical Characteristics"
+      }
+    ],
+    "note": "librarySymbolPins 与数据手册的引脚表和名称一致，共 6 个引脚；数据手册未描述中心焊盘或散热焊盘。"
+  },
+  "library": {
+    "datasheetUrl": "https://www.ti.com/cn/lit/ds/symlink/tps562201.pdf",
+    "symbolPins": [
+      {
+        "pinNumber": "1",
+        "pinName": "GND"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "SW"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "VIN"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "VFB"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "EN"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "VBST"
+      }
+    ],
+    "footprintPads": [
+      {
+        "padNumber": "3",
+        "shape": "RECT",
+        "x": 53.15,
+        "y": 37.4,
+        "width": 43.307,
+        "height": 23.622
+      },
+      {
+        "padNumber": "2",
+        "shape": "RECT",
+        "x": 53.15,
+        "y": 0,
+        "width": 43.307,
+        "height": 23.622
+      },
+      {
+        "padNumber": "1",
+        "shape": "RECT",
+        "x": 53.15,
+        "y": -37.4,
+        "width": 43.307,
+        "height": 23.622
+      },
+      {
+        "padNumber": "6",
+        "shape": "RECT",
+        "x": -53.15,
+        "y": -37.4,
+        "width": 43.307,
+        "height": 23.622
+      },
+      {
+        "padNumber": "5",
+        "shape": "RECT",
+        "x": -53.15,
+        "y": 0,
+        "width": 43.307,
+        "height": 23.622
+      },
+      {
+        "padNumber": "4",
+        "shape": "RECT",
+        "x": -53.15,
+        "y": 37.4,
+        "width": 43.307,
+        "height": 23.622
+      }
+    ]
+  },
+  "crossCheck": {
+    "datasheetPinCount": 6,
+    "libraryPinCount": 6,
+    "missingInDatasheet": [],
+    "missingInLibrary": [],
+    "aliases": [],
+    "nameMismatches": [],
+    "status": "match"
+  },
+  "provenance": {
+    "extractedAt": "2026-12-11T02:17:15.669Z",
+    "method": "provider-file-recognition",
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "0b893f30-d04f-44d9-8e65-89d08366c372"
+    },
+    "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\device-runs\\2026-12-11T02-16-41-981Z-10927aee-e4a1-4ea8-ab42-804b81d15e6a"
+  },
+  "review": {
+    "status": "auto",
+    "note": "Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。"
+  }
+}

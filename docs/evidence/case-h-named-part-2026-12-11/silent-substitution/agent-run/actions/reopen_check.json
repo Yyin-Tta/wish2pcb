@@ -1,0 +1,188 @@
+{
+  "projectId": "cdbcec3c0c374d2a81aab9a81de9e298",
+  "schematicUuid": "982d38484e77b71f",
+  "reloaded": true,
+  "leftFor": "f7f55b60004e4900a8f2cfccc9614794",
+  "viaError": null,
+  "netlist": {
+    "U1": {
+      "1": "VBUS",
+      "2": "GND",
+      "3": "VBUS",
+      "4": "",
+      "5": "3V3"
+    },
+    "U2": {
+      "1": "GND",
+      "2": "SW",
+      "3": "VBUS",
+      "4": "FB",
+      "5": "EN",
+      "6": "BST"
+    },
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "VBUS",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "VBUS",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "VBUS",
+      "A1": "GND"
+    },
+    "L1": {
+      "1": "SW",
+      "2": "3V3"
+    },
+    "R1": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "CC2",
+      "2": "GND"
+    },
+    "R3": {
+      "1": "VBUS",
+      "2": "EN"
+    },
+    "R4": {
+      "1": "3V3",
+      "2": "FB"
+    },
+    "R5": {
+      "1": "FB",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "VBUS",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "BST",
+      "2": "SW"
+    },
+    "C4": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C5": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C6": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C7": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "J1",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "U1",
+      "U2"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "J1",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "U1",
+      "U2"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 57,
+    "passed": 57,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "pcbDrc": {
+    "state": "passed",
+    "totalCount": 0,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ],
+    "violations": []
+  },
+  "clientVersion": "4.1.126"
+}
