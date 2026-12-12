@@ -1,0 +1,332 @@
+{
+  "projectId": "6058d5afdcc34014ad58647966d1f84c",
+  "schematicName": "Schematic1",
+  "pageName": "P1",
+  "placed": {
+    "U1": "fc70155161281a3e",
+    "L1": "e98d20a6c8cb0af8",
+    "D1": "02b1f206c980b9ca",
+    "C1": "1930cb658d9877b1",
+    "C2": "123941df015af674",
+    "C3": "561d6c0b302a4425",
+    "C4": "7394745f2bba424a",
+    "C5": "0297fae66ca2e59a",
+    "C6": "ee5aec482cd98fde",
+    "C7": "5737e0d0128630d9",
+    "R1": "377e2e2e66684362",
+    "R2": "b3e4506071e1e496",
+    "R3": "96d1e2724b432710",
+    "R4": "7cf1a2f1132a37f1",
+    "R5": "ad5ebc04833241fe",
+    "R6": "d8be5e154e6d78ba",
+    "J1": "f561cae77489da56",
+    "J2": "f4e237740c546f71"
+  },
+  "pinSummary": {
+    "U1": [
+      {
+        "pinNumber": "1",
+        "pinName": "SW",
+        "net": "SW"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "EN",
+        "net": "EN_DIV"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "COMP",
+        "net": "COMP"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "FB",
+        "net": "FB"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "FREQ",
+        "net": "FREQ"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "VIN",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "BST",
+        "net": "BST"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "9",
+        "net": "GND"
+      }
+    ],
+    "L1": [
+      {
+        "pinNumber": "2",
+        "pinName": "A",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "C",
+        "net": "SW"
+      }
+    ],
+    "D1": [
+      {
+        "pinNumber": "2",
+        "pinName": "A",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "K",
+        "net": "SW"
+      }
+    ],
+    "C1": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C2": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C4": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C5": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C6": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "BST"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "SW"
+      }
+    ],
+    "C7": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "COMP_RC"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "R1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "FB"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      }
+    ],
+    "R2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "FB"
+      }
+    ],
+    "R3": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "COMP_RC"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "COMP"
+      }
+    ],
+    "R4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "FREQ"
+      }
+    ],
+    "R5": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "EN_DIV"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      }
+    ],
+    "R6": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "EN_DIV"
+      }
+    ],
+    "J1": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "J2": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ]
+  },
+  "standardizations": [
+    {
+      "ref": "C3",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C4",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0805X5R25V226MN",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C5",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C6",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    }
+  ],
+  "wiresDrawn": 43,
+  "wiresRetried": 0,
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "claims": {
+    "boardCreated": false,
+    "pcbCreated": false,
+    "dsnReviewed": false,
+    "productionReady": false
+  }
+}

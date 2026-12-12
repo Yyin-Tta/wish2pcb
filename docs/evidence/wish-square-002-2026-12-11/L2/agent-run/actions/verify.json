@@ -1,0 +1,248 @@
+{
+  "projectId": "23274084192149e18729fd211d488955",
+  "schematicUuid": "608cedaa64cdd608",
+  "pageUuid": "dba31c1bf370e191",
+  "tabId": "dba31c1bf370e191@23274084192149e18729fd211d488955",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796981362827,
+    "endTime": 1796981363171
+  },
+  "componentDesignators": [
+    "U1",
+    "L1",
+    "D1",
+    "D2",
+    "D3",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8",
+    "J1",
+    "J2",
+    "J3"
+  ],
+  "netlist": {
+    "U1": {
+      "1": "SW_NODE",
+      "2": "EN_NODE",
+      "3": "COMP",
+      "4": "FB_NODE",
+      "5": "GND",
+      "6": "FREQ",
+      "7": "VIN",
+      "8": "BST_NODE",
+      "9": "GND"
+    },
+    "L1": {
+      "1": "SW_NODE",
+      "2": "+3V3"
+    },
+    "D1": {
+      "1": "SW_NODE",
+      "2": "GND"
+    },
+    "D2": {
+      "1": "VIN",
+      "2": "VBUS_C"
+    },
+    "D3": {
+      "1": "EN_NODE",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C4": {
+      "1": "+3V3",
+      "2": "GND"
+    },
+    "C5": {
+      "1": "+3V3",
+      "2": "GND"
+    },
+    "C6": {
+      "1": "+3V3",
+      "2": "GND"
+    },
+    "C7": {
+      "1": "BST_NODE",
+      "2": "SW_NODE"
+    },
+    "C8": {
+      "1": "VBUS_C",
+      "2": "GND"
+    },
+    "C9": {
+      "1": "COMP_RC",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "+3V3",
+      "2": "FB_TOP"
+    },
+    "R2": {
+      "1": "FB_TOP",
+      "2": "FB_NODE"
+    },
+    "R3": {
+      "1": "FB_NODE",
+      "2": "GND"
+    },
+    "R4": {
+      "1": "FREQ",
+      "2": "GND"
+    },
+    "R5": {
+      "1": "COMP",
+      "2": "COMP_RC"
+    },
+    "R6": {
+      "1": "VIN",
+      "2": "EN_NODE"
+    },
+    "R7": {
+      "1": "CC1",
+      "2": "GND"
+    },
+    "R8": {
+      "1": "CC2",
+      "2": "GND"
+    },
+    "J1": {
+      "1": "GND",
+      "2": "GND",
+      "3": "GND",
+      "4": "GND",
+      "B1": "GND",
+      "B4": "VBUS_C",
+      "B5": "CC2",
+      "B6": "",
+      "B7": "",
+      "B8": "",
+      "B9": "VBUS_C",
+      "B12": "GND",
+      "A12": "GND",
+      "A9": "VBUS_C",
+      "A8": "",
+      "A7": "",
+      "A6": "",
+      "A5": "CC1",
+      "A4": "VBUS_C",
+      "A1": "GND"
+    },
+    "J2": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "J3": {
+      "1": "+3V3",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "D1",
+      "D2",
+      "D3",
+      "J1",
+      "J2",
+      "J3",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "D1",
+      "D2",
+      "D3",
+      "J1",
+      "J2",
+      "J3",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "R7",
+      "R8",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 75,
+    "passed": 75,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

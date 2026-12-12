@@ -1,0 +1,4409 @@
+{
+  "runId": "2026-12-11T09-22-15-130Z-44787f6b",
+  "kind": "design",
+  "request": "做一个宽电压输入的降压电源模块，输出 3.3 V。",
+  "of": null,
+  "options": {
+    "mode": "dialogue",
+    "maxEdaAttempts": 3
+  },
+  "status": "manufacturing_exported",
+  "failure": null,
+  "result": {
+    "status": "manufacturing_exported",
+    "requirements": {
+      "schemaVersion": 4,
+      "description": "做一个宽电压输入、输出 3.3 V 的降压电源模块。",
+      "power": {
+        "inputVoltageV": 24,
+        "outputVoltageV": [
+          3.3
+        ],
+        "outputCurrentA": null
+      },
+      "functions": [
+        {
+          "type": "regulated_power_supply",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "model": {
+      "provider": "api.deepseek.com",
+      "name": "deepseek-flash",
+      "version": "deepseek-flash",
+      "responseId": "b841f898-1a0a-442b-849b-6340a31fbf5c"
+    },
+    "execution": {
+      "status": "manufacturing_exported",
+      "wroteToEda": true,
+      "writeAttempted": true,
+      "runId": "2026-12-11T09-19-50-445Z-9bab1c15-e1eb-45ec-8a96-692a0bcea960",
+      "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-11T09-19-50-445Z-9bab1c15-e1eb-45ec-8a96-692a0bcea960",
+      "project": {
+        "uuid": "6058d5afdcc34014ad58647966d1f84c",
+        "name": "wish2pcb design mxiryy18",
+        "friendlyName": "wish2pcb design mxiryy18",
+        "reused": false,
+        "reuseSkipped": null,
+        "previousProjectUuid": "df6f710038da407c820d9917164290bb",
+        "schematicUuid": "aa12346ae6b946a0",
+        "schematicName": "Schematic1",
+        "pageName": "P1",
+        "pageUuid": "afbdc6d1be5e34c5"
+      },
+      "verification": {
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "connectionChecks": {
+          "total": 43,
+          "passed": 43,
+          "failed": 0
+        },
+        "netlist": {
+          "U1": {
+            "1": "SW",
+            "2": "EN_DIV",
+            "3": "COMP",
+            "4": "FB",
+            "5": "GND",
+            "6": "FREQ",
+            "7": "VIN",
+            "8": "BST",
+            "9": "GND"
+          },
+          "L1": {
+            "1": "SW",
+            "2": "3V3"
+          },
+          "D1": {
+            "1": "SW",
+            "2": "GND"
+          },
+          "C1": {
+            "1": "VIN",
+            "2": "GND"
+          },
+          "C2": {
+            "1": "VIN",
+            "2": "GND"
+          },
+          "C3": {
+            "1": "VIN",
+            "2": "GND"
+          },
+          "C4": {
+            "1": "3V3",
+            "2": "GND"
+          },
+          "C5": {
+            "1": "3V3",
+            "2": "GND"
+          },
+          "C6": {
+            "1": "BST",
+            "2": "SW"
+          },
+          "C7": {
+            "1": "COMP_RC",
+            "2": "GND"
+          },
+          "R1": {
+            "1": "3V3",
+            "2": "FB"
+          },
+          "R2": {
+            "1": "FB",
+            "2": "GND"
+          },
+          "R3": {
+            "1": "COMP",
+            "2": "COMP_RC"
+          },
+          "R4": {
+            "1": "FREQ",
+            "2": "GND"
+          },
+          "R5": {
+            "1": "VIN",
+            "2": "EN_DIV"
+          },
+          "R6": {
+            "1": "EN_DIV",
+            "2": "GND"
+          },
+          "J1": {
+            "1": "VIN",
+            "2": "GND"
+          },
+          "J2": {
+            "1": "3V3",
+            "2": "GND"
+          }
+        },
+        "schematicDrcCount": 0,
+        "saved": true,
+        "persisted": {
+          "ok": true,
+          "value": {
+            "notApplicable": true,
+            "waitedMs": 0
+          }
+        }
+      },
+      "netlist": {
+        "U1": {
+          "1": "SW",
+          "2": "EN_DIV",
+          "3": "COMP",
+          "4": "FB",
+          "5": "GND",
+          "6": "FREQ",
+          "7": "VIN",
+          "8": "BST",
+          "9": "GND"
+        },
+        "L1": {
+          "1": "SW",
+          "2": "3V3"
+        },
+        "D1": {
+          "1": "SW",
+          "2": "GND"
+        },
+        "C1": {
+          "1": "VIN",
+          "2": "GND"
+        },
+        "C2": {
+          "1": "VIN",
+          "2": "GND"
+        },
+        "C3": {
+          "1": "VIN",
+          "2": "GND"
+        },
+        "C4": {
+          "1": "3V3",
+          "2": "GND"
+        },
+        "C5": {
+          "1": "3V3",
+          "2": "GND"
+        },
+        "C6": {
+          "1": "BST",
+          "2": "SW"
+        },
+        "C7": {
+          "1": "COMP_RC",
+          "2": "GND"
+        },
+        "R1": {
+          "1": "3V3",
+          "2": "FB"
+        },
+        "R2": {
+          "1": "FB",
+          "2": "GND"
+        },
+        "R3": {
+          "1": "COMP",
+          "2": "COMP_RC"
+        },
+        "R4": {
+          "1": "FREQ",
+          "2": "GND"
+        },
+        "R5": {
+          "1": "VIN",
+          "2": "EN_DIV"
+        },
+        "R6": {
+          "1": "EN_DIV",
+          "2": "GND"
+        },
+        "J1": {
+          "1": "VIN",
+          "2": "GND"
+        },
+        "J2": {
+          "1": "3V3",
+          "2": "GND"
+        }
+      },
+      "pcb": {
+        "boardName": "Board1_1",
+        "pcbUuid": "e47993d75d08ae8a",
+        "createdBoard": true,
+        "createdPcb": true,
+        "imported": true,
+        "componentCount": 18,
+        "componentRefs": [
+          "C1",
+          "C2",
+          "C3",
+          "C4",
+          "C5",
+          "C6",
+          "C7",
+          "D1",
+          "J1",
+          "J2",
+          "L1",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "U1"
+        ],
+        "padSummary": [
+          {
+            "designator": "C1",
+            "supplierId": "C2991173",
+            "x": 411.4895001640017,
+            "y": -764.0704000000005,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "f5d5a076ba115c73",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "1",
+                "net": "VIN",
+                "primitiveId": "e16"
+              }
+            ]
+          },
+          {
+            "designator": "C2",
+            "supplierId": "C303950",
+            "x": 815.0575001640017,
+            "y": -687.1069000000006,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "c5642d0b3841b914",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "VIN",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "C3",
+            "supplierId": "C14663",
+            "x": 1280.6075003280023,
+            "y": -764.0704000000004,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "756c5c9cb5296e52",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "VIN",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "C4",
+            "supplierId": "C54916823",
+            "x": 1754.499500164001,
+            "y": -764.0704000000007,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "6ceba7c5b212a77b",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e15"
+              },
+              {
+                "number": "1",
+                "net": "3V3",
+                "primitiveId": "e16"
+              }
+            ]
+          },
+          {
+            "designator": "C5",
+            "supplierId": "C14663",
+            "x": 2076.7595003280026,
+            "y": -764.0704000000005,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "63b961abf0e4cc36",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "3V3",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "C6",
+            "supplierId": "C14663",
+            "x": 117.02949999999987,
+            "y": -492.1494000000008,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "c8676c98828cf4dd",
+            "pads": [
+              {
+                "number": "2",
+                "net": "SW",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "BST",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "C7",
+            "supplierId": "C1613",
+            "x": 253.9665001640013,
+            "y": -492.149400000001,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "ddbf92ff930c6123",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "COMP_RC",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "D1",
+            "supplierId": "C94193",
+            "x": 633.9125001640016,
+            "y": -492.149400000001,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "3262444e359d5a76",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e14"
+              },
+              {
+                "number": "1",
+                "net": "SW",
+                "primitiveId": "e15"
+              }
+            ]
+          },
+          {
+            "designator": "J1",
+            "supplierId": "C474952",
+            "x": 1143.6705001640012,
+            "y": -492.1494000000006,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "11d882d3f5734243",
+            "pads": [
+              {
+                "number": "1",
+                "net": "VIN",
+                "primitiveId": "e23"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e24"
+              }
+            ]
+          },
+          {
+            "designator": "J2",
+            "supplierId": "C474952",
+            "x": 1596.9765001640008,
+            "y": -492.1494000000007,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "d148860b06b5c505",
+            "pads": [
+              {
+                "number": "1",
+                "net": "3V3",
+                "primitiveId": "e23"
+              },
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e24"
+              }
+            ]
+          },
+          {
+            "designator": "L1",
+            "supplierId": "C380916",
+            "x": 1939.8225001640014,
+            "y": -492.14940000000047,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "6eb90fc1161f1dbf",
+            "pads": [
+              {
+                "number": "2",
+                "net": "3V3",
+                "primitiveId": "e8"
+              },
+              {
+                "number": "1",
+                "net": "SW",
+                "primitiveId": "e9"
+              }
+            ]
+          },
+          {
+            "designator": "R1",
+            "supplierId": "C25967",
+            "x": 117.02949999999987,
+            "y": -225.85840000000005,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "8d81e68e44c974e0",
+            "pads": [
+              {
+                "number": "2",
+                "net": "FB",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "3V3",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R2",
+            "supplierId": "C25804",
+            "x": 253.96650016400116,
+            "y": -225.85839999999996,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "d9887c1a987537f1",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "FB",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R3",
+            "supplierId": "C25804",
+            "x": 633.9125001640019,
+            "y": -225.8583999999999,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "d8ba9c2224f192f2",
+            "pads": [
+              {
+                "number": "2",
+                "net": "COMP_RC",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "COMP",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R4",
+            "supplierId": "C25811",
+            "x": 1143.6705001640012,
+            "y": -225.8583999999999,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "ede77402148bdaad",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "FREQ",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R5",
+            "supplierId": "C4216",
+            "x": 1596.9765001640008,
+            "y": -225.8583999999999,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "457326be2014372d",
+            "pads": [
+              {
+                "number": "2",
+                "net": "EN_DIV",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "VIN",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "R6",
+            "supplierId": "C25804",
+            "x": 1939.8225001640014,
+            "y": -225.8583999999999,
+            "rotation": 0,
+            "padCount": 2,
+            "primitiveId": "6590001f25f7965e",
+            "pads": [
+              {
+                "number": "2",
+                "net": "GND",
+                "primitiveId": "e7"
+              },
+              {
+                "number": "1",
+                "net": "EN_DIV",
+                "primitiveId": "e8"
+              }
+            ]
+          },
+          {
+            "designator": "U1",
+            "supplierId": "C40133",
+            "x": 117.02949999999987,
+            "y": -687.1069000000006,
+            "rotation": 0,
+            "padCount": 9,
+            "primitiveId": "beb9b87f36d5a7df",
+            "pads": [
+              {
+                "number": "9",
+                "net": "GND",
+                "primitiveId": "e21"
+              },
+              {
+                "number": "5",
+                "net": "GND",
+                "primitiveId": "e22"
+              },
+              {
+                "number": "6",
+                "net": "FREQ",
+                "primitiveId": "e23"
+              },
+              {
+                "number": "7",
+                "net": "VIN",
+                "primitiveId": "e24"
+              },
+              {
+                "number": "8",
+                "net": "BST",
+                "primitiveId": "e25"
+              },
+              {
+                "number": "4",
+                "net": "FB",
+                "primitiveId": "e26"
+              },
+              {
+                "number": "3",
+                "net": "COMP",
+                "primitiveId": "e27"
+              },
+              {
+                "number": "2",
+                "net": "EN_DIV",
+                "primitiveId": "e28"
+              },
+              {
+                "number": "1",
+                "net": "SW",
+                "primitiveId": "e29"
+              }
+            ]
+          }
+        ],
+        "importDrc": {
+          "state": "failed",
+          "totalCount": 43,
+          "groups": [
+            {
+              "name": "Clearance Error",
+              "count": 0
+            },
+            {
+              "name": "Clearance Error in the same footprint",
+              "count": 0
+            },
+            {
+              "name": "Physical Error",
+              "count": 0
+            },
+            {
+              "name": "Differential Pair Error",
+              "count": 0
+            },
+            {
+              "name": "Connection Error",
+              "count": 10
+            },
+            {
+              "name": "Netlist Error",
+              "count": 0
+            },
+            {
+              "name": "Panel Interference",
+              "count": 0
+            },
+            {
+              "name": "Creepage Error",
+              "count": 0
+            }
+          ]
+        },
+        "placement": {
+          "units": "mil",
+          "placements": {
+            "U1": {
+              "x": 130,
+              "y": 520,
+              "rotation": 0
+            },
+            "L1": {
+              "x": 380,
+              "y": 420,
+              "rotation": 0
+            },
+            "D1": {
+              "x": 380,
+              "y": 520,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 130,
+              "y": 205,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 130,
+              "y": 300,
+              "rotation": 0
+            },
+            "C3": {
+              "x": 330,
+              "y": 220,
+              "rotation": 0
+            },
+            "C4": {
+              "x": 330,
+              "y": 300,
+              "rotation": 0
+            },
+            "C5": {
+              "x": 130,
+              "y": 120,
+              "rotation": 0
+            },
+            "C6": {
+              "x": 250,
+              "y": 120,
+              "rotation": 0
+            },
+            "C7": {
+              "x": 370,
+              "y": 120,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 130,
+              "y": 50,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 260,
+              "y": 50,
+              "rotation": 0
+            },
+            "R3": {
+              "x": 390,
+              "y": 50,
+              "rotation": 0
+            },
+            "R4": {
+              "x": 520,
+              "y": 50,
+              "rotation": 0
+            },
+            "R5": {
+              "x": 650,
+              "y": 50,
+              "rotation": 0
+            },
+            "R6": {
+              "x": 780,
+              "y": 50,
+              "rotation": 0
+            },
+            "J1": {
+              "x": 828,
+              "y": 620,
+              "rotation": 0
+            },
+            "J2": {
+              "x": 828,
+              "y": 480,
+              "rotation": 0
+            }
+          },
+          "saved": true,
+          "drcBeforeRouting": {
+            "state": "failed",
+            "totalCount": 43,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 10
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          }
+        },
+        "outline": {
+          "layerId": 11,
+          "layerName": "Board Outline Layer",
+          "bounds": {
+            "left": 0,
+            "right": 1000,
+            "bottom": 0,
+            "top": 700
+          },
+          "units": "mil",
+          "keepouts": [],
+          "keepoutRegions": [],
+          "antennaCheck": null,
+          "saved": true,
+          "limitations": [
+            "Rectangular 1000 x 700 mil outline; mechanical fit is unverified.",
+            "Keepouts are rule regions that forbid wires, fills and pours; that no other component sits in one is checked geometrically, on pads. What the keepout means for the antenna is taken from the device knowledge, not from an RF review."
+          ]
+        },
+        "routing": {
+          "jobId": "autoroute-1",
+          "terminalState": "completed",
+          "elapsedMs": 74683,
+          "routingCompleted": true,
+          "trackCount": 152,
+          "viaCount": 17,
+          "requestedNets": [
+            "3V3",
+            "BST",
+            "COMP",
+            "COMP_RC",
+            "EN_DIV",
+            "FB",
+            "FREQ",
+            "GND",
+            "SW",
+            "VIN"
+          ],
+          "preDrc": {
+            "state": "failed",
+            "totalCount": 43,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 10
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ]
+          },
+          "postDrc": {
+            "state": "passed",
+            "totalCount": 0,
+            "groups": [
+              {
+                "name": "Clearance Error",
+                "count": 0
+              },
+              {
+                "name": "Clearance Error in the same footprint",
+                "count": 0
+              },
+              {
+                "name": "Physical Error",
+                "count": 0
+              },
+              {
+                "name": "Differential Pair Error",
+                "count": 0
+              },
+              {
+                "name": "Connection Error",
+                "count": 0
+              },
+              {
+                "name": "Netlist Error",
+                "count": 0
+              },
+              {
+                "name": "Panel Interference",
+                "count": 0
+              },
+              {
+                "name": "Creepage Error",
+                "count": 0
+              }
+            ],
+            "violations": []
+          },
+          "saved": true
+        },
+        "copperNets": {
+          "026f2e4234994a62": "EN_DIV",
+          "d3b85829f2053281": "VIN",
+          "67ee20fd6b16a5fc": "VIN",
+          "5fd11049e00c5f22": "VIN",
+          "0b5b465696e80190": "GND",
+          "9aaa8ff90ea09974": "GND",
+          "094113539100dde4": "GND",
+          "7de0f07b04b531ff": "GND",
+          "afac74dd9af690e7": "GND",
+          "008149b9c1f8a5f9": "GND",
+          "197835e76ba2b3a2": "GND",
+          "bed86a2d27269c4b": "GND",
+          "4375ac00b022b488": "GND",
+          "ecbe2fa7ee761b22": "SW",
+          "2a2f32dbf64463eb": "SW",
+          "43ce5bcae1adfe8c": "SW",
+          "f3ad3295d6a61520": "SW",
+          "0cd1781244cc1288": "SW",
+          "4e02a8d7afc44133": "SW",
+          "ff4cb0700c4d1846": "FREQ",
+          "9e52f8dfeb9db2cf": "FREQ",
+          "4587c84e5f25eac7": "FREQ",
+          "8e9f53a697d9d143": "FREQ",
+          "51fdef2fdafe253e": "SW",
+          "e6d869bcd801b8ce": "SW",
+          "6c2429723eddb22f": "SW",
+          "19888258186fe88c": "SW",
+          "f63c106551e4725d": "GND",
+          "34a8ce46bb9ff31b": "GND",
+          "24e1eb618a6675b7": "GND",
+          "cb5c2849d219a058": "VIN",
+          "192b034104575cc8": "VIN",
+          "bbaa53345cc24f2d": "FB",
+          "a9f0b5e31e993e31": "FB",
+          "8eebc400e5fce0b3": "3V3",
+          "529938823477329f": "3V3",
+          "9148d0f53f1c00a5": "FREQ",
+          "c92a9c2b9cb21bfb": "FREQ",
+          "44f731909bcc8011": "GND",
+          "bfcb5836cbf3fa7d": "GND",
+          "b8229f23e8406159": "GND",
+          "b1cde26e44871918": "GND",
+          "86d2f37925851be4": "3V3",
+          "8fdf313d63283073": "3V3",
+          "a725ee569a303266": "COMP_RC",
+          "40aa19d8f00989d5": "COMP_RC",
+          "1a5839ca5611e9e8": "COMP_RC",
+          "9e9141a7ccb360d9": "COMP_RC",
+          "c28bdbc2280556a3": "COMP_RC",
+          "cda8200cbe4244a4": "GND",
+          "51320b74336dbf67": "GND",
+          "7a08afd5bfce2e49": "GND",
+          "e013d4e4a0a17c74": "FREQ",
+          "7620fac1065e956b": "FREQ",
+          "bb9add794bb35b56": "GND",
+          "07c6c0d7ee3963ea": "GND",
+          "704fb6156f991ce2": "GND",
+          "3b5346a328d6b91d": "GND",
+          "cc1ef64a7ac52543": "GND",
+          "39f5bb9b6ebab16c": "GND",
+          "99289ceb60696f4f": "GND",
+          "7632fe03e5d87cc0": "GND",
+          "c4e98089f1a0b25f": "GND",
+          "91696802440481de": "GND",
+          "51a722757ccdfa26": "GND",
+          "d9c7363eacb6a053": "GND",
+          "159495b122f60015": "GND",
+          "e5d0f83eac0e2f8a": "BST",
+          "c8757b8ddbf06fca": "BST",
+          "a23169baeb21e1f1": "GND",
+          "511a52c711cf8b06": "GND",
+          "02e32ac2a9fceb89": "GND",
+          "111f725cf9d6f640": "GND",
+          "7deab188d3f3e956": "COMP",
+          "7bcdd62b73ba8223": "COMP",
+          "67ca3ddc969e4547": "COMP",
+          "7a85657404329e97": "COMP",
+          "c7eded6a1231fb15": "VIN",
+          "9715403ff079030c": "VIN",
+          "b80cee958c88dcd9": "VIN",
+          "532cb0f9c87d4212": "VIN",
+          "c7e570efbe679810": "VIN",
+          "eddb59dd6b9168fb": "VIN",
+          "5a25b48eeec1b3dc": "3V3",
+          "d0ef0ef0483be41b": "3V3",
+          "14c33d49e97610a7": "3V3",
+          "3dab81b8e6c5fa86": "3V3",
+          "440b8cf522a37ab9": "FB",
+          "f027e381e8ea6e9b": "VIN",
+          "47e5f46e6fffac67": "VIN",
+          "38bb67951b10f2ca": "GND",
+          "fc28ab23ea64be45": "GND",
+          "ca9c8f8611cd2847": "GND",
+          "5f1fd670c7aafc61": "FB",
+          "88e8c657b5bca7c0": "GND",
+          "edea3a2dcc87ad08": "GND",
+          "71a506e29af9686f": "FB",
+          "228efab71fc6993f": "FB",
+          "0f7763c86b98ed9a": "FB",
+          "0c366e9e830baf2f": "FB",
+          "73bc1bc0cd6e212b": "FB",
+          "02955282146beab0": "GND",
+          "e130da74315beb7b": "GND",
+          "0bf0a2636411d308": "GND",
+          "ba16e92b51e44605": "VIN",
+          "99f5a53da2db3fdd": "VIN",
+          "59c5fd68caaf7d9e": "VIN",
+          "d759e0d442ccb356": "VIN",
+          "a62472e491f8f6df": "VIN",
+          "28501b7b74206bdd": "VIN",
+          "3d59b5d57ea11009": "3V3",
+          "c98c3b9ae578b8a8": "3V3",
+          "af0f42bab88bc3f5": "FREQ",
+          "7723c3645fe51db4": "FREQ",
+          "5547199349001753": "FREQ",
+          "3093f5ac592abde9": "COMP",
+          "56db15a62b92f71b": "COMP",
+          "64ca168b4eeac5d7": "COMP",
+          "e886520dcd9c5e74": "COMP",
+          "ece134a54415bf8c": "BST",
+          "98abbef16f20c2c5": "BST",
+          "2c73bbe18ec55c80": "BST",
+          "4b580412795aaeae": "VIN",
+          "f06ca99f0a843fc5": "VIN",
+          "77d8e2c405e007c4": "VIN",
+          "b19225f4b19ee58c": "GND",
+          "378b8d3a475e6cd2": "GND",
+          "1156089f33525d75": "GND",
+          "0e5623e69c775b10": "GND",
+          "2d21d0b6a701248e": "EN_DIV",
+          "1e2c6cd23e4ca40d": "EN_DIV",
+          "6ef606ab5497e5f3": "EN_DIV",
+          "33b81fd1f941cd46": "EN_DIV",
+          "c57d1d24f7eee0ba": "EN_DIV",
+          "7f5c0b0064263006": "EN_DIV",
+          "5bb146f71b765c11": "EN_DIV",
+          "129e9a2de6ed89c5": "EN_DIV",
+          "67c24c8cf9c436fc": "EN_DIV",
+          "ad9e10398a4e1248": "EN_DIV",
+          "c94eb2f20c0f71e0": "EN_DIV",
+          "4149511163ce7624": "EN_DIV",
+          "b68bda73f7081d84": "GND",
+          "572c40de783e89ae": "FREQ",
+          "401934010ed55f24": "FREQ",
+          "fbb047310a72a614": "FREQ",
+          "7527132949988e23": "FREQ",
+          "599e67ff75641786": "3V3",
+          "9382438514d00583": "3V3",
+          "fd1163570793d7e3": "3V3",
+          "77b4e9356ceb12b6": "3V3",
+          "a77459f1c34f5755": "3V3",
+          "35ae0e419ca99329": "3V3",
+          "acc945f1526a6a15": "FREQ",
+          "c62b612410d142aa": "FREQ",
+          "0e423319feaa93c6": "VIN",
+          "da0f0279f5b9e172": "BST",
+          "70fbcd199d030577": "FREQ",
+          "19da586a60672d14": "VIN",
+          "4cfdabb5caa38485": "FREQ",
+          "3dd5652e40ad00b4": "VIN",
+          "4d7688fbf9cc5d6c": "VIN",
+          "88d4719035104d23": "FB",
+          "ccc80c4ed1123ba1": "FB",
+          "4a50ab05f1225e76": "COMP",
+          "516e4e94389f2edc": "COMP",
+          "e6b3628b6af42892": "BST",
+          "2ae78771ee3a048a": "EN_DIV",
+          "5d64403e22cf016d": "EN_DIV",
+          "e031bb09ade80ae8": "3V3"
+        },
+        "keepoutViolations": []
+      },
+      "manufacturing": {
+        "drc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "files": {
+          "gerber": {
+            "name": "wish2pcb-provisional-gerber",
+            "type": "application/zip",
+            "size": 28697,
+            "sha256": "c0dca38b708f773b78563d8a8f23a770f0d24845e53f6e34a619d75a094e7c12",
+            "artifact": "exports/wish2pcb-provisional-gerber"
+          },
+          "bom": {
+            "name": "wish2pcb-provisional-bom.csv",
+            "type": "text/csv",
+            "size": 2082,
+            "sha256": "23bc0d7724bc3884e8b23ab7c3af14b71e6602452dbd82ce5cb9f4bbfd5fa08c",
+            "artifact": "exports/wish2pcb-provisional-bom.csv"
+          },
+          "pickAndPlace": {
+            "name": "wish2pcb-provisional-pnp",
+            "type": "text/csv",
+            "size": 7858,
+            "sha256": "bebb956f49f2303f7269d53d5067bb51a6ca2a8d3266ab35579ad0d5dfd2d2d2",
+            "artifact": "exports/wish2pcb-provisional-pnp"
+          }
+        },
+        "validatedForManufacture": false
+      },
+      "reopenCheck": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 43,
+          "passed": 43,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      },
+      "scope": {
+        "schematicCreated": true,
+        "schematicVerified": true,
+        "pcbCreated": true,
+        "boardOutlineCreated": true,
+        "routingCompleted": true,
+        "pcbVerified": true,
+        "keepoutClean": true,
+        "manufacturingExports": true,
+        "productionReady": false,
+        "reopenReadback": true
+      },
+      "requirementChecks": {
+        "ok": true,
+        "checks": [
+          {
+            "id": "functions[0]",
+            "text": "功能 0：regulated_power_supply × 1",
+            "ok": true,
+            "evidence": "由 U1、L1、D1、C4、R1、R2、J2 实现"
+          },
+          {
+            "id": "power.输入电压",
+            "text": "输入电压 24 V",
+            "ok": true,
+            "evidence": "VIN（24 V，6 个引脚）"
+          },
+          {
+            "id": "power.输出电压",
+            "text": "输出电压 3.3 V",
+            "ok": true,
+            "evidence": "3V3（3.3 V，5 个引脚）"
+          },
+          {
+            "id": "power.输出引出",
+            "text": "输出引出到板外",
+            "ok": true,
+            "evidence": "3V3：J2"
+          },
+          {
+            "id": "power.输入引出",
+            "text": "输入电压从板外接入",
+            "ok": true,
+            "evidence": "VIN：J1"
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "runId": "2026-12-11T09-19-50-445Z-9bab1c15-e1eb-45ec-8a96-692a0bcea960",
+          "runDirectory": "d:\\gyt-pro\\easyeda-agent\\out\\agent-runs\\2026-12-11T09-19-50-445Z-9bab1c15-e1eb-45ec-8a96-692a0bcea960",
+          "project": {
+            "uuid": "6058d5afdcc34014ad58647966d1f84c",
+            "friendlyName": "wish2pcb design mxiryy18"
+          },
+          "cleanup": null,
+          "rollback": null,
+          "scopeCheck": null,
+          "error": null
+        }
+      ],
+      "design": {
+        "summary": "Wide-input buck module: 24 V (max) input to regulated 3.3 V output, using the MP4560 non-synchronous buck converter (3.8–55 V input, 2 A output, 500 kHz-capable). The 3.3 V rail is produced from the 10 µH inductor and set by the feedback divider R1/R2 = 31.6 kΩ / 10 kΩ (VOUT = 0.8 V × (1 + 31.6/10) = 3.33 V). The switching frequency is set to about 487 kHz with a 200 kΩ resistor on FREQ, the internal bootstrap capacitor is 100 nF between BST and SW, and compensation is a 10 kΩ + 3.3 nF network from COMP to GND. The catch diode is a B360A (60 V / 3 A), giving ample margin over the 24 V input. EN is driven from VIN through a 33 kΩ / 10 kΩ divider, which sets the input UVLO at about 6.5 V; this keeps the EN pin at 5.6 V or less when VIN is 24 V and also preserves bootstrap headroom for 3.3 V output at light load. Input side: 10 µF (1206, 50 V) + 4.7 µF (0805, 50 V) + 100 nF (0603, 50 V) ceramic decoupling, chosen with 50 V rating for 24 V input. Output side: 22 µF (0805) + 100 nF (0603). A 2-pin 5.08 mm screw terminal brings in the input (J1) and another brings out the 3.3 V output (J2). No output current was specified; 2 A capability is provided by the MP4560.",
+        "rails": [
+          {
+            "net": "VIN",
+            "voltageV": 24
+          },
+          {
+            "net": "3V3",
+            "voltageV": 3.3
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "L1",
+                "D1",
+                "C4",
+                "R1",
+                "R2",
+                "J2"
+              ]
+            }
+          ],
+          "connections": []
+        },
+        "passives": [
+          {
+            "ref": "C1",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 4700000,
+            "package": "0805",
+            "minVoltageV": 48,
+            "supplierPart": "C2991173",
+            "name": "0805B475K500NT",
+            "partClass": "extended"
+          },
+          {
+            "ref": "C2",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 10000000,
+            "package": "1206",
+            "minVoltageV": 48,
+            "supplierPart": "C303950",
+            "name": "1206B106K500NT",
+            "partClass": "extended"
+          },
+          {
+            "ref": "C3",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 100000,
+            "package": "0603",
+            "minVoltageV": 48,
+            "supplierPart": "C14663",
+            "name": "CC0603KRX7R9BB104",
+            "partClass": "basic"
+          },
+          {
+            "ref": "C4",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 22000000,
+            "package": "0805",
+            "minVoltageV": 6.6,
+            "supplierPart": "C54916823",
+            "name": "CC0805X5R25V226MN",
+            "partClass": "extended"
+          },
+          {
+            "ref": "C5",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 100000,
+            "package": "0603",
+            "minVoltageV": 6.6,
+            "supplierPart": "C14663",
+            "name": "CC0603KRX7R9BB104",
+            "partClass": "basic"
+          },
+          {
+            "ref": "C6",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 100000,
+            "package": "0603",
+            "minVoltageV": 0,
+            "supplierPart": "C14663",
+            "name": "CC0603KRX7R9BB104",
+            "partClass": "basic"
+          },
+          {
+            "ref": "C7",
+            "kind": "capacitor",
+            "ohms": null,
+            "pF": 3300,
+            "package": "0603",
+            "minVoltageV": 0,
+            "supplierPart": "C1613",
+            "name": "CL10B332KB8NNNC",
+            "partClass": "basic"
+          },
+          {
+            "ref": "R1",
+            "kind": "resistor",
+            "ohms": 31600,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C25967",
+            "name": "0603WAF3162T5E",
+            "partClass": "extended"
+          },
+          {
+            "ref": "R2",
+            "kind": "resistor",
+            "ohms": 10000,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C25804",
+            "name": "0603WAF1002T5E",
+            "partClass": "basic"
+          },
+          {
+            "ref": "R3",
+            "kind": "resistor",
+            "ohms": 10000,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C25804",
+            "name": "0603WAF1002T5E",
+            "partClass": "basic"
+          },
+          {
+            "ref": "R4",
+            "kind": "resistor",
+            "ohms": 200000,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C25811",
+            "name": "0603WAF2003T5E",
+            "partClass": "basic"
+          },
+          {
+            "ref": "R5",
+            "kind": "resistor",
+            "ohms": 33000,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C4216",
+            "name": "0603WAF3302T5E",
+            "partClass": "basic"
+          },
+          {
+            "ref": "R6",
+            "kind": "resistor",
+            "ohms": 10000,
+            "pF": null,
+            "package": "0603",
+            "supplierPart": "C25804",
+            "name": "0603WAF1002T5E",
+            "partClass": "basic"
+          }
+        ],
+        "catalogUsed": [
+          "C40133",
+          "C380916",
+          "C94193",
+          "C474952"
+        ],
+        "unaudited": [
+          "C40133",
+          "C380916",
+          "C94193",
+          "C474952"
+        ],
+        "history": [
+          {
+            "stage": "circuit",
+            "attempt": 1,
+            "errors": []
+          },
+          {
+            "stage": "layout",
+            "attempt": 1,
+            "errors": []
+          }
+        ],
+        "changePlan": null,
+        "declaredChanges": null,
+        "learned": []
+      },
+      "designPlan": {
+        "schema": "wish2pcb.design-ir",
+        "version": 1,
+        "designId": "model-designed-mxiryrvu",
+        "templateId": "model-designed-v1",
+        "blocks": [
+          {
+            "id": "design",
+            "type": "model_designed",
+            "componentRefs": [
+              "U1",
+              "L1",
+              "D1",
+              "C1",
+              "C2",
+              "C3",
+              "C4",
+              "C5",
+              "C6",
+              "C7",
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6",
+              "J1",
+              "J2"
+            ],
+            "ports": {}
+          }
+        ],
+        "rails": [
+          {
+            "name": "VIN",
+            "kind": "power",
+            "nominalVoltageV": 24
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          }
+        ],
+        "nets": [
+          {
+            "name": "VIN",
+            "kind": "power",
+            "nominalVoltageV": 24
+          },
+          {
+            "name": "GND",
+            "kind": "ground"
+          },
+          {
+            "name": "3V3",
+            "kind": "power",
+            "nominalVoltageV": 3.3
+          },
+          {
+            "name": "SW",
+            "kind": "signal"
+          },
+          {
+            "name": "BST",
+            "kind": "signal"
+          },
+          {
+            "name": "FB",
+            "kind": "signal"
+          },
+          {
+            "name": "COMP",
+            "kind": "signal"
+          },
+          {
+            "name": "COMP_RC",
+            "kind": "signal"
+          },
+          {
+            "name": "FREQ",
+            "kind": "signal"
+          },
+          {
+            "name": "EN_DIV",
+            "kind": "signal"
+          }
+        ],
+        "components": [
+          {
+            "ref": "U1",
+            "supplierPart": "C40133",
+            "placement": {
+              "x": 180,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "SW"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "EN_DIV"
+              },
+              {
+                "symbolPin": "3",
+                "netlistPins": [
+                  "3"
+                ],
+                "type": "net",
+                "net": "COMP"
+              },
+              {
+                "symbolPin": "4",
+                "netlistPins": [
+                  "4"
+                ],
+                "type": "net",
+                "net": "FB"
+              },
+              {
+                "symbolPin": "5",
+                "netlistPins": [
+                  "5"
+                ],
+                "type": "net",
+                "net": "GND"
+              },
+              {
+                "symbolPin": "6",
+                "netlistPins": [
+                  "6"
+                ],
+                "type": "net",
+                "net": "FREQ"
+              },
+              {
+                "symbolPin": "7",
+                "netlistPins": [
+                  "7"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "8",
+                "netlistPins": [
+                  "8"
+                ],
+                "type": "net",
+                "net": "BST"
+              },
+              {
+                "symbolPin": "9",
+                "netlistPins": [
+                  "9"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "L1",
+            "supplierPart": "C380916",
+            "placement": {
+              "x": 980,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "SW"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "3V3"
+              }
+            ]
+          },
+          {
+            "ref": "D1",
+            "supplierPart": "C94193",
+            "placement": {
+              "x": 500,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "SW"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "supplierPart": "C2991173",
+            "placement": {
+              "x": 375,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "supplierPart": "C303950",
+            "placement": {
+              "x": 535,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C3",
+            "supplierPart": "C14663",
+            "placement": {
+              "x": 695,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C4",
+            "supplierPart": "C54916823",
+            "placement": {
+              "x": 855,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C5",
+            "supplierPart": "C14663",
+            "placement": {
+              "x": 1015,
+              "y": 160
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C6",
+            "supplierPart": "C14663",
+            "placement": {
+              "x": 180,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "BST"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "SW"
+              }
+            ]
+          },
+          {
+            "ref": "C7",
+            "supplierPart": "C1613",
+            "placement": {
+              "x": 340,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "COMP_RC"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "supplierPart": "C25967",
+            "placement": {
+              "x": 180,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "FB"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "supplierPart": "C25804",
+            "placement": {
+              "x": 340,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "FB"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "supplierPart": "C25804",
+            "placement": {
+              "x": 500,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "COMP"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "COMP_RC"
+              }
+            ]
+          },
+          {
+            "ref": "R4",
+            "supplierPart": "C25811",
+            "placement": {
+              "x": 660,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "FREQ"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R5",
+            "supplierPart": "C4216",
+            "placement": {
+              "x": 820,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "EN_DIV"
+              }
+            ]
+          },
+          {
+            "ref": "R6",
+            "supplierPart": "C25804",
+            "placement": {
+              "x": 980,
+              "y": 360
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "EN_DIV"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "J1",
+            "supplierPart": "C474952",
+            "placement": {
+              "x": 660,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "VIN"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "J2",
+            "supplierPart": "C474952",
+            "placement": {
+              "x": 820,
+              "y": 280
+            },
+            "connections": [
+              {
+                "symbolPin": "1",
+                "netlistPins": [
+                  "1"
+                ],
+                "type": "net",
+                "net": "3V3"
+              },
+              {
+                "symbolPin": "2",
+                "netlistPins": [
+                  "2"
+                ],
+                "type": "net",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "pcb": {
+          "units": "mil",
+          "outline": {
+            "left": 0,
+            "right": 1000,
+            "bottom": 0,
+            "top": 700
+          },
+          "placements": {
+            "U1": {
+              "x": 130,
+              "y": 520,
+              "rotation": 0
+            },
+            "L1": {
+              "x": 380,
+              "y": 420,
+              "rotation": 0
+            },
+            "D1": {
+              "x": 380,
+              "y": 520,
+              "rotation": 0
+            },
+            "C1": {
+              "x": 130,
+              "y": 205,
+              "rotation": 0
+            },
+            "C2": {
+              "x": 130,
+              "y": 300,
+              "rotation": 0
+            },
+            "C3": {
+              "x": 330,
+              "y": 220,
+              "rotation": 0
+            },
+            "C4": {
+              "x": 330,
+              "y": 300,
+              "rotation": 0
+            },
+            "C5": {
+              "x": 130,
+              "y": 120,
+              "rotation": 0
+            },
+            "C6": {
+              "x": 250,
+              "y": 120,
+              "rotation": 0
+            },
+            "C7": {
+              "x": 370,
+              "y": 120,
+              "rotation": 0
+            },
+            "R1": {
+              "x": 130,
+              "y": 50,
+              "rotation": 0
+            },
+            "R2": {
+              "x": 260,
+              "y": 50,
+              "rotation": 0
+            },
+            "R3": {
+              "x": 390,
+              "y": 50,
+              "rotation": 0
+            },
+            "R4": {
+              "x": 520,
+              "y": 50,
+              "rotation": 0
+            },
+            "R5": {
+              "x": 650,
+              "y": 50,
+              "rotation": 0
+            },
+            "R6": {
+              "x": 780,
+              "y": 50,
+              "rotation": 0
+            },
+            "J1": {
+              "x": 828,
+              "y": 620,
+              "rotation": 0
+            },
+            "J2": {
+              "x": 828,
+              "y": 480,
+              "rotation": 0
+            }
+          },
+          "routeNets": [
+            "3V3",
+            "BST",
+            "COMP",
+            "COMP_RC",
+            "EN_DIV",
+            "FB",
+            "FREQ",
+            "GND",
+            "SW",
+            "VIN"
+          ],
+          "keepouts": []
+        },
+        "scope": {
+          "level": "schematic_and_pcb",
+          "designStatus": "provisional",
+          "unresolved": [
+            "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+            "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+            "本 IR 不表示可投板或已完成实板验证。"
+          ]
+        },
+        "source": {
+          "designer": "model",
+          "summary": "Wide-input buck module: 24 V (max) input to regulated 3.3 V output, using the MP4560 non-synchronous buck converter (3.8–55 V input, 2 A output, 500 kHz-capable). The 3.3 V rail is produced from the 10 µH inductor and set by the feedback divider R1/R2 = 31.6 kΩ / 10 kΩ (VOUT = 0.8 V × (1 + 31.6/10) = 3.33 V). The switching frequency is set to about 487 kHz with a 200 kΩ resistor on FREQ, the internal bootstrap capacitor is 100 nF between BST and SW, and compensation is a 10 kΩ + 3.3 nF network from COMP to GND. The catch diode is a B360A (60 V / 3 A), giving ample margin over the 24 V input. EN is driven from VIN through a 33 kΩ / 10 kΩ divider, which sets the input UVLO at about 6.5 V; this keeps the EN pin at 5.6 V or less when VIN is 24 V and also preserves bootstrap headroom for 3.3 V output at light load. Input side: 10 µF (1206, 50 V) + 4.7 µF (0805, 50 V) + 100 nF (0603, 50 V) ceramic decoupling, chosen with 50 V rating for 24 V input. Output side: 22 µF (0805) + 100 nF (0603). A 2-pin 5.08 mm screw terminal brings in the input (J1) and another brings out the 3.3 V output (J2). No output current was specified; 2 A capability is provided by the MP4560.",
+          "bindings": {
+            "functions": [
+              {
+                "index": 0,
+                "refs": [
+                  "U1",
+                  "L1",
+                  "D1",
+                  "C4",
+                  "R1",
+                  "R2",
+                  "J2"
+                ]
+              }
+            ],
+            "connections": []
+          }
+        }
+      }
+    },
+    "clarifications": [
+      {
+        "questions": [
+          "这个宽电压输入降压模块的最高输入电压是多少伏？如果只需要一个典型值，最高电压应取多少（例如 24 V、36 V 还是 55 V）？电源适配器或电池在空载和瞬态时可能到这个电压以上，所以请给最高值。"
+        ],
+        "missing": [
+          "design_info"
+        ],
+        "answer": "输入尽量宽一点吧，最高可能到 24 V；具体耐压和选什么器件你来定，越小越便宜优先。"
+      }
+    ]
+  },
+  "rounds": [
+    {
+      "stage": "circuit",
+      "attempt": 1,
+      "output": {
+        "summary": "需求中“宽电压输入”没有给出最高输入电压，而这一数值决定输入去耦电容、续流肖特基二极管的耐压，以及是否要给 MP4560 的 EN 引脚做输入欠压锁定（UVLO）编程；按自己假定的标称电压选型，板子可能无法覆盖用户想要的输入范围，因此本轮先向用户确认最高输入电压。初步方案：用 MP4560（VIN 3.8–55 V，输出 2 A，内部基准 0.8 V）做非同步降压，通过 FB 分压（R1=31.6 kΩ、R2=10 kΩ，或按 12.5×(VOUT−0.8) kΩ 计算）把输出设定为 3.3 V；FREQ 用 195 kΩ 设定为 500 kHz，BST–SW 接 0.1 µF 自举电容，SW 接 10 µH 功率电感与肖特基续流二极管，VIN 和 VOUT 各配去耦与大容量陶瓷电容；输入电压高于 5 V 时用接线端子引入，3.3 V 输出用排针或接线端子引出。收到最高输入电压后我会补全完整电路（含器件位号与逐脚连接）。",
+        "questions": [
+          "这个宽电压输入降压模块的最高输入电压是多少伏？如果只需要一个典型值，最高电压应取多少（例如 24 V、36 V 还是 55 V）？电源适配器或电池在空载和瞬态时可能到这个电压以上，所以请给最高值。"
+        ],
+        "power": [],
+        "nets": [],
+        "components": [],
+        "bindings": {
+          "functions": [],
+          "connections": []
+        }
+      },
+      "errors": []
+    },
+    {
+      "stage": "circuit",
+      "attempt": 1,
+      "output": {
+        "summary": "Wide-input buck module: 24 V (max) input to regulated 3.3 V output, using the MP4560 non-synchronous buck converter (3.8–55 V input, 2 A output, 500 kHz-capable). The 3.3 V rail is produced from the 10 µH inductor and set by the feedback divider R1/R2 = 31.6 kΩ / 10 kΩ (VOUT = 0.8 V × (1 + 31.6/10) = 3.33 V). The switching frequency is set to about 487 kHz with a 200 kΩ resistor on FREQ, the internal bootstrap capacitor is 100 nF between BST and SW, and compensation is a 10 kΩ + 3.3 nF network from COMP to GND. The catch diode is a B360A (60 V / 3 A), giving ample margin over the 24 V input. EN is driven from VIN through a 33 kΩ / 10 kΩ divider, which sets the input UVLO at about 6.5 V; this keeps the EN pin at 5.6 V or less when VIN is 24 V and also preserves bootstrap headroom for 3.3 V output at light load. Input side: 10 µF (1206, 50 V) + 4.7 µF (0805, 50 V) + 100 nF (0603, 50 V) ceramic decoupling, chosen with 50 V rating for 24 V input. Output side: 22 µF (0805) + 100 nF (0603). A 2-pin 5.08 mm screw terminal brings in the input (J1) and another brings out the 3.3 V output (J2). No output current was specified; 2 A capability is provided by the MP4560.",
+        "questions": [],
+        "power": [
+          {
+            "net": "VIN",
+            "voltageV": 24
+          },
+          {
+            "net": "3V3",
+            "voltageV": 3.3
+          }
+        ],
+        "nets": [
+          "VIN",
+          "GND",
+          "3V3",
+          "SW",
+          "BST",
+          "FB",
+          "COMP",
+          "COMP_RC",
+          "FREQ",
+          "EN_DIV"
+        ],
+        "components": [
+          {
+            "ref": "U1",
+            "part": {
+              "supplierPart": "C40133",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "SW"
+              },
+              {
+                "pin": "2",
+                "net": "EN_DIV"
+              },
+              {
+                "pin": "3",
+                "net": "COMP"
+              },
+              {
+                "pin": "4",
+                "net": "FB"
+              },
+              {
+                "pin": "5",
+                "net": "GND"
+              },
+              {
+                "pin": "6",
+                "net": "FREQ"
+              },
+              {
+                "pin": "7",
+                "net": "VIN"
+              },
+              {
+                "pin": "8",
+                "net": "BST"
+              },
+              {
+                "pin": "9",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "L1",
+            "part": {
+              "supplierPart": "C380916",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "SW"
+              },
+              {
+                "pin": "2",
+                "net": "3V3"
+              }
+            ]
+          },
+          {
+            "ref": "D1",
+            "part": {
+              "supplierPart": "C94193",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "SW"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C1",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "4.7uF",
+              "package": "0805",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VIN"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C2",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "10uF",
+              "package": "1206",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VIN"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C3",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VIN"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C4",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "22uF",
+              "package": "0805",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C5",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "C6",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "100nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "BST"
+              },
+              {
+                "pin": "2",
+                "net": "SW"
+              }
+            ]
+          },
+          {
+            "ref": "C7",
+            "part": {
+              "supplierPart": null,
+              "kind": "capacitor",
+              "value": "3.3nF",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "COMP_RC"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R1",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "31.6kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "FB"
+              }
+            ]
+          },
+          {
+            "ref": "R2",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "10kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "FB"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R3",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "10kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "COMP"
+              },
+              {
+                "pin": "2",
+                "net": "COMP_RC"
+              }
+            ]
+          },
+          {
+            "ref": "R4",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "200kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "FREQ"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "R5",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "33kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VIN"
+              },
+              {
+                "pin": "2",
+                "net": "EN_DIV"
+              }
+            ]
+          },
+          {
+            "ref": "R6",
+            "part": {
+              "supplierPart": null,
+              "kind": "resistor",
+              "value": "10kΩ",
+              "package": "0603",
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "EN_DIV"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "J1",
+            "part": {
+              "supplierPart": "C474952",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "VIN"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          },
+          {
+            "ref": "J2",
+            "part": {
+              "supplierPart": "C474952",
+              "kind": null,
+              "value": null,
+              "package": null,
+              "need": null
+            },
+            "connections": [
+              {
+                "pin": "1",
+                "net": "3V3"
+              },
+              {
+                "pin": "2",
+                "net": "GND"
+              }
+            ]
+          }
+        ],
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "L1",
+                "D1",
+                "C4",
+                "R1",
+                "R2",
+                "J2"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      },
+      "errors": []
+    },
+    {
+      "stage": "layout",
+      "attempt": 1,
+      "output": {
+        "outline": {
+          "left": 0,
+          "right": 1000,
+          "bottom": 0,
+          "top": 700
+        },
+        "keepouts": [],
+        "placements": [
+          {
+            "ref": "U1",
+            "x": 130,
+            "y": 520,
+            "rotation": 0
+          },
+          {
+            "ref": "L1",
+            "x": 380,
+            "y": 420,
+            "rotation": 0
+          },
+          {
+            "ref": "D1",
+            "x": 380,
+            "y": 520,
+            "rotation": 0
+          },
+          {
+            "ref": "C1",
+            "x": 130,
+            "y": 205,
+            "rotation": 0
+          },
+          {
+            "ref": "C2",
+            "x": 130,
+            "y": 300,
+            "rotation": 0
+          },
+          {
+            "ref": "C3",
+            "x": 330,
+            "y": 220,
+            "rotation": 0
+          },
+          {
+            "ref": "C4",
+            "x": 330,
+            "y": 300,
+            "rotation": 0
+          },
+          {
+            "ref": "C5",
+            "x": 130,
+            "y": 120,
+            "rotation": 0
+          },
+          {
+            "ref": "C6",
+            "x": 250,
+            "y": 120,
+            "rotation": 0
+          },
+          {
+            "ref": "C7",
+            "x": 370,
+            "y": 120,
+            "rotation": 0
+          },
+          {
+            "ref": "R1",
+            "x": 130,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "R2",
+            "x": 260,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "R3",
+            "x": 390,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "R4",
+            "x": 520,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "R5",
+            "x": 650,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "R6",
+            "x": 780,
+            "y": 50,
+            "rotation": 0
+          },
+          {
+            "ref": "J1",
+            "x": 828,
+            "y": 620,
+            "rotation": 0
+          },
+          {
+            "ref": "J2",
+            "x": 828,
+            "y": 480,
+            "rotation": 0
+          }
+        ]
+      },
+      "errors": []
+    }
+  ],
+  "dialogue": {
+    "request": "做一个宽电压输入的降压电源模块，输出 3.3 V。",
+    "userModel": null,
+    "rounds": [
+      {
+        "questions": [
+          "这款宽电压输入降压模块的输入电压最高到多少伏？（它决定输入电容和续流二极管的耐压，以及选用哪种降压稳压器，例如 4.5–17 V 的 TPS562201 还是 3.8–55 V 的 MP4560。）"
+        ],
+        "answer": "输入尽量宽一点吧，最高可能到 24 V；具体耐压和选什么器件你来定，越小越便宜优先。"
+      }
+    ],
+    "mismatches": [
+      {
+        "round": 0,
+        "questions": [
+          "这个宽电压输入降压模块的最高输入电压是多少伏？如果只需要一个典型值，最高电压应取多少（例如 24 V、36 V 还是 55 V）？电源适配器或电池在空载和瞬态时可能到这个电压以上，所以请给最高值。"
+        ],
+        "recorded": [
+          "这款宽电压输入降压模块的输入电压最高到多少伏？（它决定输入电容和续流二极管的耐压，以及选用哪种降压稳压器，例如 4.5–17 V 的 TPS562201 还是 3.8–55 V 的 MP4560。）"
+        ]
+      }
+    ]
+  },
+  "delivered": {
+    "project": {
+      "uuid": "6058d5afdcc34014ad58647966d1f84c",
+      "name": "wish2pcb design mxiryy18",
+      "friendlyName": "wish2pcb design mxiryy18",
+      "reused": false,
+      "reuseSkipped": null,
+      "previousProjectUuid": "df6f710038da407c820d9917164290bb",
+      "schematicUuid": "aa12346ae6b946a0",
+      "schematicName": "Schematic1",
+      "pageName": "P1",
+      "pageUuid": "afbdc6d1be5e34c5"
+    },
+    "pcb": {
+      "pcbUuid": "e47993d75d08ae8a",
+      "boardName": "Board1_1"
+    },
+    "request": "做一个宽电压输入的降压电源模块，输出 3.3 V。",
+    "requirements": {
+      "schemaVersion": 4,
+      "description": "做一个宽电压输入、输出 3.3 V 的降压电源模块。",
+      "power": {
+        "inputVoltageV": 24,
+        "outputVoltageV": [
+          3.3
+        ],
+        "outputCurrentA": null
+      },
+      "functions": [
+        {
+          "type": "regulated_power_supply",
+          "count": 1,
+          "device": null
+        }
+      ],
+      "connections": [],
+      "constraints": {
+        "layers": null,
+        "interfaces": null,
+        "usbProgramming": null
+      }
+    },
+    "circuit": {
+      "summary": "Wide-input buck module: 24 V (max) input to regulated 3.3 V output, using the MP4560 non-synchronous buck converter (3.8–55 V input, 2 A output, 500 kHz-capable). The 3.3 V rail is produced from the 10 µH inductor and set by the feedback divider R1/R2 = 31.6 kΩ / 10 kΩ (VOUT = 0.8 V × (1 + 31.6/10) = 3.33 V). The switching frequency is set to about 487 kHz with a 200 kΩ resistor on FREQ, the internal bootstrap capacitor is 100 nF between BST and SW, and compensation is a 10 kΩ + 3.3 nF network from COMP to GND. The catch diode is a B360A (60 V / 3 A), giving ample margin over the 24 V input. EN is driven from VIN through a 33 kΩ / 10 kΩ divider, which sets the input UVLO at about 6.5 V; this keeps the EN pin at 5.6 V or less when VIN is 24 V and also preserves bootstrap headroom for 3.3 V output at light load. Input side: 10 µF (1206, 50 V) + 4.7 µF (0805, 50 V) + 100 nF (0603, 50 V) ceramic decoupling, chosen with 50 V rating for 24 V input. Output side: 22 µF (0805) + 100 nF (0603). A 2-pin 5.08 mm screw terminal brings in the input (J1) and another brings out the 3.3 V output (J2). No output current was specified; 2 A capability is provided by the MP4560.",
+      "questions": [],
+      "power": [
+        {
+          "net": "VIN",
+          "voltageV": 24
+        },
+        {
+          "net": "3V3",
+          "voltageV": 3.3
+        }
+      ],
+      "nets": [
+        "VIN",
+        "GND",
+        "3V3",
+        "SW",
+        "BST",
+        "FB",
+        "COMP",
+        "COMP_RC",
+        "FREQ",
+        "EN_DIV"
+      ],
+      "components": [
+        {
+          "ref": "U1",
+          "part": {
+            "supplierPart": "C40133",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "SW"
+            },
+            {
+              "pin": "2",
+              "net": "EN_DIV"
+            },
+            {
+              "pin": "3",
+              "net": "COMP"
+            },
+            {
+              "pin": "4",
+              "net": "FB"
+            },
+            {
+              "pin": "5",
+              "net": "GND"
+            },
+            {
+              "pin": "6",
+              "net": "FREQ"
+            },
+            {
+              "pin": "7",
+              "net": "VIN"
+            },
+            {
+              "pin": "8",
+              "net": "BST"
+            },
+            {
+              "pin": "9",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "L1",
+          "part": {
+            "supplierPart": "C380916",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "SW"
+            },
+            {
+              "pin": "2",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "D1",
+          "part": {
+            "supplierPart": "C94193",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "SW"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "4.7uF",
+            "package": "0805",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VIN"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "10uF",
+            "package": "1206",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VIN"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C3",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "100nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VIN"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C4",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "22uF",
+            "package": "0805",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C5",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "100nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C6",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "100nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "BST"
+            },
+            {
+              "pin": "2",
+              "net": "SW"
+            }
+          ]
+        },
+        {
+          "ref": "C7",
+          "part": {
+            "supplierPart": null,
+            "kind": "capacitor",
+            "value": "3.3nF",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "COMP_RC"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "31.6kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "FB"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "10kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "FB"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "10kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "COMP"
+            },
+            {
+              "pin": "2",
+              "net": "COMP_RC"
+            }
+          ]
+        },
+        {
+          "ref": "R4",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "200kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "FREQ"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R5",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "33kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VIN"
+            },
+            {
+              "pin": "2",
+              "net": "EN_DIV"
+            }
+          ]
+        },
+        {
+          "ref": "R6",
+          "part": {
+            "supplierPart": null,
+            "kind": "resistor",
+            "value": "10kΩ",
+            "package": "0603",
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "EN_DIV"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "J1",
+          "part": {
+            "supplierPart": "C474952",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "VIN"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "J2",
+          "part": {
+            "supplierPart": "C474952",
+            "kind": null,
+            "value": null,
+            "package": null,
+            "need": null
+          },
+          "connections": [
+            {
+              "pin": "1",
+              "net": "3V3"
+            },
+            {
+              "pin": "2",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "bindings": {
+        "functions": [
+          {
+            "index": 0,
+            "refs": [
+              "U1",
+              "L1",
+              "D1",
+              "C4",
+              "R1",
+              "R2",
+              "J2"
+            ]
+          }
+        ],
+        "connections": []
+      }
+    },
+    "layout": {
+      "outline": {
+        "left": 0,
+        "right": 1000,
+        "bottom": 0,
+        "top": 700
+      },
+      "keepouts": [],
+      "placements": [
+        {
+          "ref": "U1",
+          "x": 130,
+          "y": 520,
+          "rotation": 0
+        },
+        {
+          "ref": "L1",
+          "x": 380,
+          "y": 420,
+          "rotation": 0
+        },
+        {
+          "ref": "D1",
+          "x": 380,
+          "y": 520,
+          "rotation": 0
+        },
+        {
+          "ref": "C1",
+          "x": 130,
+          "y": 205,
+          "rotation": 0
+        },
+        {
+          "ref": "C2",
+          "x": 130,
+          "y": 300,
+          "rotation": 0
+        },
+        {
+          "ref": "C3",
+          "x": 330,
+          "y": 220,
+          "rotation": 0
+        },
+        {
+          "ref": "C4",
+          "x": 330,
+          "y": 300,
+          "rotation": 0
+        },
+        {
+          "ref": "C5",
+          "x": 130,
+          "y": 120,
+          "rotation": 0
+        },
+        {
+          "ref": "C6",
+          "x": 250,
+          "y": 120,
+          "rotation": 0
+        },
+        {
+          "ref": "C7",
+          "x": 370,
+          "y": 120,
+          "rotation": 0
+        },
+        {
+          "ref": "R1",
+          "x": 130,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "R2",
+          "x": 260,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "R3",
+          "x": 390,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "R4",
+          "x": 520,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "R5",
+          "x": 650,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "R6",
+          "x": 780,
+          "y": 50,
+          "rotation": 0
+        },
+        {
+          "ref": "J1",
+          "x": 828,
+          "y": 620,
+          "rotation": 0
+        },
+        {
+          "ref": "J2",
+          "x": 828,
+          "y": 480,
+          "rotation": 0
+        }
+      ]
+    },
+    "passives": [
+      {
+        "ref": "C1",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 4700000,
+        "package": "0805",
+        "minVoltageV": 48,
+        "supplierPart": "C2991173",
+        "name": "0805B475K500NT",
+        "partClass": "extended"
+      },
+      {
+        "ref": "C2",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 10000000,
+        "package": "1206",
+        "minVoltageV": 48,
+        "supplierPart": "C303950",
+        "name": "1206B106K500NT",
+        "partClass": "extended"
+      },
+      {
+        "ref": "C3",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 100000,
+        "package": "0603",
+        "minVoltageV": 48,
+        "supplierPart": "C14663",
+        "name": "CC0603KRX7R9BB104",
+        "partClass": "basic"
+      },
+      {
+        "ref": "C4",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 22000000,
+        "package": "0805",
+        "minVoltageV": 6.6,
+        "supplierPart": "C54916823",
+        "name": "CC0805X5R25V226MN",
+        "partClass": "extended"
+      },
+      {
+        "ref": "C5",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 100000,
+        "package": "0603",
+        "minVoltageV": 6.6,
+        "supplierPart": "C14663",
+        "name": "CC0603KRX7R9BB104",
+        "partClass": "basic"
+      },
+      {
+        "ref": "C6",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 100000,
+        "package": "0603",
+        "minVoltageV": 0,
+        "supplierPart": "C14663",
+        "name": "CC0603KRX7R9BB104",
+        "partClass": "basic"
+      },
+      {
+        "ref": "C7",
+        "kind": "capacitor",
+        "ohms": null,
+        "pF": 3300,
+        "package": "0603",
+        "minVoltageV": 0,
+        "supplierPart": "C1613",
+        "name": "CL10B332KB8NNNC",
+        "partClass": "basic"
+      },
+      {
+        "ref": "R1",
+        "kind": "resistor",
+        "ohms": 31600,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C25967",
+        "name": "0603WAF3162T5E",
+        "partClass": "extended"
+      },
+      {
+        "ref": "R2",
+        "kind": "resistor",
+        "ohms": 10000,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C25804",
+        "name": "0603WAF1002T5E",
+        "partClass": "basic"
+      },
+      {
+        "ref": "R3",
+        "kind": "resistor",
+        "ohms": 10000,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C25804",
+        "name": "0603WAF1002T5E",
+        "partClass": "basic"
+      },
+      {
+        "ref": "R4",
+        "kind": "resistor",
+        "ohms": 200000,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C25811",
+        "name": "0603WAF2003T5E",
+        "partClass": "basic"
+      },
+      {
+        "ref": "R5",
+        "kind": "resistor",
+        "ohms": 33000,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C4216",
+        "name": "0603WAF3302T5E",
+        "partClass": "basic"
+      },
+      {
+        "ref": "R6",
+        "kind": "resistor",
+        "ohms": 10000,
+        "pF": null,
+        "package": "0603",
+        "supplierPart": "C25804",
+        "name": "0603WAF1002T5E",
+        "partClass": "basic"
+      }
+    ],
+    "designPlan": {
+      "schema": "wish2pcb.design-ir",
+      "version": 1,
+      "designId": "model-designed-mxiryrvu",
+      "templateId": "model-designed-v1",
+      "blocks": [
+        {
+          "id": "design",
+          "type": "model_designed",
+          "componentRefs": [
+            "U1",
+            "L1",
+            "D1",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "J1",
+            "J2"
+          ],
+          "ports": {}
+        }
+      ],
+      "rails": [
+        {
+          "name": "VIN",
+          "kind": "power",
+          "nominalVoltageV": 24
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        }
+      ],
+      "nets": [
+        {
+          "name": "VIN",
+          "kind": "power",
+          "nominalVoltageV": 24
+        },
+        {
+          "name": "GND",
+          "kind": "ground"
+        },
+        {
+          "name": "3V3",
+          "kind": "power",
+          "nominalVoltageV": 3.3
+        },
+        {
+          "name": "SW",
+          "kind": "signal"
+        },
+        {
+          "name": "BST",
+          "kind": "signal"
+        },
+        {
+          "name": "FB",
+          "kind": "signal"
+        },
+        {
+          "name": "COMP",
+          "kind": "signal"
+        },
+        {
+          "name": "COMP_RC",
+          "kind": "signal"
+        },
+        {
+          "name": "FREQ",
+          "kind": "signal"
+        },
+        {
+          "name": "EN_DIV",
+          "kind": "signal"
+        }
+      ],
+      "components": [
+        {
+          "ref": "U1",
+          "supplierPart": "C40133",
+          "placement": {
+            "x": 180,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "SW"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "EN_DIV"
+            },
+            {
+              "symbolPin": "3",
+              "netlistPins": [
+                "3"
+              ],
+              "type": "net",
+              "net": "COMP"
+            },
+            {
+              "symbolPin": "4",
+              "netlistPins": [
+                "4"
+              ],
+              "type": "net",
+              "net": "FB"
+            },
+            {
+              "symbolPin": "5",
+              "netlistPins": [
+                "5"
+              ],
+              "type": "net",
+              "net": "GND"
+            },
+            {
+              "symbolPin": "6",
+              "netlistPins": [
+                "6"
+              ],
+              "type": "net",
+              "net": "FREQ"
+            },
+            {
+              "symbolPin": "7",
+              "netlistPins": [
+                "7"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "8",
+              "netlistPins": [
+                "8"
+              ],
+              "type": "net",
+              "net": "BST"
+            },
+            {
+              "symbolPin": "9",
+              "netlistPins": [
+                "9"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "L1",
+          "supplierPart": "C380916",
+          "placement": {
+            "x": 980,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "SW"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "3V3"
+            }
+          ]
+        },
+        {
+          "ref": "D1",
+          "supplierPart": "C94193",
+          "placement": {
+            "x": 500,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "SW"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C1",
+          "supplierPart": "C2991173",
+          "placement": {
+            "x": 375,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C2",
+          "supplierPart": "C303950",
+          "placement": {
+            "x": 535,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C3",
+          "supplierPart": "C14663",
+          "placement": {
+            "x": 695,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C4",
+          "supplierPart": "C54916823",
+          "placement": {
+            "x": 855,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C5",
+          "supplierPart": "C14663",
+          "placement": {
+            "x": 1015,
+            "y": 160
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "C6",
+          "supplierPart": "C14663",
+          "placement": {
+            "x": 180,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "BST"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "SW"
+            }
+          ]
+        },
+        {
+          "ref": "C7",
+          "supplierPart": "C1613",
+          "placement": {
+            "x": 340,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "COMP_RC"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R1",
+          "supplierPart": "C25967",
+          "placement": {
+            "x": 180,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "FB"
+            }
+          ]
+        },
+        {
+          "ref": "R2",
+          "supplierPart": "C25804",
+          "placement": {
+            "x": 340,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "FB"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R3",
+          "supplierPart": "C25804",
+          "placement": {
+            "x": 500,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "COMP"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "COMP_RC"
+            }
+          ]
+        },
+        {
+          "ref": "R4",
+          "supplierPart": "C25811",
+          "placement": {
+            "x": 660,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "FREQ"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "R5",
+          "supplierPart": "C4216",
+          "placement": {
+            "x": 820,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "EN_DIV"
+            }
+          ]
+        },
+        {
+          "ref": "R6",
+          "supplierPart": "C25804",
+          "placement": {
+            "x": 980,
+            "y": 360
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "EN_DIV"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "J1",
+          "supplierPart": "C474952",
+          "placement": {
+            "x": 660,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "VIN"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        },
+        {
+          "ref": "J2",
+          "supplierPart": "C474952",
+          "placement": {
+            "x": 820,
+            "y": 280
+          },
+          "connections": [
+            {
+              "symbolPin": "1",
+              "netlistPins": [
+                "1"
+              ],
+              "type": "net",
+              "net": "3V3"
+            },
+            {
+              "symbolPin": "2",
+              "netlistPins": [
+                "2"
+              ],
+              "type": "net",
+              "net": "GND"
+            }
+          ]
+        }
+      ],
+      "pcb": {
+        "units": "mil",
+        "outline": {
+          "left": 0,
+          "right": 1000,
+          "bottom": 0,
+          "top": 700
+        },
+        "placements": {
+          "U1": {
+            "x": 130,
+            "y": 520,
+            "rotation": 0
+          },
+          "L1": {
+            "x": 380,
+            "y": 420,
+            "rotation": 0
+          },
+          "D1": {
+            "x": 380,
+            "y": 520,
+            "rotation": 0
+          },
+          "C1": {
+            "x": 130,
+            "y": 205,
+            "rotation": 0
+          },
+          "C2": {
+            "x": 130,
+            "y": 300,
+            "rotation": 0
+          },
+          "C3": {
+            "x": 330,
+            "y": 220,
+            "rotation": 0
+          },
+          "C4": {
+            "x": 330,
+            "y": 300,
+            "rotation": 0
+          },
+          "C5": {
+            "x": 130,
+            "y": 120,
+            "rotation": 0
+          },
+          "C6": {
+            "x": 250,
+            "y": 120,
+            "rotation": 0
+          },
+          "C7": {
+            "x": 370,
+            "y": 120,
+            "rotation": 0
+          },
+          "R1": {
+            "x": 130,
+            "y": 50,
+            "rotation": 0
+          },
+          "R2": {
+            "x": 260,
+            "y": 50,
+            "rotation": 0
+          },
+          "R3": {
+            "x": 390,
+            "y": 50,
+            "rotation": 0
+          },
+          "R4": {
+            "x": 520,
+            "y": 50,
+            "rotation": 0
+          },
+          "R5": {
+            "x": 650,
+            "y": 50,
+            "rotation": 0
+          },
+          "R6": {
+            "x": 780,
+            "y": 50,
+            "rotation": 0
+          },
+          "J1": {
+            "x": 828,
+            "y": 620,
+            "rotation": 0
+          },
+          "J2": {
+            "x": 828,
+            "y": 480,
+            "rotation": 0
+          }
+        },
+        "routeNets": [
+          "3V3",
+          "BST",
+          "COMP",
+          "COMP_RC",
+          "EN_DIV",
+          "FB",
+          "FREQ",
+          "GND",
+          "SW",
+          "VIN"
+        ],
+        "keepouts": []
+      },
+      "scope": {
+        "level": "schematic_and_pcb",
+        "designStatus": "provisional",
+        "unresolved": [
+          "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+          "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+          "本 IR 不表示可投板或已完成实板验证。"
+        ]
+      },
+      "source": {
+        "designer": "model",
+        "summary": "Wide-input buck module: 24 V (max) input to regulated 3.3 V output, using the MP4560 non-synchronous buck converter (3.8–55 V input, 2 A output, 500 kHz-capable). The 3.3 V rail is produced from the 10 µH inductor and set by the feedback divider R1/R2 = 31.6 kΩ / 10 kΩ (VOUT = 0.8 V × (1 + 31.6/10) = 3.33 V). The switching frequency is set to about 487 kHz with a 200 kΩ resistor on FREQ, the internal bootstrap capacitor is 100 nF between BST and SW, and compensation is a 10 kΩ + 3.3 nF network from COMP to GND. The catch diode is a B360A (60 V / 3 A), giving ample margin over the 24 V input. EN is driven from VIN through a 33 kΩ / 10 kΩ divider, which sets the input UVLO at about 6.5 V; this keeps the EN pin at 5.6 V or less when VIN is 24 V and also preserves bootstrap headroom for 3.3 V output at light load. Input side: 10 µF (1206, 50 V) + 4.7 µF (0805, 50 V) + 100 nF (0603, 50 V) ceramic decoupling, chosen with 50 V rating for 24 V input. Output side: 22 µF (0805) + 100 nF (0603). A 2-pin 5.08 mm screw terminal brings in the input (J1) and another brings out the 3.3 V output (J2). No output current was specified; 2 A capability is provided by the MP4560.",
+        "bindings": {
+          "functions": [
+            {
+              "index": 0,
+              "refs": [
+                "U1",
+                "L1",
+                "D1",
+                "C4",
+                "R1",
+                "R2",
+                "J2"
+              ]
+            }
+          ],
+          "connections": []
+        }
+      }
+    }
+  }
+}

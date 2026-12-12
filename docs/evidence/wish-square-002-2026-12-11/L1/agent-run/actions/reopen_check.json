@@ -1,0 +1,182 @@
+{
+  "projectId": "7a57daa1b0524250a2ad3bd4ed3090cf",
+  "schematicUuid": "7e3fa50cd655e5de",
+  "reloaded": true,
+  "leftFor": "6058d5afdcc34014ad58647966d1f84c",
+  "viaError": null,
+  "netlist": {
+    "U1": {
+      "1": "SW",
+      "2": "EN",
+      "3": "COMP",
+      "4": "FB",
+      "5": "GND",
+      "6": "FREQ",
+      "7": "VIN",
+      "8": "BST",
+      "9": "GND"
+    },
+    "L1": {
+      "1": "SW",
+      "2": "VOUT_3V3"
+    },
+    "D1": {
+      "1": "SW",
+      "2": "GND"
+    },
+    "D2": {
+      "1": "EN",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "VOUT_3V3",
+      "2": "GND"
+    },
+    "C4": {
+      "1": "VOUT_3V3",
+      "2": "GND"
+    },
+    "C5": {
+      "1": "BST",
+      "2": "SW"
+    },
+    "C6": {
+      "1": "COMP_RC",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "FREQ",
+      "2": "GND"
+    },
+    "R2": {
+      "1": "COMP",
+      "2": "COMP_RC"
+    },
+    "R3": {
+      "1": "VOUT_3V3",
+      "2": "MID"
+    },
+    "R4": {
+      "1": "MID",
+      "2": "FB"
+    },
+    "R5": {
+      "1": "FB",
+      "2": "GND"
+    },
+    "R6": {
+      "1": "VIN",
+      "2": "EN"
+    },
+    "J1": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "J2": {
+      "1": "VOUT_3V3",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "D1",
+      "D2",
+      "J1",
+      "J2",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "D1",
+      "D2",
+      "J1",
+      "J2",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 43,
+    "passed": 43,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "pcbDrc": {
+    "state": "passed",
+    "totalCount": 0,
+    "groups": [
+      {
+        "name": "Clearance Error",
+        "count": 0
+      },
+      {
+        "name": "Clearance Error in the same footprint",
+        "count": 0
+      },
+      {
+        "name": "Physical Error",
+        "count": 0
+      },
+      {
+        "name": "Differential Pair Error",
+        "count": 0
+      },
+      {
+        "name": "Connection Error",
+        "count": 0
+      },
+      {
+        "name": "Netlist Error",
+        "count": 0
+      },
+      {
+        "name": "Panel Interference",
+        "count": 0
+      },
+      {
+        "name": "Creepage Error",
+        "count": 0
+      }
+    ],
+    "violations": []
+  },
+  "clientVersion": "4.1.126"
+}

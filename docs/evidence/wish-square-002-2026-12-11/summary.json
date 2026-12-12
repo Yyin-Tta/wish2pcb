@@ -1,0 +1,559 @@
+{
+  "case": "开源广场需求试点：一个工程的三档需求（square-002，MP4560 降压模块）",
+  "source": {
+    "title": "MP4560-DCDC模块",
+    "author": "EDA课程案例团队",
+    "url": "https://oshwhub.com/course-examples/mp4560-dcdc-mo-kuai",
+    "note": "需求取自工程的名称和介绍，不从原理图推导。开源工程的电路内容不在仓库里，也没有进 Agent。"
+  },
+  "requests": {
+    "L0": "做一个宽电压输入的降压电源模块，输出 3.3 V。",
+    "L1": "用 MP4560 做一个宽电压输入的降压模块，输出 3.3 V。",
+    "L2": "用 MP4560 做一个降压模块，输出 3.3 V，宽电压输入，板上有 Type-C 口，输出用 5.08 mm 螺钉端子引出。"
+  },
+  "levels": "L0 功能级：只说做什么。L1 点名关键器件：型号取自开源工程的物料表。L2 关键器件加规格：再加上输入口、输出端子这类要求。",
+  "date": "2026-12-11",
+  "agentVersion": "运行时的 Agent（2026-12-11 最后一次修改之后）：需求结构第 4 版（带输入电压、输出电压和输出电流）；点名了器件而 Agent 不认识时先到器件库里找，找过之后才问用户；供电的板子每一路输出要连到连接器，用户说的输入电压不是 5 V 时要有接线端子或排针把它接进来；需求说了宽电压输入却没说最高多少时先问用户；每找一个器件多给一轮电路；无源器件基础库和扩展库都可以用，两种都满足时用基础库，扩展库的电容按一族写全封装、介质、耐压、容值的料号前缀去搜；写成 need 的电阻、电容不打到器件库里找；器件库一次什么都不返回时重问；什么都还没写进去时工具出的故障用同一个设计再试；入库时只用编号命名的引脚、数据手册里的空脚都不算对不上，新提取对不上时不覆盖对得上的旧条目。这几次运行之后只改了一处提示：设计说明用中文写（L0 那次运行的说明是英文的）。 取完证据之后又改了四处，都来自 L1 批量前单跑的一条需求（PT4115 小台灯）：模型响应里没有文本算失败的一轮；为一条 need 学会的器件按用户点名的名称记住（userNames）；数据手册页面没有 PDF 时再取；先找再问的闸门改为先找这一轮写下的 need、再决定问题转不转给用户；器件学习在一个候选入库没通过时试下一个，最多三个。",
+  "userRole": "--dialogue：Agent 的提问由录下的对话回答，对话录自当天的 --simulate-user 运行，提出需求的用户由另一个模型扮演（qwen3.8-flash），只看得到这句需求、Agent 的问题和它自己给过的回答。它答多少伏带有随机性。",
+  "howToRead": "L0/、L1/、L2/ 是三档需求计入证据的运行，L1-36v/ 是同一条 L1 需求在用户坚持最高输入 36 V 时的运行。四个目录各有 agent-run/（导出那次尝试的每个 EDA 动作的输入输出、Gerber、BOM 和坐标文件）、design-run.json（模型每一轮的原始输出和错误、对话）、dialogue.json 和 summary.json。L1-36v 和 L2 的第 1 次 EDA 尝试是编辑器在新建临时工程时自己抛了错（createScratchSchematic，什么都没写进去），Agent 用同一个设计再试了一次就导出了；失败那次的记录在各自目录的 first-attempt/ 里。runHistory 是当天此前各轮的经过：每一轮之间都改过 Agent，所以它们不是同一版本上的重复。developerReview 是开发者复核时看到、Agent 不核对的事。",
+  "results": {
+    "L0": {
+      "status": "manufacturing_exported",
+      "seconds": 235,
+      "pins": "43/43",
+      "schematicDrc": 0,
+      "pcbDrc": 0,
+      "checks": [
+        "功能 0：regulated_power_supply × 1",
+        "输入电压 24 V",
+        "输出电压 3.3 V",
+        "输出引出到板外",
+        "输入电压从板外接入"
+      ],
+      "parts": 17,
+      "extendedPassives": [
+        "C1 0805B475K500NT",
+        "C2 1206B106K500NT",
+        "C4 CC0805X5R25V226MN",
+        "R1 0603WAF3162T5E"
+      ],
+      "questions": [
+        {
+          "questions": [
+            "这个宽电压输入降压模块的最高输入电压是多少伏？如果只需要一个典型值，最高电压应取多少（例如 24 V、36 V 还是 55 V）？电源适配器或电池在空载和瞬态时可能到这个电压以上，所以请给最高值。"
+          ],
+          "answer": "输入尽量宽一点吧，最高可能到 24 V；具体耐压和选什么器件你来定，越小越便宜优先。"
+        }
+      ],
+      "circuitRounds": 1,
+      "edaAttempts": [
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "error": null
+        }
+      ],
+      "reopened": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 43,
+          "passed": 43,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      }
+    },
+    "L1": {
+      "status": "manufacturing_exported",
+      "seconds": 237,
+      "pins": "43/43",
+      "schematicDrc": 0,
+      "pcbDrc": 0,
+      "checks": [
+        "功能 0：step_down_voltage_regulator（MP4560） × 1",
+        "输入电压 24 V",
+        "输出电压 3.3 V",
+        "输出电流 2 A",
+        "输出引出到板外",
+        "输入电压从板外接入"
+      ],
+      "parts": 18,
+      "extendedPassives": [
+        "C1 0805B475K500NT",
+        "C3 CC0805X5R25V226MN"
+      ],
+      "questions": [
+        {
+          "questions": [
+            "这个 MP4560 降压模块的输入电压最高到多少伏？（它决定输入电容和续流二极管的耐压；本版暂按最高 36 V、输入电容 100 V、二极管 60 V 选型，若实际更高需要换耐压更高的器件）",
+            "输出需要多大的负载电流？（MP4560 额定 2 A，本版按 2 A 以内设计；若需要更大电流请说明，需另行选型）"
+          ],
+          "answer": "输入我想 5V 到 24V 都能用，最高就按 24V 吧；输出电流大概 1A 左右就行，能到 2A 更好。电容耐压这些我不懂，你帮我选，尽量便宜、板子小一点。"
+        }
+      ],
+      "circuitRounds": 1,
+      "edaAttempts": [
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "error": null
+        }
+      ],
+      "reopened": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 43,
+          "passed": 43,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "D1",
+            "D2",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "D1",
+            "D2",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      }
+    },
+    "L1-36v": {
+      "status": "manufacturing_exported",
+      "seconds": 248,
+      "pins": "47/47",
+      "schematicDrc": 0,
+      "pcbDrc": 0,
+      "checks": [
+        "功能 0：regulated_power_supply（MP4560） × 1",
+        "输入电压 36 V",
+        "输出电压 3.3 V",
+        "输出引出到板外",
+        "输入电压从板外接入"
+      ],
+      "parts": 20,
+      "extendedPassives": [
+        "C1 CC1210X7R100V225KN",
+        "C2 CC1210X7R100V225KN",
+        "C3 CC1210X7R100V225KN",
+        "C4 0805B104K101NT",
+        "C8 CC0805X5R25V226MN"
+      ],
+      "questions": [
+        {
+          "questions": [
+            "MP4560 降压模块要做宽电压输入、3.3 V 输出，但没写最高输入电压是多少。请确认最高输入电压（例如 24 V、36 V 还是 55 V）？它决定输入电容和续流肖特基二极管的耐压选型，按假定的标称电压选型会让板子进不了你想要的输入范围。"
+          ],
+          "answer": "一般按宽压来想，最高大概 36V；最低希望 5V 左右，如果这会导致启动或降压不够，请你按能稳定出 3.3V 的方案决定。"
+        }
+      ],
+      "circuitRounds": 1,
+      "edaAttempts": [
+        {
+          "status": "failed_partial_write",
+          "fault": "agent",
+          "failedStage": "bootstrap",
+          "error": "createScratchSchematic: lceda-pro exited 1: EXECUTION_ERROR: TypeError: Cannot read properties of undefined (reading 'Symbol')"
+        },
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "error": null
+        }
+      ],
+      "reopened": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 47,
+          "passed": 47,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "D1",
+            "J1",
+            "J2",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      }
+    },
+    "L2": {
+      "status": "manufacturing_exported",
+      "seconds": 299,
+      "pins": "75/75",
+      "schematicDrc": 0,
+      "pcbDrc": 0,
+      "checks": [
+        "功能 0：step_down_voltage_regulator（MP4560） × 1",
+        "功能 1：usb_c_input_connector（Type-C） × 1",
+        "功能 2：input_screw_terminal（5.08 mm 螺钉端子） × 1",
+        "功能 3：output_screw_terminal（5.08 mm 螺钉端子） × 1",
+        "输入电压 24 V",
+        "输出电压 3.3 V",
+        "输出引出到板外",
+        "输入电压从板外接入"
+      ],
+      "parts": 23,
+      "extendedPassives": [
+        "C1 0805B475K500NT",
+        "C2 0805B475K500NT",
+        "C8 0805B475K500NT"
+      ],
+      "questions": [
+        {
+          "questions": [
+            "输入电压最高到多少伏？MP4560 本身支持 3.8–55 V，但输入电容和续流二极管的耐压要按最高输入电压确定。目前我按 Type-C 的 5 V 输入设计，输入电容用 2 只 2.2 µF/1210，续流管用 60 V 的 B360A；请给出实际最高输入电压。",
+            "Type-C 口是作为电源输入口吗？按 USB 标准，Type-C 只提供 5 V。如果输入需要宽电压（高于 5 V），是否要在板上再加一个输入接线端子或排针来接宽电压输入，还是只保留 Type-C 5 V 输入？"
+          ],
+          "answer": "最高输入我大概会接到 24V 左右，12V/24V 够用；Type-C 不是唯一输入，另外加一个输入端子，最好也用 5.08 mm 螺钉端子。板子尽量小、便宜优先，耐压电容、二极管这些我不懂，你按安全合适的方式决定。"
+        }
+      ],
+      "circuitRounds": 1,
+      "edaAttempts": [
+        {
+          "status": "failed_partial_write",
+          "fault": "agent",
+          "failedStage": "bootstrap",
+          "error": "createScratchSchematic: lceda-pro exited 1: EXECUTION_ERROR: TypeError: Cannot read properties of undefined (reading 'Symbol')"
+        },
+        {
+          "status": "manufacturing_exported",
+          "fault": null,
+          "failedStage": null,
+          "error": null
+        }
+      ],
+      "reopened": {
+        "performed": true,
+        "ok": true,
+        "connectionChecks": {
+          "total": 75,
+          "passed": 75,
+          "failed": 0
+        },
+        "componentSetCheck": {
+          "expected": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "D1",
+            "D2",
+            "D3",
+            "J1",
+            "J2",
+            "J3",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "R7",
+            "R8",
+            "U1"
+          ],
+          "actual": [
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6",
+            "C7",
+            "C8",
+            "C9",
+            "D1",
+            "D2",
+            "D3",
+            "J1",
+            "J2",
+            "J3",
+            "L1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "R6",
+            "R7",
+            "R8",
+            "U1"
+          ],
+          "unknownDesignators": [],
+          "ok": true
+        },
+        "drc": {
+          "count": 0
+        },
+        "pcbDrc": {
+          "state": "passed",
+          "totalCount": 0
+        },
+        "failures": []
+      }
+    }
+  },
+  "referenceReview": {
+    "method": "参照复核，不是判等。看三样：点名的器件在不在；两边都用到的同型号器件，引脚用法是否对得上；开源工程里的功能块，Agent 的板子上有没有。",
+    "reference": "一块板，22 个电子器件，另有 4 颗螺丝。输入：Type-C 受电口（CC1、CC2 各经 5.1 kΩ 下拉）和一个 3 针排针都在 VIN 上，VIN 上有 4.7 µF（1206，100 V）和 100 nF。降压：MP4560 非同步降压，FREQ 经 200 kΩ 到地，COMP 经 42.2 kΩ 串 680 pF 到地，BST 和 SW 之间 100 nF，1N4148W 从 VIN 到 BST，SW 经 10 µH 到 +3.3V，SS34 做续流二极管，FB 分压 124 kΩ 上、40.2 kΩ 下，EN 悬空。输出：100 nF 和 22 µF，5.08 mm 两针螺钉端子和 3 针排针引出。",
+    "namedPart": "MP4560（C40133）两边都用。Agent 的每块板上它的九个引脚用法都和开源工程对得上（SW、EN、COMP、FB、GND、FREQ、VIN、BST、散热焊盘），只有 EN 的接法随运行不同：悬空（同开源工程）、经分压做欠压锁定、经电阻上拉。",
+    "functionalBlocks": "Agent 的每块板都是同一种拓扑：开关脚经电感到 3V3，肖特基续流（B360A，60 V/3 A），BST 和 SW 之间 100 nF，FREQ 一个电阻到地，COMP 一个电阻串电容到地，FB 分压算出 3.3 V，输入输出去耦，输入输出各一个端子。和开源工程相比少的是从 VIN 到 BST 的外接自举二极管（数据手册只在 5 V 供电、高占空比或接近 2 MHz 时建议加），电感和补偿的取值不同。",
+    "input": "开源工程把 Type-C 的 VBUS 和排针直接并在 VIN 上。L2 的一次运行在 Type-C 的 VBUS 和 VIN 之间加了一只肖特基，24 V 从端子进来时不会倒灌进 Type-C 口，这一点比开源工程稳妥。"
+  },
+  "runHistory": [
+    {
+      "round": 1,
+      "L0": "导出，不计为通过：3.3 V 的输出只作为一个网络存在，板上没有可以接线的地方",
+      "L1": "停在提问上：没有到器件库里找 MP4560 就问用户能不能换，还要数据手册",
+      "L2": "同 L1",
+      "changed": "供电的板子每一路输出要连到连接器；点名了器件而 Agent 不认识时先到器件库里找，找过之后才问用户"
+    },
+    {
+      "round": 2,
+      "L0": "导出，不计为通过：把 3.3 V 接到 Type-C 母座的供电脚上，过了新加的核对",
+      "L1": "设计失败：MP4560 被判成学不了（误判），又选不到基础库里没有的阻容值",
+      "L2": "导出，不计为通过：MP4560 被换成别的芯片（用户同意的是在误判的前提下给的）",
+      "changed": "USB 和 Type-C 口只当 5 V；库里只用编号命名的引脚不算名称不一致；实测基础库里的阻容值，写进提示，找不到时给出最接近的"
+    },
+    {
+      "round": 3,
+      "L0": "导出（28/28）",
+      "L1": "如实失败：5 轮里 3 轮在找器件，第 5 轮学会了二极管，它的两个引脚还没接，轮数用完",
+      "L2": "导出（65/65，第 2 次 EDA 尝试）",
+      "changed": "每找一个器件多给一轮电路；找不到的反馈不再让模型把候选编号直接填进去"
+    },
+    {
+      "round": 4,
+      "L1": "导出（37/37，器件已经学会）：第一轮栽在 10µF 这种写法上；早先学会的 JST PH 连接器没有类别，不被认成连接器",
+      "changed": "容值解析接受微法符号；五个早先学会的器件用入库入口重学，补上类别"
+    },
+    {
+      "round": 5,
+      "L1": "导出（45/45）：拿掉学会的 MP4560 和二极管之后从头跑，两者都是运行中学会的"
+    },
+    {
+      "round": 6,
+      "L0": "导出",
+      "L1": "导出",
+      "L2": "导出，不计为通过：需求要宽电压输入，用户答了 24 V，板上却只有一个按受电端接法接的 Type-C 口，24 V 接不进来",
+      "changed": "需求说了宽电压输入却没说最高多少时先问用户，用户说的输入电压不是 5 V 时要有接线端子或排针"
+    },
+    {
+      "round": 7,
+      "L0": "导出",
+      "L1": "如实失败：用户答 55 V，基础库里没有耐压够的电容，模型把电容写成 need，Agent 学会了一只非基础库的电容，模型并联了 47 只，符号放不进一张图纸",
+      "L2": "导出：用户说只用 Type-C，Agent 另加了一个排针并在说明里告诉了用户",
+      "changed": "写成 need 的电阻、电容直接打回；可用阻值表删掉四个多写的值"
+    },
+    {
+      "round": "重放 55 V",
+      "L1": "停在提问上：Agent 如实请用户把最高输入降到 25 V 以内"
+    },
+    {
+      "round": 8,
+      "L0": "停在提问上：用户坚持 36 V，Agent 把做不到的方案列给用户选，问了两遍",
+      "L1": "导出：器件库一次调用什么都没返回，白费一轮",
+      "L2": "导出：Type-C 的 VBUS 经肖特基接到 VIN，另加一个螺钉端子输入",
+      "changed": "器件库返回空时重问；“只从基础库选”放开"
+    },
+    {
+      "round": 9,
+      "L0": "导出",
+      "L1": "停在提问上：用户答 36 V",
+      "L2": "停在提问上：用户答 36 V",
+      "changed": "基础库里选不到耐压够的电容时，反馈只给出做得到的一条：请用户降低最高输入电压"
+    },
+    {
+      "round": "重放 36 V",
+      "L1": "停在提问上，如实"
+    },
+    {
+      "round": 10,
+      "note": "用户决定扩展库的器件也可以用（先满足需求，上料费和缺货最后再考虑）。Agent 改成基础库只作优先，扩展库的电容按一族写全封装、介质、耐压、容值的料号前缀去搜。",
+      "L1 重放 36 V": "导出：输入电容是 1210 的 2.2 µF/100 V 和 0805 的 100 nF/100 V，都来自扩展库"
+    },
+    {
+      "round": 11,
+      "note": "照着 35 个参考工程的物料表又补了 0805、1206、0402 的电阻、100 Ω 以下的电阻和采样电阻、0402 和 1206 的电容、100 V 的风华系列；改掉一条会误拦“可调电阻”“光敏电阻”的规则。上一次重放里编辑器在新建工程时自己抛错丢了一次运行，Agent 现在会重试。计入证据的四个运行取自这一轮。"
+    },
+    {
+      "round": "L1 批量前单跑 square-028（PT4115 小台灯）",
+      "first": "运行以 unavailable 结束：模型的一次响应里没有文本",
+      "second": "设计失败：模型把电位器写成 need 的同时又问了台灯的输入电压和灯珠配置，“先找再问”的闸门把问题打回四轮，没有去找那条 need，轮数用完。两块板都没有做出来，不计为通过",
+      "changed": "模型响应里没有文本算失败的一轮；学会的器件按用户点名的名称记住（第一跑里学会的 3296W 电位器不被认成“电位器”，模型去问用户）；数据手册页面没有 PDF 时再取；闸门改为先找后问；闸门改为先找后问之后，器件学习又改了一处：一个候选入库没通过时放到一边，从剩下的候选里再选，最多试三个",
+      "third": "导出（引脚回读 38/38，PCB DRC 0，3 项核对通过，问用户一次）：模型把电位器写成 need 的同时又问台灯的输入电压，Agent 先找到并学会了 3362P 微调电位器，再把问题转给用户。但灯珠是一只 0603 的红色指示灯（1 W 灯珠的候选入库没通过，别的候选没有再试），参照复核不把它算作台灯",
+      "note": "这条需求的三次运行都不在这个证据目录里（记录在 out/ 里），这里只记经过；L1 批量会在最终的 Agent 上从头再跑它。"
+    }
+  ],
+  "developerReview": [
+    "输入电容的耐压按模型在电源轨上声明的电压乘 2 来选；二极管的耐压、电感的电流、连接器的额定电流、电阻的功率 Agent 都不核对。",
+    "补偿网络和反馈分压的取值 Agent 不核对。各块板的反馈分压算出来都在 3.3 V 的 1% 以内，这是开发者自己算的。",
+    "L0 的一次运行用 JST PH 端子引出“最大 2 A”，已经到这个端子的上限，Agent 不知道连接器的额定电流。",
+    "带 PD 受电芯片的 Type-C 口过不了“非 5 V 的输入要有入口”这条核对：Agent 不认识 PD 芯片。用户说只用 Type-C 取 20 V 时，模型会另加一个端子并告诉用户。",
+    "电解电容、钽电容这样有极性的电容还不支持：Agent 把无源器件都当成不分正负的。",
+    "重放时提问措辞变了，重放照样给出录下的回答，所以计入证据的运行里用户答的是当时那个问题的答案。",
+    "编辑器在新建临时工程时抛错的毛病一天里出现了三次（一次重放里丢了运行，计入证据的运行里两次由 Agent 重试成功）。原因没有查明；每次失败都会在账户里留下一个空的临时工程。",
+    "L0 那次运行的设计说明是英文的（需求是中文）。之后提示里加了一句用中文写。"
+  ],
+  "notVerified": [
+    "电气正确性没有独立签核，不可投板：制造输出一律 productionReady=false。",
+    "回答提问的是模型扮演的，真实用户的试用还没有开始。",
+    "每档只有一次运行计入证据，不是稳定性统计；同一句需求在九轮里电路各不相同。",
+    "来自扩展库的无源器件和自学的器件条目都没有经过工程复核。"
+  ]
+}

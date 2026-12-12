@@ -1,0 +1,513 @@
+{
+  "projectId": "23274084192149e18729fd211d488955",
+  "schematicName": "Schematic1",
+  "pageName": "P1",
+  "placed": {
+    "U1": "b76f1b7a231bab97",
+    "L1": "89970ecd2859a2c5",
+    "D1": "3cda23eca8ce7586",
+    "D2": "c4c043a906d6613f",
+    "D3": "9e619ff464b1c705",
+    "C1": "3aa302e4d73d3853",
+    "C2": "de1b3832d6bfd162",
+    "C3": "b1653431f5ec2f5a",
+    "C4": "71b9e3a38b79ed83",
+    "C5": "9f3d8c8659649ae4",
+    "C6": "766bc8106b080f6b",
+    "C7": "8f0ddd0a287bcc5c",
+    "C8": "020a498f6e3a0d30",
+    "C9": "119f3fa889310d08",
+    "R1": "a42c7cb2585a1687",
+    "R2": "028f4cf948bb5954",
+    "R3": "6f5a82df16316866",
+    "R4": "ece4980f87a942de",
+    "R5": "d0955d17bbabda52",
+    "R6": "76e42d05ac59f67f",
+    "R7": "8d87d1a5389f1d43",
+    "R8": "00c0f4750bd6aa3a",
+    "J1": "7413423ef0d6b680",
+    "J2": "7800bf08c2e60ea9",
+    "J3": "268810053ec65297"
+  },
+  "pinSummary": {
+    "U1": [
+      {
+        "pinNumber": "1",
+        "pinName": "SW",
+        "net": "SW_NODE"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "EN",
+        "net": "EN_NODE"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "COMP",
+        "net": "COMP"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "FB",
+        "net": "FB_NODE"
+      },
+      {
+        "pinNumber": "5",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "6",
+        "pinName": "FREQ",
+        "net": "FREQ"
+      },
+      {
+        "pinNumber": "7",
+        "pinName": "VIN",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "8",
+        "pinName": "BST",
+        "net": "BST_NODE"
+      },
+      {
+        "pinNumber": "9",
+        "pinName": "9",
+        "net": "GND"
+      }
+    ],
+    "L1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "+3V3"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "SW_NODE"
+      }
+    ],
+    "D1": [
+      {
+        "pinNumber": "2",
+        "pinName": "A",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "K",
+        "net": "SW_NODE"
+      }
+    ],
+    "D2": [
+      {
+        "pinNumber": "2",
+        "pinName": "A",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "K",
+        "net": "VIN"
+      }
+    ],
+    "D3": [
+      {
+        "pinNumber": "2",
+        "pinName": "A",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "C",
+        "net": "EN_NODE"
+      }
+    ],
+    "C1": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C2": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "+3V3"
+      }
+    ],
+    "C5": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "+3V3"
+      }
+    ],
+    "C6": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "+3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C7": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "BST_NODE"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "SW_NODE"
+      }
+    ],
+    "C8": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "C9": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "COMP_RC"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "R1": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "FB_TOP"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "+3V3"
+      }
+    ],
+    "R2": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "FB_NODE"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "FB_TOP"
+      }
+    ],
+    "R3": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "FB_NODE"
+      }
+    ],
+    "R4": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "FREQ"
+      }
+    ],
+    "R5": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "COMP_RC"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "COMP"
+      }
+    ],
+    "R6": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "EN_NODE"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      }
+    ],
+    "R7": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC1"
+      }
+    ],
+    "R8": [
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "CC2"
+      }
+    ],
+    "J1": [
+      {
+        "pinNumber": "1",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "B4",
+        "pinName": "VBUS",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "B5",
+        "pinName": "CC2",
+        "net": "CC2"
+      },
+      {
+        "pinNumber": "B6",
+        "pinName": "DP2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B7",
+        "pinName": "DN2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B8",
+        "pinName": "SBU2",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "B9",
+        "pinName": "VBUS",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "B12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A12",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "A9",
+        "pinName": "VBUS",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "A8",
+        "pinName": "SBU1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A7",
+        "pinName": "DN1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A6",
+        "pinName": "DP1",
+        "net": "NC"
+      },
+      {
+        "pinNumber": "A5",
+        "pinName": "CC1",
+        "net": "CC1"
+      },
+      {
+        "pinNumber": "A4",
+        "pinName": "VBUS",
+        "net": "VBUS_C"
+      },
+      {
+        "pinNumber": "A1",
+        "pinName": "GND",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "3",
+        "pinName": "EH",
+        "net": "GND"
+      },
+      {
+        "pinNumber": "4",
+        "pinName": "EH",
+        "net": "GND"
+      }
+    ],
+    "J2": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "VIN"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ],
+    "J3": [
+      {
+        "pinNumber": "1",
+        "pinName": "1",
+        "net": "+3V3"
+      },
+      {
+        "pinNumber": "2",
+        "pinName": "2",
+        "net": "GND"
+      }
+    ]
+  },
+  "standardizations": [
+    {
+      "ref": "C3",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C6",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "C7",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "CC0603KRX7R9BB104",
+          "to": "={Value}"
+        }
+      ]
+    },
+    {
+      "ref": "J1",
+      "changes": [
+        {
+          "key": "Name",
+          "from": "LAIL-TYPE-C-16PIN-02Y-ZC",
+          "to": "={Manufacturer Part}"
+        }
+      ]
+    }
+  ],
+  "wiresDrawn": 69,
+  "wiresRetried": 2,
+  "persisted": {
+    "notApplicable": true,
+    "waitedMs": 0
+  },
+  "claims": {
+    "boardCreated": false,
+    "pcbCreated": false,
+    "dsnReviewed": false,
+    "productionReady": false
+  }
+}

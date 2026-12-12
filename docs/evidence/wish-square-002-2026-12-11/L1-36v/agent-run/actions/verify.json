@@ -1,0 +1,195 @@
+{
+  "projectId": "df6f710038da407c820d9917164290bb",
+  "schematicUuid": "4a91efc74b2bb551",
+  "pageUuid": "ff00e0f7a7e7d01e",
+  "tabId": "ff00e0f7a7e7d01e@df6f710038da407c820d9917164290bb",
+  "consistency": {
+    "ok": true,
+    "timeout": false,
+    "startTime": 1796980631710,
+    "endTime": 1796980632075
+  },
+  "componentDesignators": [
+    "U1",
+    "L1",
+    "D1",
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "J1",
+    "J2"
+  ],
+  "netlist": {
+    "U1": {
+      "1": "SW",
+      "2": "EN",
+      "3": "COMP",
+      "4": "FB",
+      "5": "GND",
+      "6": "FREQ",
+      "7": "VIN",
+      "8": "BST",
+      "9": "GND"
+    },
+    "L1": {
+      "1": "SW",
+      "2": "3V3"
+    },
+    "D1": {
+      "1": "SW",
+      "2": "GND"
+    },
+    "C1": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C2": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C3": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C4": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "C5": {
+      "1": "BST",
+      "2": "SW"
+    },
+    "C6": {
+      "1": "COMP",
+      "2": "GND"
+    },
+    "C7": {
+      "1": "COMP",
+      "2": "GND"
+    },
+    "C8": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "C9": {
+      "1": "3V3",
+      "2": "GND"
+    },
+    "R1": {
+      "1": "3V3",
+      "2": "FB"
+    },
+    "R2": {
+      "1": "FB",
+      "2": "GND"
+    },
+    "R3": {
+      "1": "FREQ",
+      "2": "GND"
+    },
+    "R4": {
+      "1": "VIN",
+      "2": "EN"
+    },
+    "R5": {
+      "1": "EN",
+      "2": "GND"
+    },
+    "R6": {
+      "1": "COMP",
+      "2": "GND"
+    },
+    "J1": {
+      "1": "VIN",
+      "2": "GND"
+    },
+    "J2": {
+      "1": "3V3",
+      "2": "GND"
+    }
+  },
+  "componentSetCheck": {
+    "expected": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "D1",
+      "J1",
+      "J2",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "U1"
+    ],
+    "actual": [
+      "C1",
+      "C2",
+      "C3",
+      "C4",
+      "C5",
+      "C6",
+      "C7",
+      "C8",
+      "C9",
+      "D1",
+      "J1",
+      "J2",
+      "L1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6",
+      "U1"
+    ],
+    "unknownDesignators": [],
+    "ok": true
+  },
+  "connectionChecks": {
+    "total": 47,
+    "passed": 47,
+    "failed": 0
+  },
+  "failures": [],
+  "drc": {
+    "count": 0,
+    "violations": []
+  },
+  "saved": true,
+  "persisted": {
+    "ok": true,
+    "value": {
+      "notApplicable": true,
+      "waitedMs": 0
+    }
+  },
+  "scope": {
+    "schematicOnly": true,
+    "pcbCreated": false,
+    "manufacturingExports": false,
+    "productionReady": false
+  }
+}

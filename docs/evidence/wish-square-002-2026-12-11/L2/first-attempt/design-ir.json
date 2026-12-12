@@ -1,0 +1,1177 @@
+{
+  "schema": "wish2pcb.design-ir",
+  "version": 1,
+  "designId": "model-designed-mxisa33a",
+  "templateId": "model-designed-v1",
+  "blocks": [
+    {
+      "id": "design",
+      "type": "model_designed",
+      "componentRefs": [
+        "U1",
+        "L1",
+        "D1",
+        "D2",
+        "D3",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5",
+        "C6",
+        "C7",
+        "C8",
+        "C9",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "J1",
+        "J2",
+        "J3"
+      ],
+      "ports": {}
+    }
+  ],
+  "rails": [
+    {
+      "name": "VIN",
+      "kind": "power",
+      "nominalVoltageV": 24
+    },
+    {
+      "name": "VBUS_C",
+      "kind": "power",
+      "nominalVoltageV": 5
+    },
+    {
+      "name": "+3V3",
+      "kind": "power",
+      "nominalVoltageV": 3.3
+    }
+  ],
+  "nets": [
+    {
+      "name": "VIN",
+      "kind": "power",
+      "nominalVoltageV": 24
+    },
+    {
+      "name": "VBUS_C",
+      "kind": "power",
+      "nominalVoltageV": 5
+    },
+    {
+      "name": "+3V3",
+      "kind": "power",
+      "nominalVoltageV": 3.3
+    },
+    {
+      "name": "SW_NODE",
+      "kind": "signal"
+    },
+    {
+      "name": "BST_NODE",
+      "kind": "signal"
+    },
+    {
+      "name": "EN_NODE",
+      "kind": "signal"
+    },
+    {
+      "name": "FB_NODE",
+      "kind": "signal"
+    },
+    {
+      "name": "FB_TOP",
+      "kind": "signal"
+    },
+    {
+      "name": "FREQ",
+      "kind": "signal"
+    },
+    {
+      "name": "COMP",
+      "kind": "signal"
+    },
+    {
+      "name": "COMP_RC",
+      "kind": "signal"
+    },
+    {
+      "name": "CC1",
+      "kind": "signal"
+    },
+    {
+      "name": "CC2",
+      "kind": "signal"
+    },
+    {
+      "name": "GND",
+      "kind": "ground"
+    }
+  ],
+  "components": [
+    {
+      "ref": "U1",
+      "supplierPart": "C40133",
+      "placement": {
+        "x": 460,
+        "y": 190
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "SW_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "EN_NODE"
+        },
+        {
+          "symbolPin": "3",
+          "netlistPins": [
+            "3"
+          ],
+          "type": "net",
+          "net": "COMP"
+        },
+        {
+          "symbolPin": "4",
+          "netlistPins": [
+            "4"
+          ],
+          "type": "net",
+          "net": "FB_NODE"
+        },
+        {
+          "symbolPin": "5",
+          "netlistPins": [
+            "5"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "6",
+          "netlistPins": [
+            "6"
+          ],
+          "type": "net",
+          "net": "FREQ"
+        },
+        {
+          "symbolPin": "7",
+          "netlistPins": [
+            "7"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "8",
+          "netlistPins": [
+            "8"
+          ],
+          "type": "net",
+          "net": "BST_NODE"
+        },
+        {
+          "symbolPin": "9",
+          "netlistPins": [
+            "9"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "L1",
+      "supplierPart": "C360734",
+      "placement": {
+        "x": 980,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "SW_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        }
+      ]
+    },
+    {
+      "ref": "D1",
+      "supplierPart": "C94193",
+      "placement": {
+        "x": 180,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "SW_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "D2",
+      "supplierPart": "C94193",
+      "placement": {
+        "x": 340,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        }
+      ]
+    },
+    {
+      "ref": "D3",
+      "supplierPart": "C380916",
+      "placement": {
+        "x": 500,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "EN_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "supplierPart": "C2991173",
+      "placement": {
+        "x": 655,
+        "y": 190
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "supplierPart": "C2991173",
+      "placement": {
+        "x": 815,
+        "y": 190
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C3",
+      "supplierPart": "C14663",
+      "placement": {
+        "x": 975,
+        "y": 190
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C4",
+      "supplierPart": "C15850",
+      "placement": {
+        "x": 180,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C5",
+      "supplierPart": "C15850",
+      "placement": {
+        "x": 340,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C6",
+      "supplierPart": "C14663",
+      "placement": {
+        "x": 500,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C7",
+      "supplierPart": "C14663",
+      "placement": {
+        "x": 660,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "BST_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "SW_NODE"
+        }
+      ]
+    },
+    {
+      "ref": "C8",
+      "supplierPart": "C2991173",
+      "placement": {
+        "x": 820,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "C9",
+      "supplierPart": "C1604",
+      "placement": {
+        "x": 980,
+        "y": 370
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "COMP_RC"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R1",
+      "supplierPart": "C22984",
+      "placement": {
+        "x": 180,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "FB_TOP"
+        }
+      ]
+    },
+    {
+      "ref": "R2",
+      "supplierPart": "C22843",
+      "placement": {
+        "x": 340,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "FB_TOP"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "FB_NODE"
+        }
+      ]
+    },
+    {
+      "ref": "R3",
+      "supplierPart": "C25804",
+      "placement": {
+        "x": 500,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "FB_NODE"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R4",
+      "supplierPart": "C25811",
+      "placement": {
+        "x": 660,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "FREQ"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R5",
+      "supplierPart": "C25804",
+      "placement": {
+        "x": 820,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "COMP"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "COMP_RC"
+        }
+      ]
+    },
+    {
+      "ref": "R6",
+      "supplierPart": "C25819",
+      "placement": {
+        "x": 980,
+        "y": 530
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "EN_NODE"
+        }
+      ]
+    },
+    {
+      "ref": "R7",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 500,
+        "y": 610
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "R8",
+      "supplierPart": "C23186",
+      "placement": {
+        "x": 660,
+        "y": 610
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "J1",
+      "supplierPart": "C55111723",
+      "placement": {
+        "x": 225,
+        "y": 190
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "3",
+          "netlistPins": [
+            "3"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "4",
+          "netlistPins": [
+            "4"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "A1",
+          "netlistPins": [
+            "A1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "A4",
+          "netlistPins": [
+            "A4"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        },
+        {
+          "symbolPin": "A5",
+          "netlistPins": [
+            "A5"
+          ],
+          "type": "net",
+          "net": "CC1"
+        },
+        {
+          "symbolPin": "A6",
+          "netlistPins": [
+            "A6"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A7",
+          "netlistPins": [
+            "A7"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A8",
+          "netlistPins": [
+            "A8"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "A9",
+          "netlistPins": [
+            "A9"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        },
+        {
+          "symbolPin": "A12",
+          "netlistPins": [
+            "A12"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "B1",
+          "netlistPins": [
+            "B1"
+          ],
+          "type": "net",
+          "net": "GND"
+        },
+        {
+          "symbolPin": "B4",
+          "netlistPins": [
+            "B4"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        },
+        {
+          "symbolPin": "B5",
+          "netlistPins": [
+            "B5"
+          ],
+          "type": "net",
+          "net": "CC2"
+        },
+        {
+          "symbolPin": "B6",
+          "netlistPins": [
+            "B6"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B7",
+          "netlistPins": [
+            "B7"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B8",
+          "netlistPins": [
+            "B8"
+          ],
+          "type": "no_connect"
+        },
+        {
+          "symbolPin": "B9",
+          "netlistPins": [
+            "B9"
+          ],
+          "type": "net",
+          "net": "VBUS_C"
+        },
+        {
+          "symbolPin": "B12",
+          "netlistPins": [
+            "B12"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "J2",
+      "supplierPart": "C474952",
+      "placement": {
+        "x": 660,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "VIN"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    },
+    {
+      "ref": "J3",
+      "supplierPart": "C474952",
+      "placement": {
+        "x": 820,
+        "y": 450
+      },
+      "connections": [
+        {
+          "symbolPin": "1",
+          "netlistPins": [
+            "1"
+          ],
+          "type": "net",
+          "net": "+3V3"
+        },
+        {
+          "symbolPin": "2",
+          "netlistPins": [
+            "2"
+          ],
+          "type": "net",
+          "net": "GND"
+        }
+      ]
+    }
+  ],
+  "pcb": {
+    "units": "mil",
+    "outline": {
+      "left": 0,
+      "right": 2200,
+      "bottom": 0,
+      "top": 1500
+    },
+    "placements": {
+      "U1": {
+        "x": 600,
+        "y": 400,
+        "rotation": 0
+      },
+      "L1": {
+        "x": 900,
+        "y": 400,
+        "rotation": 0
+      },
+      "D1": {
+        "x": 1250,
+        "y": 400,
+        "rotation": 0
+      },
+      "D2": {
+        "x": 1250,
+        "y": 500,
+        "rotation": 0
+      },
+      "D3": {
+        "x": 1500,
+        "y": 400,
+        "rotation": 0
+      },
+      "C1": {
+        "x": 450,
+        "y": 600,
+        "rotation": 0
+      },
+      "C2": {
+        "x": 620,
+        "y": 600,
+        "rotation": 0
+      },
+      "C3": {
+        "x": 780,
+        "y": 680,
+        "rotation": 0
+      },
+      "C4": {
+        "x": 800,
+        "y": 570,
+        "rotation": 0
+      },
+      "C5": {
+        "x": 970,
+        "y": 570,
+        "rotation": 0
+      },
+      "C6": {
+        "x": 950,
+        "y": 680,
+        "rotation": 0
+      },
+      "C7": {
+        "x": 1120,
+        "y": 680,
+        "rotation": 0
+      },
+      "C8": {
+        "x": 400,
+        "y": 450,
+        "rotation": 0
+      },
+      "C9": {
+        "x": 1290,
+        "y": 680,
+        "rotation": 0
+      },
+      "R1": {
+        "x": 1450,
+        "y": 600,
+        "rotation": 0
+      },
+      "R2": {
+        "x": 1450,
+        "y": 680,
+        "rotation": 0
+      },
+      "R3": {
+        "x": 1450,
+        "y": 760,
+        "rotation": 0
+      },
+      "R4": {
+        "x": 1450,
+        "y": 840,
+        "rotation": 0
+      },
+      "R5": {
+        "x": 1450,
+        "y": 920,
+        "rotation": 0
+      },
+      "R6": {
+        "x": 1450,
+        "y": 1000,
+        "rotation": 0
+      },
+      "R7": {
+        "x": 1450,
+        "y": 1080,
+        "rotation": 0
+      },
+      "R8": {
+        "x": 1450,
+        "y": 1160,
+        "rotation": 0
+      },
+      "J1": {
+        "x": 250,
+        "y": 150,
+        "rotation": 0
+      },
+      "J2": {
+        "x": 2100,
+        "y": 350,
+        "rotation": 90
+      },
+      "J3": {
+        "x": 2100,
+        "y": 800,
+        "rotation": 90
+      }
+    },
+    "routeNets": [
+      "+3V3",
+      "BST_NODE",
+      "CC1",
+      "CC2",
+      "COMP",
+      "COMP_RC",
+      "EN_NODE",
+      "FB_NODE",
+      "FB_TOP",
+      "FREQ",
+      "GND",
+      "SW_NODE",
+      "VBUS_C",
+      "VIN"
+    ],
+    "keepouts": []
+  },
+  "scope": {
+    "level": "schematic_and_pcb",
+    "designStatus": "provisional",
+    "unresolved": [
+      "电路由模型根据器件知识设计，通过了确定性规则校验、EDA 回读和 DRC，但没有经过独立的工程审核。",
+      "净空区是 EDA 里禁止走线、填充和覆铜的规则区域，其他器件不进入净空区只按焊盘做了几何检查；净空区该放多大取自器件知识，没有经过射频方面的审核；USB 阻抗、ESD、热和库存未签核。",
+      "本 IR 不表示可投板或已完成实板验证。"
+    ]
+  },
+  "source": {
+    "designer": "model",
+    "summary": "MP4560 降压模块：宽电压输入（最高 24 V，MP4560 支持 3.8–55 V）降压到 3.3 V，两路输入（5.08 mm 螺钉端子 J2 + Type-C J1），输出经 5.08 mm 螺钉端子 J3 引出。\n\n替用户做的选择：\n1) 3.3 V 输出用 FB 分压 31.5 kΩ（30 kΩ+1.5 kΩ 串联）/10 kΩ，得到 3.32 V（库内基础阻值凑出的最接近值）。\n2) 开关频率用 FREQ 200 kΩ 设为约 488 kHz，兼顾小体积与效率。\n3) 电感用 VLS6045EX-100M（10 µH，屏蔽型，数据手册 3.3 V 应用典型值）；续流二极管用 B360A（60 V/3 A，耐压高于 24 V 输入并有裕量）。\n4) 输入电容 2×4.7 µF/0805（50 V 耐压）+100 nF/0603，输出电容 2×10 µF/0805+100 nF，自举电容 100 nF（BST–SW）。\n5) EN 用 47 kΩ 上拉至 VIN，并用 BZT52C5V1（5.1 V 稳压管）将 EN 钳在约 5 V：既避免 24 V 直接加在 EN 上超绝对最大额定，又保证 Type-C 5 V 输入时仍能开启；输入低于约 4 V 时自然关断。\n6) Type-C 只按 USB 标准取 5 V：VBUS 经 B360A 串联二极管接到 VIN，一是防止 24 V 从螺钉端子反灌进 Type-C 口（该连接器额定仅 20 V），二是避免两路电源直接并联。因此用 Type-C 供电时 VIN≈4.5 V，仍高于 MP4560 的 3.8 V 最低输入；在轻载、输入接近 3.3 V 时自举裕量偏紧（数据手册要求轻载 VIN>6.3 V），重载/正常使用 12 V、24 V 端子输入没有问题。\n7) Type-C 的 CC1/CC2 各用 5.1 kΩ 下拉（作为受电端 UFP 的标准配置），D+/D-/SBU 不接；外壳与 GND 焊盘全部接地。\n8) 补偿网络 COMP 用 10 kΩ+2.2 nF 串联到地（数据手册典型值 3.3 nF 表中没有，取最接近的 2.2 nF）；散热焊盘（9 脚）接地。\n9) 两颗 5.08 mm 螺钉端子分别做宽电压输入与 3.3 V 输出，符合“小板、便宜优先”的选型。",
+    "bindings": {
+      "functions": [
+        {
+          "index": 0,
+          "refs": [
+            "U1",
+            "L1",
+            "D1",
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "R5",
+            "C9",
+            "C7",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "C5",
+            "C6"
+          ]
+        },
+        {
+          "index": 1,
+          "refs": [
+            "J1",
+            "R7",
+            "R8",
+            "D2"
+          ]
+        },
+        {
+          "index": 2,
+          "refs": [
+            "J2"
+          ]
+        },
+        {
+          "index": 3,
+          "refs": [
+            "J3"
+          ]
+        }
+      ],
+      "connections": []
+    }
+  }
+}
