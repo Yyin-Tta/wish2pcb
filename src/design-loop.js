@@ -57,10 +57,12 @@ function createDesignLoop({ designer, executor, maxEdaAttempts = 3, scratchProje
     if (revision && !design?.changePlan) throw new TypeError('A revision needs a design that carries a change plan.');
     const inPlace = revision ? inPlaceTarget(revision.design, design.changePlan) : null;
     const attempts = [];
+    // Failures of the tooling before anything was written are not the design's and do not use up its attempts.
+    let toolRetries = 0;
     let result;
 
     for (let attempt = 1; ; attempt += 1) {
-      const finalAttempt = attempt >= maxEdaAttempts;
+      const finalAttempt = attempt - toolRetries >= maxEdaAttempts;
       // A revision may change exactly what the current design's change plan names.
       const target = inPlace ? { ...inPlace, allowedRefs: design.changePlan.touchedRefs, allowedNets: design.changePlan.touchedNets } : null;
       result = await executor(requirements, { ...context, designPlan, attempt, finalAttempt, ...(scratchProjectUuid ? { reuseProjectUuid: scratchProjectUuid } : {}), ...(target ? { inPlace: target } : {}) });
@@ -84,7 +86,15 @@ function createDesignLoop({ designer, executor, maxEdaAttempts = 3, scratchProje
         if (scratchProjectUuid) writeScratchProject(scratchProjectFile, { projectUuid: scratchProjectUuid, friendlyName: result.project?.friendlyName ?? null });
         return { ...result, attempts, feedback, design: designSummary(design), designPlan, ...extra };
       };
-      if (!feedback || finalAttempt) return giveUp();
+      if (!feedback) {
+        // A failure of the tooling before anything was written is neither the design's nor the model's to mend, and it
+        // can pass by itself: on 2026-12-11 the editor threw from inside project creation, one run in about sixty, and
+        // the run was lost. The same design is tried again, in a project of its own, and this does not use up the
+        // design's attempts: a real run of an LM2596 board met it on its last one.
+        if (toolRetries < 2 && result.fault === 'agent' && !result.wroteToEda) { toolRetries += 1; continue; }
+        return giveUp();
+      }
+      if (finalAttempt) return giveUp();
 
       const revised = await designer(requirements, { ...designContext, feedback, previous: design });
       // A question raised this late goes to the user like any other; the next run reuses the emptied project.

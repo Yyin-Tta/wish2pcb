@@ -14,7 +14,9 @@ function validateDesignIr(ir) {
   }
   if (!Array.isArray(ir.components) || ir.components.length === 0) errors.push('IR components must be a non-empty array.');
   if (!Array.isArray(ir.nets) || ir.nets.length === 0) errors.push('IR nets must be a non-empty array.');
-  if (!Array.isArray(ir.rails) || ir.rails.length === 0) errors.push('IR rails must be a non-empty array.');
+  // A board can have no power rail of its own: a run of an encoder module (an encoder, two resistors and a header,
+  // on 2026-12-11) ended here instead of in the EDA.
+  if (!Array.isArray(ir.rails)) errors.push('IR rails must be an array.');
   if (!Array.isArray(ir.blocks) || ir.blocks.length === 0) errors.push('IR blocks must be a non-empty array.');
   if (errors.length) return { status: 'invalid', errors };
 

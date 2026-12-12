@@ -1,10 +1,10 @@
 'use strict';
 
 const { createResponsesParser } = require('./openai-responses');
-const { AUDITED_DEVICES, loadLearnedDevices } = require('./device-knowledge');
+const { AUDITED_DEVICES, loadLearnedDevices, nameLearnedDevice } = require('./device-knowledge');
 const { compileExpectedNetlist, routableNets, validateDesignIr } = require('./design-ir');
-const { checkRequirements, describeRequirements } = require('./requirements');
-const { CAPACITOR_SERIES, RESISTOR_SERIES, candidateNames, parseFarads, parseOhms, selectPassivesFromLibrary } = require('./passive-selection');
+const { checkRequirements, describeRequirements, mentions } = require('./requirements');
+const { CAPACITOR_SERIES, RESISTOR_SERIES, describeAvailable, describeFamily, parseFarads, parseOhms, selectPassivesFromLibrary, unavailableAdvice } = require('./passive-selection');
 const { placementIssues, padRectangles } = require('./placement-check');
 const { readLibraryFootprints } = require('./footprint-verification');
 const { diffDesigns, diffPlacement, scopeErrors } = require('./revision');
@@ -22,6 +22,9 @@ const SCHEMATIC_GAP_MIL = 60;
 // Between the top of one row's tallest symbol and the bottom of the next row's lowest one.
 const SCHEMATIC_ROW_GAP_MIL = 40;
 const SCHEMATIC_LEAD_MIL = 30;
+// Pins and wire ends sit on the sheet's grid, which is 5 mil: a terminal block whose two pins sit 5 mil either side
+// of its anchor draws without a warning, and anchors rounded to whole mils drew 19 of them in one real run.
+const SCHEMATIC_GRID_MIL = 5;
 
 /** Audited knowledge in the shape the designer and the validators share. */
 function auditedCatalog() {
@@ -70,7 +73,8 @@ function learnedCatalog(entries = loadLearnedDevices()) {
   return entries.filter(entry => entry.crossCheck?.status === 'match').map(entry => ({
     supplierPart: entry.supplierPart,
     name: entry.manufacturerPart ?? entry.title ?? entry.supplierPart,
-    description: entry.title ?? entry.knowledge?.documentTitle ?? null,
+    // What the user called it comes last, so that a requirement asking for "电位器" recognises the 3296W learned for it.
+    description: [entry.title ?? entry.knowledge?.documentTitle, ...(entry.userNames ?? [])].filter(Boolean).join('；') || null,
     category: entry.knowledge?.category ?? null,
     supplyV: entry.knowledge?.supplyV ? { min: entry.knowledge.supplyV.min, max: entry.knowledge.supplyV.max } : null,
     pins: (entry.knowledge?.pins ?? []).map(pin => ({ number: String(pin.number), name: pin.name, kind: pin.kind })),
@@ -84,21 +88,32 @@ const catalogForModel = catalog => catalog.map(({ antenna, ...device }) => ({ ..
 
 /** Audited entries first, and a learned entry never stands in for a part that is already audited. */
 const withAuditedFirst = (audited, learned) => [...audited, ...learned.filter(device => !audited.some(entry => entry.supplierPart === device.supplierPart))];
+// A fixed resistor or capacitor asked for as a device. A thermistor, a varistor, a light-dependent resistor and an
+// adjustable one are devices the Agent learns from a datasheet like any other, so they are not caught.
+const PASSIVE_NEED = /(?<![敏调])电阻|(?<![oO])resistor|电容|(?<![oOrR])capacitor/i;
 
 // What the model may write for a passive. The series spellings are the Agent's own business: the fourth real run
 // failed because they were listed here and the model copied "0603|X5R" into the package field.
-const RESISTOR_PACKAGES = Object.keys(RESISTOR_SERIES);
-const CAPACITOR_PACKAGES = [...new Set(Object.keys(CAPACITOR_SERIES).map(key => key.split('|')[0]))];
-const PASSIVE_HINT = `电阻的 package 只填 ${RESISTOR_PACKAGES.join(' 或 ')}；电容的 package 只填 ${CAPACITOR_PACKAGES.join(' 或 ')}，不写介质和耐压，Agent 会按所在网络的电压替你选。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。电容按它所接网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选耐压。`;
+const RESISTOR_PACKAGES = Object.keys(RESISTOR_SERIES).sort();
+const CAPACITOR_PACKAGES = [...new Set(Object.keys(CAPACITOR_SERIES).map(key => key.split('|')[0]))].sort();
+// 1210 is asked for in the family that spells its name out; no series above spells it.
+const FAMILY_PACKAGES = ['1210'];
+// On 2026-12-11 the user set the order of priorities for passives: meet the requirement first, the loading fee and
+// the stock of extended parts last. So the model is shown the basic values to prefer, not held to them.
+const PASSIVE_HINT = `电阻的 package 填 ${RESISTOR_PACKAGES.join(' 或 ')}，阻值从 0 Ω 到几 MΩ 都可以写（含采样电阻，如 0.3Ω、0.2Ω），电阻的功率 Agent 没有核对。电容的 package 填 ${[...CAPACITOR_PACKAGES, ...FAMILY_PACKAGES].join('、')}，需要更大的容值或耐压时用 1206、1210；不写介质和耐压，Agent 会按所在网络的电压替你选。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。电容按它所接网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选耐压。Agent 到立创器件库里按阻值或容值、耐压、封装、介质选，基础库和扩展库都可以用，两种都有时用基础库。取值有自由度时（分压、上拉、去耦、滤波）优先用下表里的值；表外的值和更高的耐压也可以写，Agent 会到扩展库里找，找不到时 feedback 会说明；数据手册要求的值实在选不到时选最接近的并在 summary 里说明。电容各封装各耐压能选到的最大容值（2026-12-11 实测，X7R、X5R）：${describeFamily()}；更大的容值用几只并联。电解电容、钽电容这样有极性的电容 Agent 还不会选，需要大容值时用陶瓷电容并联。电位器、热敏电阻、光敏电阻这类不是固定的电阻电容，写成 need 让 Agent 到器件库里找。下表是实测基础库里有的值：${describeAvailable()}`;
 
 const PART_SCHEMA = {
-  type: 'object', additionalProperties: false, required: ['supplierPart', 'kind', 'value', 'package', 'need'],
+  type: 'object', additionalProperties: false, required: ['supplierPart', 'kind', 'value', 'package', 'need', 'withoutGround'],
   properties: {
     supplierPart: { type: ['string', 'null'] }, kind: { type: ['string', 'null'] }, value: { type: ['string', 'null'] }, package: { type: ['string', 'null'] },
     // What the circuit needs when no available device is it: the Agent then looks for it and learns it.
     need: { type: ['string', 'null'] },
+    // Why a connector carries no ground: its wires go to one load or source, or it is a jumper on the board.
+    withoutGround: { type: ['string', 'null'] },
   },
 };
+// The two reasons a connector may have no ground on it.
+const WITHOUT_GROUND = Object.freeze(['two-wire', 'onboard']);
 const BINDINGS_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['functions', 'connections'],
   properties: {
@@ -111,7 +126,8 @@ const CIRCUIT_SCHEMA = {
   properties: {
     summary: { type: 'string' },
     questions: { type: 'array', items: { type: 'string' } },
-    power: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['net', 'voltageV'], properties: { net: { type: 'string' }, voltageV: { type: 'number' } } } },
+    // adjustableV is [lowest, highest] for one output over a range: "5–24 V 可调" is one rail, not two.
+    power: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['net', 'voltageV'], properties: { net: { type: 'string' }, voltageV: { type: 'number' }, adjustableV: { type: 'array', items: { type: 'number' }, minItems: 2, maxItems: 2 } } } },
     nets: { type: 'array', items: { type: 'string' } },
     components: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['ref', 'part', 'connections'], properties: {
       ref: { type: 'string' }, part: PART_SCHEMA,
@@ -132,10 +148,10 @@ const LAYOUT_SCHEMA = {
 
 const CIRCUIT_INSTRUCTIONS = [
   '你是 wish2pcb 的硬件设计者。根据用户需求，用“可用器件”和两脚无源器件（电阻、电容）设计完整电路，只输出 JSON：',
-  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；缺少别的无法自行决定的关键信息时也一样。用户点名的要求做不到时也一样：点名的器件型号、种类或封装在器件库里没有，或者满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），必须问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
-  '- summary：设计说明。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
-  '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。用户说了输出电流时，每一路输出电压的电源轨上必须有额定输出电流（可用器件里的 outputCurrentMA）不小于它的器件；可用器件里没有这样的器件，就用 need 写明需要什么（带上电流），Agent 学会之后会核对。',
-  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；以上都用不到时其余字段填 null。',
+  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；需求说输入是宽电压或者一个电压范围，却没有说最高到多少时，也必须问用户最高输入电压是多少：它决定输入电容和续流二极管的耐压，按自己假定的标称电压选型，做出来的板子进不了用户想要的范围。缺少别的无法自行决定的关键信息时也一样。点名的要求做不到时也要问用户，但顺序是先找再问：需求点名了器件的型号、种类或封装，而可用器件里没有它时，先把它写进 part.need（型号写确切），Agent 会到器件库里找并读数据手册学会它；只有 Agent 回报找不到或学不了时，或者它满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），才问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。可用器件只是 Agent 已经认识的器件，不等于器件库。不要向用户要数据手册、器件资料或器件库里的符号，这些 Agent 自己取。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
+  '- summary：设计说明，用中文写（用户的需求是中文时；一次真实运行用英文写了说明）。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
+  '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。输出电压可调时写一条电源轨：voltageV 是标称电压，adjustableV 是 [最低, 最高]，反馈网络上要有可调的器件（电位器）；同一个网络只写一条电源轨，不要为同一个输出写两条。电容的耐压按电源轨的最高电压选。用户说了输出电流时，每一路输出电压的电源轨上必须有额定输出电流（可用器件里的 outputCurrentMA）不小于它的器件；可用器件里没有这样的器件，就用 need 写明需要什么（带上电流），Agent 学会之后会核对。',
+  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；以上都用不到时其余字段填 null。连接器上没有 GND 时按规则 11 填 withoutGround。',
   '- 可用器件里没有你需要的器件时：这个器件的 part 里 supplierPart、kind、value、package 都填 null，need 写清要什么（类型、关键参数、封装，如“单节锂电池充电 IC，4.2 V，SOP-8”），它的 connections 先写 []。Agent 会到器件库里找、读数据手册学会它，下一轮可用器件里就有它的真实引脚，你再补全它的连接。找不到时，反馈会列出考虑过的候选，请换一种用可用器件能实现的方案。',
   '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。',
   '- bindings：把需求逐条对应到电路。requirement.functions 的第 i 项对应 bindings.functions 里的 {index:i, refs:[实现这个功能的器件位号]}；requirement.connections 的第 i 项对应 {index:i, from:"位号.引脚号", to:"位号.引脚号"}，两端必须接在同一个网络上。需求没有 connections 时 bindings.connections 为 []。',
@@ -145,10 +161,13 @@ const CIRCUIT_INSTRUCTIONS = [
   '3. kind=power 的引脚必须接在 power 里声明过电压的电源轨上，且电压在该器件的 supplyV 范围内（supplyV 也可能是器件自身压降，只对 power 引脚校验）。',
   '4. 所有 kind=ground 的引脚接同一个地网络。',
   '5. 每个网络至少连接两个引脚。',
-  '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等）。',
+  '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等），外围器件也要满足数据手册给的参数（电感量、电阻功率、电容的容量和耐压、晶振频率）：可用器件里没有满足的，写成 need 让 Agent 到器件库里找，不要用不满足的器件代替；Agent 回报找不到时，在 summary 里写明差距。照明用的灯（台灯、拍拍灯、照明灯）要 1 W 以上的灯珠、灯带或灯丝，同样写成 need 去找；指示灯（0603、0805 的 LED）不能当灯。',
   '7. 实现用户要求的全部功能和接线，即 requirement.lines 逐条列出的内容（包括用户在对话里补充的）；需求没提的接口不要凭空添加。',
   '8. 每条功能和接线要求都必须绑定，而且绑定要成立：需求点名了器件的，绑定器件的名称、描述或数据手册要点里要含有这个名字；接线两端的引脚名要与需求一致（忽略大小写、空格和连字符；需求写 GPIO 时，引脚名以 GPIO 开头的引脚都算）。',
   '9. 需求写了输出电流时，每一路输出电压的电源轨上恰好有一个器件给它供电，它的额定输出电流（outputCurrentMA）不小于这个数，而且它要用输出引脚接到这条电源轨上：直接接，或者只经过电感、二极管。供电、使能、反馈这类引脚接在电源轨上不算；两个稳压器的输出接在同一条电源轨上不算。这个数只认可用器件里列出的，数据手册里查不到的器件不算；把输入电源直接引出来当输出、又没有可核对的额定电流时，这条核对过不了。需求点名了稳压器的型号、种类或封装时，给输出电源轨供电的必须就是点名的这种器件；另放一个不起作用的器件来凑名称没有用。',
+  '10. 板子的功能是供电时，每一路输出电压的电源轨上要有连接器把电引出来；用户说的输入电压不是 5 V 时，输入电源轨上也要有接线端子或排针把它接进来。USB 和 Type-C 口按标准只出、只进 5 V，别的电压不算。',
+  '11. 连接器把信号接到板外时（I²C、SPI、UART、数据线、音频、按键这类信号），同一个连接器上要有 GND，板外的器件才有电位参考。连接器上没有 GND 的只有两种情况，在 part.withoutGround 里写明是哪一种："two-wire"（它的线接的是同一个负载或电源，如电池、喇叭、电机、灯珠）或 "onboard"（接板上的东西，如跳线帽、拨码开关、测试点）；其余器件 withoutGround 填 null。',
+  '12. 需求是开发板或最小系统时，单片机的引脚要引到排针上，下载和调试口要引出来，数据手册要求的晶振写成 need 让 Agent 去找；只引出电源和调试口、别的引脚都接不出去的板子不算开发板。',
   '无源器件的封装和取值写法见 input.passives。如果 input 里有 previous，那是你上一版的设计；feedback 是它没有通过的校验错误或 EDA 运行错误。请在 previous 的基础上逐条修正，输出完整的新设计。只输出 JSON。',
 ].join('\n');
 
@@ -224,6 +243,8 @@ function validateCircuit(circuit, catalog) {
   const errors = [];
   const devices = new Map(catalog.map(device => [device.supplierPart, device]));
   const power = new Map((circuit.power ?? []).map(rail => [rail.net, rail.voltageV]));
+  // What a rail can rise to: its voltage, or the top of its adjustable range.
+  const highest = new Map((circuit.power ?? []).map(rail => [rail.net, Math.max(rail.voltageV, ...(Array.isArray(rail.adjustableV) ? rail.adjustableV.filter(Number.isFinite) : []))]));
   const nets = new Set(circuit.nets ?? []);
   const components = Array.isArray(circuit.components) ? circuit.components : [];
   if (!components.length) errors.push('components 不能为空。');
@@ -260,8 +281,8 @@ function validateCircuit(circuit, catalog) {
         else if (info.mustConnect && net == null) errors.push(`${label}: 引脚 ${pin}（${info.name}）不能悬空，必须接到一个网络。`);
         else if (info.kind === 'power' && net != null) {
           if (!power.has(net)) errors.push(`${label}: 电源引脚 ${pin}（${info.name}）所在网络 ${net} 没有在 power 里声明电压。`);
-          else if (device.supplyV && !(power.get(net) >= device.supplyV.min && power.get(net) <= device.supplyV.max)) {
-            errors.push(`${label}: 引脚 ${pin}（${info.name}）接在 ${power.get(net)} V 的 ${net} 上，超出该器件的供电范围 ${device.supplyV.min}–${device.supplyV.max} V。`);
+          else if (device.supplyV && !(power.get(net) >= device.supplyV.min && highest.get(net) <= device.supplyV.max)) {
+            errors.push(`${label}: 引脚 ${pin}（${info.name}）接在 ${power.get(net)} V 的 ${net}${highest.get(net) > power.get(net) ? `（可调到 ${highest.get(net)} V）` : ''} 上，超出该器件的供电范围 ${device.supplyV.min}–${device.supplyV.max} V。`);
           }
         }
         if (net != null && info.kind === 'ground') grounds.push([component.ref, net]);
@@ -291,9 +312,32 @@ function validateCircuit(circuit, catalog) {
     if (on.length < 2) errors.push(`网络 ${net} 只连接了 ${on.length} 个引脚${on.length ? `（${on.join('、')}）` : ''}；每个网络至少要有两个引脚。`);
   }
   if (new Set(grounds.map(([, net]) => net)).size > 1) errors.push(`接地引脚没有接同一个地网络：${grounds.map(([ref, net]) => `${ref}→${net}`).join('，')}。`);
+  // A connector that takes signals off the board has to take ground along: two sensor modules of 2026-12-11 got their
+  // I²C on a two-pin plug with no ground in it, and the board read back as designed. Only the designer knows what a
+  // connector leads to, so one without ground has to say why it needs none. Before any grounding device is known the
+  // ground is the net the instructions call GND.
+  const groundNets = grounds.length ? new Set(grounds.map(([, net]) => net)) : new Set(['GND']);
+  components.forEach((component, index) => {
+    const label = component?.ref ?? `components[${index}]`;
+    const part = component?.part ?? {};
+    if (part.withoutGround != null && !WITHOUT_GROUND.includes(part.withoutGround)) errors.push(`${label}: withoutGround 只能是 ${WITHOUT_GROUND.map(reason => `"${reason}"`).join(' 或 ')}。`);
+    if (devices.get(part.supplierPart)?.category !== 'connector') return;
+    const nets = new Set((Array.isArray(component.connections) ? component.connections : []).map(connection => connection?.net).filter(net => net != null));
+    if (nets.size && ![...nets].some(net => groundNets.has(net)) && !WITHOUT_GROUND.includes(part.withoutGround)) {
+      errors.push(`${label}: 连接器上没有 GND。把信号引到板外的连接器（I²C、SPI、UART、数据线、音频、按键这类）要有 GND，板外的器件才有电位参考：把 GND 接到它的一个引脚上，针数不够就换针数多的连接器。只有它的线接同一个负载或电源（电池、喇叭、电机、灯珠）时，或者接的是板上的跳线时，才可以没有 GND，这时 part.withoutGround 写 "two-wire" 或 "onboard"。`);
+    }
+  });
+  const railNets = new Map();
   for (const rail of circuit.power ?? []) {
     if (!nets.has(rail.net)) errors.push(`power 里的电源轨 ${rail.net} 没有出现在 nets 中。`);
     else if (!(Number.isFinite(rail.voltageV) && rail.voltageV >= 0 && rail.voltageV < 1000)) errors.push(`电源轨 ${rail.net} 的电压无效。`);
+    // One rail per net. An output over a range is one rail with adjustableV: a real run of a boost module wrote its
+    // output net twice, once at each end of the range, and the design could not be compiled at all.
+    if (railNets.has(rail.net)) errors.push(`电源轨 ${rail.net} 在 power 里写了两次（${railNets.get(rail.net)} V 和 ${rail.voltageV} V）；同一个网络只能有一条电源轨，电压可调的输出写一条，用 adjustableV: [最低, 最高] 表示范围。`);
+    else if (Number.isFinite(rail.voltageV)) railNets.set(rail.net, rail.voltageV);
+    if (rail.adjustableV !== undefined && !(Array.isArray(rail.adjustableV) && rail.adjustableV.length === 2 && rail.adjustableV.every(Number.isFinite) && rail.adjustableV[0] <= rail.voltageV && rail.voltageV <= rail.adjustableV[1])) {
+      errors.push(`电源轨 ${rail.net} 的 adjustableV 要写成 [最低, 最高]（单位 V），标称电压 voltageV 在两者之间。`);
+    }
   }
   return { errors, passives, missing };
 }
@@ -394,10 +438,16 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
   // Tallest first, so that the rows that hold the tall symbols are the low ones.
   const ordered = components.filter(component => !fixed[component.ref])
     .sort((a, b) => (above(b) + below(b)) - (above(a) + below(a)) || a.ref.localeCompare(b.ref, undefined, { numeric: true }));
+  // Every pin and wire end has to sit on the sheet's grid. Rows of unlike symbols add up to half a mil, and rounding
+  // the anchor to a whole mil left the pins off it: a real run of an LM2596 board lost two EDA attempts to 19
+  // NETOBJECTONGRID warnings. An anchor is set so that the symbol's first pin lands on the grid, which also covers a
+  // symbol whose own pins are shifted off it.
+  const latticeOf = component => pinsOf(component)[0] ?? { x: 0, y: 0 };
+  const anchor = (value, offset) => Math.round((value + offset) / SCHEMATIC_GRID_MIL) * SCHEMATIC_GRID_MIL - offset;
   const rows = [];
   let row = null;
   for (const component of ordered) {
-    const item = { ref: component.ref, left: leftOf(component), right: rightOf(component), below: below(component), above: above(component) };
+    const item = { ref: component.ref, left: leftOf(component), right: rightOf(component), below: below(component), above: above(component), lattice: latticeOf(component) };
     const width = item.left + item.right + SCHEMATIC_GAP_MIL;
     if (!row || row.width + width > SHEET.right - SHEET.left) {
       row = { items: [], width: 0, below: 0, above: 0, y: 0 };
@@ -408,7 +458,7 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
     row.below = Math.max(row.below, item.below);
     row.above = Math.max(row.above, item.above);
   }
-  const placement = Object.fromEntries(anchored.map(component => [component.ref, { x: Math.round(fixed[component.ref].x), y: Math.round(fixed[component.ref].y) }]));
+  const placement = Object.fromEntries(anchored.map(component => [component.ref, { x: anchor(fixed[component.ref].x, latticeOf(component).x), y: anchor(fixed[component.ref].y, latticeOf(component).y) }]));
   let top = SHEET.bottom;
   for (const component of anchored) top = Math.max(top, fixed[component.ref].y + above(component));
   // Each row keeps its clearance above what is under it, and the tallest symbol in the row sets where it ends.
@@ -416,6 +466,7 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
   // not fit when every row was given room for lead wires above and below it.
   for (const current of rows) {
     const clearance = current === rows[0] ? SCHEMATIC_LEAD_MIL + (anchored.length ? SCHEMATIC_ROW_GAP_MIL : 0) : SCHEMATIC_ROW_GAP_MIL;
+    // The row sits where its tallest symbol keeps its clearance; each symbol then keeps its own lattice on the grid.
     current.y = top + clearance + current.below;
     top = current.y + current.above;
     if (top > SHEET.top || current.width - SCHEMATIC_GAP_MIL > SHEET.right - SHEET.left) {
@@ -423,7 +474,7 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
     }
     let x = SHEET.centreX - current.width / 2 + SCHEMATIC_GAP_MIL / 2;
     for (const item of current.items) {
-      placement[item.ref] = { x: Math.round(x + item.left), y: Math.round(current.y) };
+      placement[item.ref] = { x: anchor(x + item.left, item.lattice.x), y: anchor(current.y, item.lattice.y) };
       x += item.left + item.right + SCHEMATIC_GAP_MIL;
     }
   }
@@ -513,8 +564,9 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       // The parser returns { model, requirements }; here the structured output is the design itself.
       return (await createResponsesParser({ apiKey, model, baseUrl, fetchImpl, timeoutMs, schema, schemaName: name, instructions, input: () => JSON.stringify(context) })(null)).requirements;
     } catch (error) {
-      // Output the validator cannot read is one failed round, not the end of the run; anything else is.
-      if (/模型输出不是有效 JSON/.test(error.message)) return null;
+      // Output the validator cannot read, or a response with no text in it, is one failed round, not the end of the
+      // run; anything else is. A real run of an LED lamp ended on "no output_text" after six rounds.
+      if (/模型输出不是有效 JSON|模型响应缺少 output_text/.test(error.message)) return null;
       throw error;
     }
   };
@@ -544,7 +596,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       errors = feedback?.stage === 'schematic' ? [...feedback.errors] : [];
       // A revision works from what was designed last: the round before, or the design the EDA rejected.
       let lastCircuit = base?.circuit ?? previous?.circuit ?? null;
-      for (let attempt = 1; attempt <= maxRounds; attempt += 1) {
+      // A round that only went to the library for a device the catalog lacked is not a failed design. Each device
+      // looked up in this run earns one more round, up to twice the usual number: a real run spent all five rounds
+      // on three parts it had to learn first and failed with a diode's two pins still to connect.
+      for (let attempt = 1; attempt <= Math.min(maxRounds * 2, maxRounds + (lookup ? lookedUp.size : 0)); attempt += 1) {
         circuit = await ask(base ? REVISION_CIRCUIT_SCHEMA : CIRCUIT_SCHEMA, 'wish2pcb_circuit', base ? REVISION_CIRCUIT_INSTRUCTIONS : CIRCUIT_INSTRUCTIONS, {
           requirement, catalog: catalogForModel(catalog), passives: PASSIVE_HINT, previous: lastCircuit, feedback: errors,
           ...(base ? { revision: { request: revision.text, previousRequirement: revision.previousLines ?? [] } } : {}),
@@ -554,39 +609,68 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         // The editor keeps net names in upper case, so from here on the design spells them that way.
         const sameNet = normaliseNetNames(circuit);
         if (circuit && typeof circuit === 'object') lastCircuit = circuit;
-        if (circuit?.questions?.length) {
-          record({ stage: 'circuit', attempt, output: circuit, errors: [] });
-          // Questions are the model's text shown to a user: keep them few and short.
-          return { status: 'needs_clarification', missing: ['design_info'], questions: circuit.questions.slice(0, 3).map(question => String(question).slice(0, 300)), circuit, history, learned: learning };
-        }
         const validation = validateCircuit(circuit ?? {}, catalog);
         errors = [...sameNet, ...validation.errors];
-        if (circuit === null) errors.unshift('上一版输出不是有效 JSON；只输出一个 JSON 对象。');
+        if (circuit === null) errors.unshift('上一版没有读到有效的设计输出（不是有效的 JSON，或者响应里没有文本）；只输出一个 JSON 对象。');
         passives = new Map();
         // A device the catalog lacks is looked for once per run. What was learned fills in the part and the circuit
         // is checked again, so the model's next round sees the real pins; what could not be had goes back with the
         // candidates that were considered.
-        const unknown = [...new Set(validation.missing.map(item => item.need))].filter(need => !lookedUp.has(need));
+        const needs = [...new Set(validation.missing.map(item => item.need))];
+        // A resistor or capacitor written as a device to look for is a way around the basic library and its voltage
+        // limits: a real run, told 55 V in, learned a 100 V 1206 capacitor that way and put forty-seven of them in.
+        const isPassive = need => PASSIVE_NEED.test(need);
+        const unknown = needs.filter(need => !lookedUp.has(need) && !isPassive(need));
         if (unknown.length) {
           const outcomes = lookup ? await lookup(unknown) : unknown.map(need => ({ need, queries: [], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '这个入口没有接器件入库。' }));
           for (const outcome of outcomes) lookedUp.set(outcome.need, outcome);
           record({ stage: 'device_learning', attempt, outcomes });
         }
+        const unavailable = [];
         if (validation.missing.length) {
-          const needs = [...new Set(validation.missing.map(item => item.need))];
-          for (const outcome of needs.map(need => lookedUp.get(need))) if (!learning.includes(outcome)) learning.push(outcome);
-          const unavailable = [];
+          for (const outcome of needs.filter(need => !isPassive(need)).map(need => lookedUp.get(need))) if (!learning.includes(outcome)) learning.push(outcome);
           for (const { ref, need } of validation.missing) {
             const component = circuit.components.find(item => item.ref === ref);
             const outcome = lookedUp.get(need);
-            if (outcome?.status === 'learned' && component) component.part = { ...component.part, supplierPart: outcome.choice.supplierPart, need: null };
+            if (outcome?.status === 'learned' && component) {
+              component.part = { ...component.part, supplierPart: outcome.choice.supplierPart, need: null };
+              // The need names a device the requirement names too, and this is the part found for it: the part is that
+              // device by name from now on, in this run and in later ones. A real run learned a 3296W trimming
+              // potentiometer for "电位器" and was then asked to confirm a potentiometer, because the library names the
+              // part by its number alone. Only a device the user named by what it is, not by a part number, gives its
+              // name this way: a need written for PW2162 had a TPS82130 learned for it, and naming that "PW2162" let a
+              // board without PW2162 pass the check for it. A need that is about a chip gives nothing its name: a
+              // display driver learned for "MAX7219 数码管驱动" is no display.
+              const devices = requirements.functions.map(fn => fn.device).filter(Boolean);
+              const isPartNumber = device => /\d/.test(device);
+              const named = devices.filter(device => !isPartNumber(device) && mentions(device, need));
+              const about = devices.filter(device => isPartNumber(device) && mentions(device, need));
+              if (named.length && !about.length && outcome.onboarding?.entryPath) nameLearnedDevice(outcome.onboarding.entryPath, named);
+            } else if (isPassive(need)) unavailable.push(`${ref}: 电阻和电容请按 kind、value、package 写，Agent 会到器件库里按规格选（基础库和扩展库都可以），不要写成 need。`);
             else unavailable.push(`${ref}: ${notFoundMessage(outcome)}`);
           }
           if (unavailable.length < validation.missing.length) ({ errors } = validateCircuit(circuit, catalog = refreshCatalog()));
-          errors.push(...unavailable);
+        }
+        errors.push(...unavailable);
+        // A user is asked about a named part only after the Agent has been to the library for it, in this run. A real
+        // run asked straight away whether MP4560 could be replaced, and for its datasheet, without one lookup. The
+        // needs written on the same pass are looked for first: a real run of an LED lamp wrote its potentiometer as a
+        // need and asked about the lamp's supply in the same output, the gate sent it back four times without ever
+        // searching, and the design ran out of rounds.
+        if (Array.isArray(circuit?.questions) && circuit.questions.length) {
+          const known = device => catalog.some(entry => mentions(device, entry.name, entry.description));
+          const sought = device => [...lookedUp.values()].some(outcome => mentions(device, outcome.need) || (outcome.candidates ?? []).some(candidate => mentions(device, candidate.manufacturerPart ?? '', candidate.title ?? '')));
+          const untried = requirements.functions.map(fn => fn.device).filter(device => device && !known(device) && !sought(device));
+          if (untried.length) errors.unshift(`点名器件“${untried.join('、')}”还没有让 Agent 到器件库找过，现在不要问用户：把它写成 need（写确切型号），Agent 会到器件库里找并读数据手册学会它；Agent 回报找不到或学不了之后，再问用户能不能换。也不要向用户要数据手册或器件库资料。`);
+          else {
+            record({ stage: 'circuit', attempt, output: circuit, errors: [] });
+            // Questions are the model's text shown to a user: keep them few and short.
+            return { status: 'needs_clarification', missing: ['design_info'], questions: circuit.questions.slice(0, 3).map(question => String(question).slice(0, 300)), circuit, history, learned: learning };
+          }
         }
         if (!errors.length) {
-          const railVoltage = new Map((circuit.power ?? []).map(rail => [rail.net, rail.voltageV]));
+          // A capacitor on an adjustable rail has to take the top of the range.
+          const railVoltage = new Map((circuit.power ?? []).map(rail => [rail.net, Math.max(rail.voltageV, ...(Array.isArray(rail.adjustableV) ? rail.adjustableV.filter(Number.isFinite) : []))]));
           for (const [ref, spec] of validation.passives) {
             if (spec.kind !== 'capacitor') continue;
             const touched = circuit.components.find(component => component.ref === ref)?.connections ?? [];
@@ -596,8 +680,8 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
           const selection = specs.length ? selectPassivesFromLibrary(specs, { sessionId, executable, invoke }) : { parts: [] };
           for (const [ref, spec] of validation.passives) {
             const chosen = selection.parts.find(part => part.kind === spec.kind && part.ohms === spec.ohms && part.pF === spec.pF && part.package === spec.package && part.minVoltageV === spec.minVoltageV && part.status === 'selected');
-            if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name });
-            else errors.push(`${ref}: 基础库里找不到 ${describePassive(spec)} 的无源器件；请换一个封装（${(spec.kind === 'resistor' ? RESISTOR_PACKAGES : CAPACITOR_PACKAGES).join(' 或 ')}）或阻值/容值。`);
+            if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name, partClass: chosen.partClass });
+            else errors.push(`${ref}: 选不到 ${describePassive(spec)} 的无源器件。${unavailableAdvice(spec)}`);
           }
         }
         if (!errors.length) {
@@ -636,7 +720,7 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       layout = await ask(LAYOUT_SCHEMA, 'wish2pcb_layout', base ? REVISION_LAYOUT_INSTRUCTIONS : LAYOUT_INSTRUCTIONS, { components: context, previous: lastLayout, feedback: errors, ...(base ? { revision: { request: revision.text } } : {}) });
       if (layout && typeof layout === 'object') lastLayout = layout;
       ({ errors, antenna } = validateLayout(layout ?? {}, circuit, footprints, catalog, passives));
-      if (layout === null) errors.unshift('上一版输出不是有效 JSON；只输出一个 JSON 对象。');
+      if (layout === null) errors.unshift('上一版没有读到有效的设计输出（不是有效的 JSON，或者响应里没有文本）；只输出一个 JSON 对象。');
       history.push({ stage: 'layout', attempt, errors });
       record({ stage: 'layout', attempt, output: layout, errors });
       if (!errors.length) { layoutStatus = 'planned'; break; }
@@ -686,4 +770,4 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
   };
 }
 
-module.exports = { auditedCatalog, createDesigner, learnedCatalog, validateCircuit, withAuditedFirst };
+module.exports = { PASSIVE_NEED, auditedCatalog, createDesigner, learnedCatalog, schematicLayout, validateCircuit, withAuditedFirst };

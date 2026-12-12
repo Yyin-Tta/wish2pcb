@@ -44,6 +44,11 @@ test('a missing voltage is not a question at parse time, and malformed structure
     [{ functions: [{ type: 'led', count: 0, device: null }] }, /count 必须是正整数/],
     [{ connections: [{ from: { device: null, pin: null }, to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
     [{ connections: [{ from: 'SHT30.ALERT', to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
+    // "任意引脚" names no pin: a motor driver board lost its design rounds to a line written down from an answer.
+    [{ connections: [{ from: { device: 'MCU 排针', pin: '任意引脚' }, to: { device: 'RZ7899', pin: '任意引脚' } }] }, /connections\[0\]\.from\.pin“任意引脚”不是具体的引脚/],
+    // "能直接给 STC、STM32、ESP32 下载程序" is what the board works with, not three parts for it; "RXD（目标板串口）" is an explanation.
+    [{ connections: [], functions: [{ type: 'firmware_download_interface', count: 3, device: 'STC、STM32、ESP32' }] }, /functions\[0\]\.device“STC、STM32、ESP32”列了不止一个名称/],
+    [{ connections: [{ from: { device: 'CH340C', pin: 'TXD' }, to: { device: null, pin: 'RXD（目标板串口）' } }] }, /connections\[0\]\.to 里不要带括号里的说明/],
     [{ power: { inputVoltageV: '5V', outputVoltageV: [] } }, /power\.inputVoltageV 必须是/],
     [{ power: { inputVoltageV: null, outputVoltageV: 3.3 } }, /power\.outputVoltageV 必须是数组/],
     [{ power: { inputVoltageV: null, outputVoltageV: [5, '3.3'] } }, /power\.outputVoltageV 必须是数组/],
@@ -134,6 +139,44 @@ test('a voltage the user stated has to be a rail of the design; a floating bindi
   assert.match(checkRequirements(requirements, { ...floating, bindings: CIRCUIT.bindings }).checks[0].evidence, /绑定的器件没有接线：U1/);
 });
 
+// "输出 5–24 V 可调" is one output over a range. A real run of a boost module was held to two rails, wrote the same
+// net twice at the two ends, and the design could not be compiled at all.
+test('an adjustable output is one rail over a range, adjusted by a part that is itself adjustable', () => {
+  const validation = requirement({ power: { inputVoltageV: 12, outputVoltageV: [5, 24], outputCurrentA: null, adjustableOutputV: { min: 5, max: 24 } }, connections: [] });
+  assert.equal(validation.status, 'ready');
+  const wanted = validation.requirements;
+  assert.deepEqual(wanted.power.adjustableOutputV, { min: 5, max: 24 });
+  // Records from before adjustable outputs were kept carry no range.
+  assert.equal(requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3] }, connections: [] }).requirements.power.adjustableOutputV, null);
+  assert.match(requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 24], adjustableOutputV: { min: 24, max: 5 } }, connections: [] }).errors.join('\n'), /power\.adjustableOutputV 必须是 \{ min, max \}/);
+  assert.deepEqual(describeRequirements(wanted).slice(-2), ['输入电压 12 V', '输出电压 5–24 V 可调（一路输出，电压在这个范围里调）']);
+
+  // A boost regulator whose inductor reaches VOUT, a trimming potentiometer from VOUT to the feedback pin, a terminal.
+  const boost = { name: 'MT3608', description: '升压转换器', pins: {}, category: 'power_supply', outputCurrentMA: 2000 };
+  const trimmer = { name: '3362P-1-103LF', description: null, pins: {} };
+  const netlist = { U3: { '1': 'SW', '2': 'GND', '3': 'FB', '4': 'EN', '5': 'VIN' }, L1: { '1': 'SW', '2': 'VOUT' }, RV1: { '1': 'VOUT', '2': 'FB', '3': 'GND' }, J2: { '1': 'VOUT', '2': 'GND' } };
+  const parts = { ...CIRCUIT.devices, U3: boost, RV1: trimmer, L1: { category: 'inductor' }, J2: { name: 'KF128-5.08-2P-AA', description: null, category: 'connector' } };
+  const board = (range, devices = parts) => ({ ...CIRCUIT, netlist, devices, rails: [...CIRCUIT.rails, { net: 'VOUT', voltageV: 12, adjustableV: range }, { net: 'VIN', voltageV: 12 }], bindings: { ...CIRCUIT.bindings, connections: [] } });
+  const checkOf = (id, design) => checkRequirements({ ...wanted, functions: [{ type: 'adjustable_boost_power_supply', count: 1, device: null }], connections: [] }, { ...design, bindings: { functions: [{ index: 0, refs: ['U3', 'L1', 'RV1', 'J2'] }], connections: [] } }).checks.find(check => check.id === id);
+  // Both ends of the range are found on the one rail, and it is brought out once.
+  assert.deepEqual(checkOf('power.输出电压', board([5, 24])), { id: 'power.输出电压', text: '输出电压 5 V、24 V', ok: true, evidence: 'VOUT（可调 5–24 V，3 个引脚）、VOUT（可调 5–24 V，3 个引脚）' });
+  assert.deepEqual(checkOf('power.输出可调', board([5, 24])), { id: 'power.输出可调', text: '输出电压 5–24 V 可调', ok: true, evidence: 'VOUT：可调 5–24 V，由 RV1 调节' });
+  assert.deepEqual(checkOf('power.输出引出', board([5, 24])), { id: 'power.输出引出', text: '输出引出到板外', ok: true, evidence: 'VOUT：J2' });
+  // A divider of fixed resistors does not make an output adjustable, whatever the rail says.
+  const fixed = checkOf('power.输出可调', board([5, 24], { ...parts, RV1: { name: '0603WAF1002T5E', description: '10kΩ', pins: {} } }));
+  assert.deepEqual([fixed.ok, fixed.evidence], [false, 'VOUT：可调 5–24 V，但这条电源轨和稳压器的网络上没有可调的器件（电位器）']);
+  // A range that does not reach the user's top end is named, and so is the voltage that is missing.
+  assert.match(checkOf('power.输出可调', board([5, 12])).evidence, /设计里没有可调范围覆盖 5–24 V 的输出电源轨/);
+  assert.match(checkOf('power.输出电压', board([5, 12])).evidence, /^缺少 24 V 的电源轨；设计里的电源轨：3V3 3.3 V、VOUT 12 V（可调 5–12 V）、VIN 12 V$/);
+
+  // The user's input voltage is looked for where it is. A real run of a 5 V-in, 5–20 V-out boost module had its
+  // 5 V input "found" on the adjustable output, because that range starts at 5 V too.
+  const fiveIn = { ...wanted, power: { ...wanted.power, inputVoltageV: 5, adjustableOutputV: { min: 5, max: 24 } } };
+  const withFiveIn = { ...board([5, 24]), netlist: { ...netlist, U3: { ...netlist.U3, '4': 'VIN', '5': 'VIN' } }, rails: [...CIRCUIT.rails, { net: 'VOUT', voltageV: 12, adjustableV: [5, 24] }, { net: 'VIN', voltageV: 5 }] };
+  const inputCheck = checkRequirements({ ...fiveIn, functions: [{ type: 'adjustable_boost_power_supply', count: 1, device: null }], connections: [] }, { ...withFiveIn, bindings: { functions: [{ index: 0, refs: ['U3', 'L1', 'RV1', 'J2'] }], connections: [] } }).checks.find(check => check.id === 'power.输入电压');
+  assert.equal(inputCheck.evidence, 'VIN（5 V，2 个引脚）');
+});
+
 // A current the user asked for is checked on every output rail against what the devices on it are known to
 // deliver. Before this check nothing stood between "3.3V 2A" and a 500 mA regulator chosen for it.
 test('a current the user stated has to be covered by what a device on each output rail is known to deliver', () => {
@@ -176,14 +219,15 @@ test('a current the user stated has to be covered by what a device on each outpu
   const buckBoard = { ...switching, L1: { '1': 'SW', '2': '3V3' }, U9: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
   const parts = { ...CIRCUIT.devices, U3: { ...buck, outputCurrentMA: 3000 }, L1: { category: 'inductor' }, U9: { ...regulator, name: 'TLV75533PDBVR', description: '3.3 V / 500 mA 线性稳压器（SOT-23-5）' } };
   const supply = (netlist, devices, refs) => ({ ...CIRCUIT, netlist, devices, bindings: { functions: [{ index: 0, refs }], connections: [] } });
+  const currentOf = (requirements, world) => checkRequirements(requirements, world).checks.find(check => check.id === 'power.输出电流');
   const paralleled = checkRequirements(named, supply(buckBoard, parts, ['U9', 'U3', 'L1'])).checks;
-  assert.deepEqual([paralleled[0].ok, paralleled.at(-1).ok, paralleled.at(-1).evidence], [true, false, '3V3：U3、U9 的输出接在了同一条电源轨上；一条电源轨只能由一个器件供电']);
+  assert.deepEqual([paralleled[0].ok, currentOf(named, supply(buckBoard, parts, ['U9', 'U3', 'L1'])).ok, currentOf(named, supply(buckBoard, parts, ['U9', 'U3', 'L1'])).evidence], [true, false, '3V3：U3、U9 的输出接在了同一条电源轨上；一条电源轨只能由一个器件供电']);
   // With only the switching regulator on the rail, it does not answer to the name. Binding the linear part and
   // leaving it elsewhere does not help: the regulator that carries the name is not the one that feeds the rail.
   const switched = { ...buckBoard, U9: { '1': 'VIN', '2': 'GND', '3': 'SPARE' }, SPARE: { '1': 'SPARE', '2': 'GND' } };
-  const buckNamed = checkRequirements(named, supply(switched, parts, ['U9', 'U3', 'L1'])).checks.at(-1);
+  const buckNamed = currentOf(named, supply(switched, parts, ['U9', 'U3', 'L1']));
   assert.deepEqual([buckNamed.ok, buckNamed.evidence], [false, '3V3：由 U3 供电，但需求点名的是“SOT-23-5”，这个器件的名称对不上']);
-  const buckUnbound = checkRequirements(named, supply(switched, parts, ['U9'])).checks.at(-1);
+  const buckUnbound = currentOf(named, supply(switched, parts, ['U9']));
   assert.deepEqual([buckUnbound.ok, buckUnbound.evidence], [false, '3V3：由 U3 供电，但需求点名了“SOT-23-5”，U3 没有绑定到这条功能上']);
   // A function named after what sits on the rail, a module or a sensor, says nothing about what may feed it.
   const loaded = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 0.2 }, connections: [] }).requirements;
@@ -192,7 +236,54 @@ test('a current the user stated has to be covered by what a device on each outpu
   // A linear part that does deliver the current under the name the user asked for passes.
   const bigLinear = { ...fed, U3: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
   const rightPart = checkRequirements(named, supply(bigLinear, { ...CIRCUIT.devices, U3: { ...regulator, description: '3.3 V / 3 A 线性稳压器（SOT-23-5）', outputCurrentMA: 3000 } }, ['U3'])).checks;
-  assert.deepEqual([rightPart[0].ok, rightPart.at(-1).ok, rightPart.at(-1).evidence], [true, true, '3V3：U3 的输出电流 3000 mA']);
+  const rightCurrent = currentOf(named, supply(bigLinear, { ...CIRCUIT.devices, U3: { ...regulator, description: '3.3 V / 3 A 线性稳压器（SOT-23-5）', outputCurrentMA: 3000 } }, ['U3']));
+  assert.deepEqual([rightPart[0].ok, rightCurrent.ok, rightCurrent.evidence], [true, true, '3V3：U3 的输出电流 3000 mA']);
+});
+
+// A real run delivered a 3.3 V power module whose output was a net with three capacitors on it: nothing on the board
+// to connect anything to. A board whose job is to supply power has to get each output rail to a connector.
+test('a board that supplies power has to bring every output rail out to a connector', () => {
+  const module = { type: 'regulated_power_supply', count: 1, device: null };
+  const wanted = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: null }, connections: [], functions: [module] }).requirements;
+  const fed = { ...CIRCUIT.netlist, U3: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
+  const regulator = { name: 'TLV75533PDBVR', description: null, pins: {}, pinKinds: { '3': 'output' }, category: 'power_supply', outputCurrentMA: 500, outputCurrentTopic: '输出电流' };
+  const board = (netlist, devices, rails = CIRCUIT.rails) => ({ ...CIRCUIT, netlist: { ...fed, ...netlist }, devices: { ...CIRCUIT.devices, U3: regulator, ...devices }, rails });
+  const out = (netlist, devices, requirements = wanted, rails = CIRCUIT.rails) => checkRequirements(requirements, board(netlist, devices, rails)).checks.find(check => check.id === 'power.输出引出');
+  assert.deepEqual([out({}, {}).ok, out({}, {}).evidence], [false, '3V3：没有连到任何连接器，板外接不到']);
+  // A connector the Agent learned with a category, and one it learned before it kept categories.
+  assert.deepEqual([out({ J2: { '1': '3V3', '2': 'GND' } }, { J2: { name: 'PZ254V-11-02P', description: null, category: 'connector' } }).evidence, out({ J2: { '1': '3V3', '2': 'GND' } }, { J2: { name: 'B2B-PH-K-S', description: 'JST PH CONNECTOR' } }).ok], ['3V3：J2', true]);
+  // A USB or Type-C port gives 5 V by standard, so it is no way to bring 3.3 V out: a real run put the output
+  // on a Type-C socket to get past this check.
+  const typeC = { name: 'LAIL-TYPE-C16PIN-02Y-ZC', description: 'Type-C 16P', category: 'connector' };
+  const usbOnly = out({ J2: { '1': '3V3', '2': 'GND' } }, { J2: typeC });
+  assert.deepEqual([usbOnly.ok, usbOnly.evidence], [false, '3V3：只连到了 USB 或 Type-C 口（J2），USB 口按标准只出 5 V，不能用来引出 3.3 V；请用排针、接线端子或普通插座引出']);
+  const fiveVolt = requirement({ power: { inputVoltageV: null, outputVoltageV: [5], outputCurrentA: null }, connections: [], functions: [module] }).requirements;
+  assert.equal(out({ J2: { '1': 'VBUS', '2': 'GND' }, U3: { '1': 'VBUS', '2': 'GND', '3': '3V3' } }, { J2: typeC }, fiveVolt, [{ net: 'VBUS', voltageV: 5 }, ...CIRCUIT.rails]).ok, true);
+  // A part that merely sits on the rail is not a way out, and a rail that does not exist cannot be brought out.
+  assert.equal(out({ J2: { '1': '3V3', '2': 'GND' } }, { J2: { name: 'CH340C', description: 'USB 转串口芯片', category: 'load' } }).ok, false);
+  assert.match(out({}, {}, requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 3.3], outputCurrentA: null }, connections: [], functions: [module] }).requirements).evidence, /^缺少 5 V 的电源轨；3V3：没有连到任何连接器/);
+  // An LED board has a 3.3 V rail too, and has no reason to bring it out.
+  const lamp = requirement({ power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: null }, connections: [], functions: [{ type: 'indicator_led', count: 1, device: 'LED' }] }).requirements;
+  assert.equal(checkRequirements(lamp, board({}, {})).checks.some(check => check.id === 'power.输出引出'), false);
+});
+
+// A real run of "wide input, with a Type-C socket on board" was told 24 V, recorded 24 V, and delivered a board whose
+// only input was that socket, wired as a 5 V sink. The voltage the user named has to have a way in.
+test('an input voltage the user named that is not 5 V has to reach the board through something other than a USB port', () => {
+  const module = { type: 'step_down_voltage_regulator', count: 1, device: 'MP4560' };
+  const wanted = input => requirement({ power: { inputVoltageV: input, outputVoltageV: [3.3], outputCurrentA: null }, connections: [], functions: [module] }).requirements;
+  const fed = { ...CIRCUIT.netlist, U3: { '1': 'VIN', '2': 'GND', '3': '3V3' } };
+  const rails = [{ net: 'VIN', voltageV: 24 }, { net: '3V3', voltageV: 3.3 }];
+  const typeC = { name: 'LAIL-TYPE-C16PIN-02Y-ZC', description: 'Type-C 16P', category: 'connector' };
+  const terminal = { name: 'KF128-5.08-2P-AA', description: null, category: 'connector' };
+  const inCheck = (netlist, devices, input = 24) => checkRequirements(wanted(input), { ...CIRCUIT, netlist: { ...fed, ...netlist }, devices: { ...CIRCUIT.devices, ...devices }, rails }).checks.find(check => check.id === 'power.输入引出');
+  const socketOnly = inCheck({ J1: { A4: 'VIN', A9: 'VIN', B4: 'VIN', B9: 'VIN', A1: 'GND' } }, { J1: typeC });
+  assert.deepEqual([socketOnly.ok, socketOnly.evidence], [false, 'VIN：只连到了 USB 或 Type-C 口（J1），这样的口按标准只进 5 V，用户说的 24 V 输入接不进来；请加一个接线端子或排针，把这路输入接进来']);
+  assert.equal(inCheck({ J1: { A4: 'VIN', A1: 'GND' }, J2: { '1': 'VIN', '2': 'GND' } }, { J1: typeC, J2: terminal }).evidence, 'VIN：J2');
+  assert.equal(inCheck({}, {}).ok, false);
+  // 5 V is what a USB or Type-C port gives, and a board whose input the user did not name is not held to one.
+  assert.equal(inCheck({ J1: { A4: 'VIN', A1: 'GND' } }, { J1: typeC }, 5), undefined);
+  assert.equal(inCheck({ J1: { A4: 'VIN', A1: 'GND' } }, { J1: typeC }, null), undefined);
 });
 
 test('exact pin-count constraints reject the first fuzzy-search 1x4 candidate', () => {

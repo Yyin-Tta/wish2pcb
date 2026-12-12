@@ -32,6 +32,12 @@ function validateRequirements(input) {
     // A current the user asked for is what the devices on the output rails have to be known to supply.
     const outputCurrent = input.power.outputCurrentA;
     if (outputCurrent != null && !(Number.isFinite(outputCurrent) && outputCurrent > 0 && outputCurrent < 1000)) errors.push('power.outputCurrentA 必须是大于 0 且小于 1000 的有限数值（单位 A），或 null。');
+    // "输出 5–24 V 可调" is one output over a range, not two outputs: without this the two ends were held to be two
+    // rails, and a real run of a boost module wrote the same net twice to satisfy it.
+    const adjustable = input.power.adjustableOutputV;
+    if (adjustable != null && (typeof adjustable !== 'object' || Array.isArray(adjustable) || !Number.isFinite(adjustable.min) || !Number.isFinite(adjustable.max) || !(adjustable.min > 0 && adjustable.min < adjustable.max && adjustable.max < 1000))) {
+      errors.push('power.adjustableOutputV 必须是 { min, max }（可调输出电压的最低值和最高值，单位 V，min 小于 max），或 null。');
+    }
   }
   if (!Array.isArray(input.functions) || input.functions.length === 0) {
     errors.push('functions 必须是非空数组。');
@@ -40,6 +46,9 @@ function validateRequirements(input) {
       if (typeof fn?.type !== 'string' || !SNAKE_CASE.test(fn.type)) errors.push(`functions[${index}].type 必须是 snake_case 功能 ID。`);
       if (!Number.isInteger(fn?.count) || fn.count < 1) errors.push(`functions[${index}].count 必须是正整数。`);
       if (!OPTIONAL_TEXT(fn?.device)) errors.push(`functions[${index}].device 必须是非空字符串或 null。`);
+      // A list is no device name: "能直接给 STC、STM32、ESP32 下载程序" became one function with all three as its
+      // device on 2026-12-11, and nothing on the board could be bound to it.
+      else if (/[,，、;；]/.test(fn.device)) errors.push(`functions[${index}].device“${fn.device}”列了不止一个名称：device 只写用户点名、要装在这块板上的一个器件；板子要驱动或配合的板外东西（要下载程序的单片机、灯带、电机）不是 device，由 type 表达，device 填 null。`);
     });
   }
   if (!Array.isArray(input.connections)) {
@@ -51,6 +60,13 @@ function validateRequirements(input) {
         if (!end || typeof end !== 'object' || Array.isArray(end) || (end.device === null && end.pin === null) ||
             !OPTIONAL_TEXT(end.device) || !OPTIONAL_TEXT(end.pin)) {
           errors.push(`connections[${index}].${side} 必须是 { device, pin }，device 和 pin 为非空字符串或 null，且至少一项非空。`);
+        } else if (end.pin != null && /任意|任一|随便|\bany\b/i.test(end.pin)) {
+          // "任意引脚" names no pin. A motor driver board lost its design rounds to "MCU 排针 的任意引脚 接到 RZ7899 的任意引脚",
+          // written down from an answer that only said where the control signals would come from.
+          errors.push(`connections[${index}].${side}.pin“${end.pin}”不是具体的引脚。接线要求只在用户明确说了把哪个引脚（或器件）接到哪个引脚（或器件）时才写，pin 按原文写具体名称；用户只是说明信号从哪里来、由什么提供时，不是接线要求。`);
+        } else if (/[()（）]/.test(`${end.device ?? ''}${end.pin ?? ''}`)) {
+          // "RXD（目标板串口）" is an explanation, not a name no pin on the board can match.
+          errors.push(`connections[${index}].${side} 里不要带括号里的说明：device 和 pin 只写名称本身，按原文填；用户只是说明接到哪里时，不是接线要求。`);
         }
       }
     });
@@ -83,7 +99,11 @@ function validateRequirements(input) {
     requirements: {
       schemaVersion: SCHEMA_VERSION,
       description: input.description.trim(),
-      power: { inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV], outputCurrentA: input.power.outputCurrentA ?? null },
+      // Records from before adjustable outputs were kept carry no range: it is null for them.
+      power: {
+        inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV], outputCurrentA: input.power.outputCurrentA ?? null,
+        adjustableOutputV: input.power.adjustableOutputV ? { min: input.power.adjustableOutputV.min, max: input.power.adjustableOutputV.max } : null,
+      },
       functions: input.functions.map(({ type, count, device }) => ({ type: type.trim(), count, device: text(device) })),
       connections: input.connections.map(({ from, to }) => ({
         from: { device: text(from.device), pin: text(from.pin) },
@@ -103,7 +123,8 @@ function describeRequirements(requirements) {
     ...requirements.functions.map((fn, index) => `功能 ${index}：${fn.type}${fn.device ? `（${fn.device}）` : ''} × ${fn.count}`),
     ...requirements.connections.map((link, index) => `连接 ${index}：${endpointText(link.from)} 接到 ${endpointText(link.to)}`),
     ...(requirements.power.inputVoltageV != null ? [`输入电压 ${requirements.power.inputVoltageV} V`] : []),
-    ...(requirements.power.outputVoltageV.length ? [`输出电压 ${voltages(requirements.power.outputVoltageV)}`] : []),
+    ...(requirements.power.adjustableOutputV ? [`输出电压 ${requirements.power.adjustableOutputV.min}–${requirements.power.adjustableOutputV.max} V 可调（一路输出，电压在这个范围里调）`]
+      : requirements.power.outputVoltageV.length ? [`输出电压 ${voltages(requirements.power.outputVoltageV)}`] : []),
     ...(requirements.power.outputCurrentA != null ? [`输出电流 ${requirements.power.outputCurrentA} A`] : []),
   ];
 }
@@ -121,7 +142,7 @@ const mentions = (needle, ...haystacks) => {
  * Check every user requirement against a netlist, so "ALERT 接 GPIO" is verified pin by pin instead of trusted.
  * `netlist` is { ref: { pin: net } } as the EDA read it back or as a design declares it; `devices` is
  * { ref: { name, description, facts, pins: { pin: pinName } } }; `bindings` is the designer's own mapping from
- * requirement items to refs and pins; `rails` is the design's [{ net, voltageV }].
+ * requirement items to refs and pins; `rails` is the design's [{ net, voltageV, adjustableV? }].
  */
 function checkRequirements(requirements, { netlist, devices, bindings, rails }) {
   const checks = [];
@@ -176,17 +197,54 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
   });
 
   const pinsOn = rail => Object.values(netlist ?? {}).flatMap(nets => Object.values(nets)).filter(net => net === rail.net).length;
+  // A rail that at least two pins sit on. An adjustable one covers every voltage in its range: "5–24 V 可调" is one
+  // output, and both of its ends are found on it. A real run of a boost module wrote the same net twice, once at
+  // each end, to satisfy a check that took them for two rails.
+  const live = rail => Boolean(rail) && pinsOn(rail) >= 2;
+  const adjustable = rail => Array.isArray(rail?.adjustableV) && rail.adjustableV.length === 2 && rail.adjustableV.every(Number.isFinite) && rail.adjustableV[0] < rail.adjustableV[1];
+  const covers = (rail, volts) => live(rail) && adjustable(rail) && rail.adjustableV[0] - 1e-6 <= volts && volts <= rail.adjustableV[1] + 1e-6;
+  // Within the range the user wants adjustable, the adjustable output rail is the one that answers an output voltage,
+  // even where another rail sits at that voltage: the 5 V end of a 5–24 V range is not the 5 V input rail. The input
+  // voltage is looked for where it is, first: a real run had its 5 V input "found" on the adjustable output.
+  const range = requirements.power.adjustableOutputV;
+  const inRange = volts => Boolean(range) && range.min - 1e-6 <= volts && volts <= range.max + 1e-6;
+  const exactFor = volts => (rails ?? []).find(item => live(item) && Math.abs(item.voltageV - volts) <= 0.05) ?? null;
+  const railFor = volts => (inRange(volts) ? (rails ?? []).find(item => covers(item, volts)) : undefined)
+    ?? exactFor(volts) ?? (rails ?? []).find(item => covers(item, volts)) ?? null;
+  const rangeOf = rail => `${rail.adjustableV[0]}–${rail.adjustableV[1]} V`;
+  const railText = (rail, volts) => covers(rail, volts) && Math.abs(rail.voltageV - volts) > 0.05 ? `${rail.net}（可调 ${rangeOf(rail)}，${pinsOn(rail)} 个引脚）` : `${rail.net}（${rail.voltageV} V，${pinsOn(rail)} 个引脚）`;
+  const railsText = () => (rails ?? []).map(item => `${item.net} ${item.voltageV} V${adjustable(item) ? `（可调 ${rangeOf(item)}）` : ''}`).join('、') || '无';
   // Every voltage has to be a rail that at least two pins sit on: a floating binding does not count.
   for (const [label, wanted] of [['输入电压', [requirements.power.inputVoltageV].filter(Boolean)], ['输出电压', requirements.power.outputVoltageV]]) {
     if (!wanted.length) continue;
-    const found = wanted.map(volts => (rails ?? []).find(item => Math.abs(item.voltageV - volts) <= 0.05 && pinsOn(item) >= 2) ?? null);
+    const found = wanted.map(label === '输入电压' ? volts => exactFor(volts) ?? railFor(volts) : railFor);
     checks.push({
       id: `power.${label}`,
       text: `${label} ${voltages(wanted)}`,
       ok: found.every(Boolean),
-      evidence: found.every(Boolean)
-        ? found.map(rail => `${rail.net}（${rail.voltageV} V，${pinsOn(rail)} 个引脚）`).join('、')
-        : `缺少 ${voltages(wanted.filter((_volts, index) => !found[index]))} 的电源轨；设计里的电源轨：${(rails ?? []).map(item => `${item.net} ${item.voltageV} V`).join('、') || '无'}`,
+      evidence: found.every(Boolean) ? found.map((rail, index) => railText(rail, wanted[index])).join('、')
+        : `缺少 ${voltages(wanted.filter((_volts, index) => !found[index]))} 的电源轨；设计里的电源轨：${railsText()}`,
+    });
+  }
+  // An output the user wants adjustable has to be one rail over that range, adjusted by a part that is itself
+  // adjustable (a potentiometer), on the rail or on a net of the device that feeds it. A divider of fixed resistors
+  // is not adjustable, whatever the rail says.
+  if (range) {
+    const rail = (rails ?? []).find(item => covers(item, range.min) && covers(item, range.max)) ?? null;
+    const ADJUSTER = /电位器|电位计|变阻器|potentiometer|trimmer|rheostat|3362|3296|3386|RV0?9|RK0?9|RK16|WH0?6|PTV09/i;
+    // What the Agent shows of a part: its names, and what its datasheet says (a joined string in the designer's map of the parts).
+    const wordsOf = ref => `${devices?.[ref]?.name ?? ''} ${devices?.[ref]?.description ?? ''} ${Array.isArray(devices?.[ref]?.facts) ? devices[ref].facts.map(fact => `${fact.topic} ${fact.value}`).join(' ') : String(devices?.[ref]?.facts ?? '')}`;
+    const onRail = rail ? Object.keys(netlist ?? {}).filter(ref => netsOf(ref).includes(rail.net)) : [];
+    const sources = onRail.filter(ref => devices?.[ref]?.category === 'power_supply');
+    const touched = new Set([rail?.net, ...sources.flatMap(netsOf)]);
+    const adjusters = rail ? Object.keys(netlist ?? {}).filter(ref => ADJUSTER.test(wordsOf(ref)) && netsOf(ref).some(net => touched.has(net))) : [];
+    checks.push({
+      id: 'power.输出可调',
+      text: `输出电压 ${range.min}–${range.max} V 可调`,
+      ok: Boolean(rail) && adjusters.length > 0,
+      evidence: !rail ? `设计里没有可调范围覆盖 ${range.min}–${range.max} V 的输出电源轨（可调的输出写一条电源轨，带上 adjustableV）；设计里的电源轨：${railsText()}`
+        : adjusters.length ? `${rail.net}：可调 ${rangeOf(rail)}，由 ${adjusters.join('、')} 调节`
+        : `${rail.net}：可调 ${rangeOf(rail)}，但这条电源轨和稳压器的网络上没有可调的器件（电位器）`,
     });
   }
   // A current the user named is checked on every output rail. One device has to be known to supply it, by what its
@@ -212,7 +270,7 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
       if (ends.length === 2 && ['inductor', 'diode'].includes(devices?.[ref]?.category) && root(ends[0]) !== root(ends[1])) joined.set(root(ends[0]), root(ends[1]));
     }
     const on = net => Object.entries(netlist ?? {}).flatMap(([ref, pins]) => Object.entries(pins ?? {}).filter(([, name]) => name && root(name) === root(net)).map(([pin]) => ({ ref, pin })));
-    const railsWanted = (rails ?? []).filter(rail => requirements.power.outputVoltageV.some(volts => Math.abs(rail.voltageV - volts) <= 0.05) && pinsOn(rail) >= 2);
+    const railsWanted = (rails ?? []).filter(rail => live(rail) && requirements.power.outputVoltageV.some(volts => railFor(volts) === rail));
     const perRail = railsWanted.map(rail => {
       const pins = on(rail.net);
       const rated = pins.filter(({ ref }) => Number.isFinite(devices?.[ref]?.outputCurrentMA));
@@ -246,6 +304,52 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
       text: `输出电流 ${current} A`,
       ok: verdicts.length > 0 && verdicts.every(item => item.ok),
       evidence: !verdicts.length ? '需求说了输出电流，设计里却没有可以作为输出的电源轨' : verdicts.map(item => item.text).join('；'),
+    });
+  }
+  // What the Agent learned before it kept a category for a part is recognised by what it calls itself.
+  const isConnector = info => Boolean(info) && (info.category === 'connector' || (info.category == null && /connector|连接器|排针|排母|插座|插头|端子|header|socket|plug|terminal|type-?c/i.test(`${info.name ?? ''} ${info.description ?? ''}`)));
+  // A USB or Type-C port carries 5 V by standard, and a socket wired as a sink only ever sees 5 V.
+  const isUsbPort = info => /usb|type-?c/i.test(`${info.name ?? ''} ${info.description ?? ''}`);
+  const connectorsOn = rail => rail ? [...new Set(Object.entries(netlist ?? {}).filter(([ref, pins]) => Object.values(pins ?? {}).includes(rail.net) && isConnector(devices?.[ref])).map(([ref]) => ref))] : [];
+  // A board whose job is to supply power has to get that power out: every output rail has to reach a connector.
+  // A real run delivered a 3.3 V module whose output was a net with three capacitors on it and nothing to connect to.
+  if (requirements.functions.some(fn => /power_supply|power_board|power_module|regulat|buck|boost|convert|dcdc|step_?down|step_?up/i.test(fn.type)) && requirements.power.outputVoltageV.length) {
+    // A USB or Type-C port is no way to bring another voltage out (a real run put the 3.3 V output on a Type-C
+    // socket to pass this check). An adjustable rail is asked for once, however many of its voltages the user named.
+    const seen = new Set();
+    const reached = requirements.power.outputVoltageV.map(volts => ({ volts, rail: railFor(volts) })).filter(({ volts, rail }) => {
+      const key = rail ? rail.net : `missing ${volts}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map(({ volts, rail }) => {
+      const onRail = connectorsOn(rail);
+      // What the rail puts out, by what the design says of it: a range if it is adjustable, its voltage otherwise.
+      const offered = adjustable(rail) && Math.abs(rail.voltageV - volts) > 0.05 ? { text: `可调 ${rangeOf(rail)} 的输出`, notFiveVolt: rail.adjustableV[1] > 5.25 || rail.adjustableV[0] < 4.75 } : { text: voltages([volts]), notFiveVolt: Math.abs(volts - 5) > 0.25 };
+      const connectors = onRail.filter(ref => !(offered.notFiveVolt && isUsbPort(devices[ref])));
+      return { rail, connectors, usbPorts: onRail.filter(ref => offered.notFiveVolt && isUsbPort(devices[ref])), offered: offered.text };
+    });
+    const out = ({ rail, connectors, usbPorts, offered }) => !rail ? `缺少 ${offered} 的电源轨`
+      : connectors.length ? `${rail.net}：${connectors.join('、')}`
+      : usbPorts.length ? `${rail.net}：只连到了 USB 或 Type-C 口（${usbPorts.join('、')}），USB 口按标准只出 5 V，不能用来引出 ${offered}；请用排针、接线端子或普通插座引出`
+      : `${rail.net}：没有连到任何连接器，板外接不到`;
+    checks.push({ id: 'power.输出引出', text: '输出引出到板外', ok: reached.every(item => item.connectors.length), evidence: reached.map(out).join('；') });
+  }
+  // An input voltage the user named has to have a way in. A real run of "wide input, with a Type-C socket on the
+  // board" recorded 24 V and delivered a board whose only input was that socket, wired as a 5 V sink: the 24 V the
+  // user asked for could not be applied to it. A 5 V input may come in through a USB or Type-C port.
+  const input = requirements.power.inputVoltageV;
+  if (input != null && Math.abs(input - 5) > 0.25) {
+    const rail = (rails ?? []).find(item => Math.abs(item.voltageV - input) <= 0.05 && pinsOn(item) >= 2) ?? null;
+    const onRail = connectorsOn(rail);
+    const sockets = onRail.filter(ref => isUsbPort(devices[ref]));
+    const connectors = onRail.filter(ref => !isUsbPort(devices[ref]));
+    checks.push({
+      id: 'power.输入引出', text: '输入电压从板外接入', ok: connectors.length > 0,
+      evidence: !rail ? `缺少 ${voltages([input])} 的电源轨`
+        : connectors.length ? `${rail.net}：${connectors.join('、')}`
+        : sockets.length ? `${rail.net}：只连到了 USB 或 Type-C 口（${sockets.join('、')}），这样的口按标准只进 5 V，用户说的 ${voltages([input])} 输入接不进来；请加一个接线端子或排针，把这路输入接进来`
+        : `${rail.net}：没有连到任何连接器，用户说的 ${voltages([input])} 输入从板外接不进来`,
     });
   }
   return { ok: checks.every(check => check.ok), checks };

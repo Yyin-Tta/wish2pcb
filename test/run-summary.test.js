@@ -18,3 +18,11 @@ test('the run summary names the devices that were looked up and what became of t
   // A run that looked for nothing does not carry an empty list.
   assert.equal('deviceLookups' in summarizeRun({ status: 'manufacturing_exported', execution: { status: 'manufacturing_exported', design: { learned: [] } } }, { request: 'x' }), false);
 });
+
+// On 2026-12-11 the user put the loading fee and the stock of extended-library parts last: the requirement comes
+// first. Such a passive is used when no basic one satisfies the spec, and is reported instead of being avoided.
+test('the run summary names the passives that come from the extended library, and says nothing when there are none', () => {
+  const of = passives => summarizeRun({ status: 'manufacturing_exported', execution: { status: 'manufacturing_exported', design: { passives } } }, { request: 'x' });
+  assert.match(of([{ ref: 'C1', partClass: 'basic' }, { ref: 'C2', partClass: 'extended' }, { ref: 'R1', partClass: 'extended' }]).caveats.join('\n'), /无源器件里有 2 个来自扩展库（C2、R1）：贴片时可能有上料费，也可能缺货，投板前请核对。/);
+  assert.ok(!of([{ ref: 'C1', partClass: 'basic' }]).caveats.some(line => /扩展库/.test(line)));
+});

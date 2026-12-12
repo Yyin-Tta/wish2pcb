@@ -61,7 +61,7 @@ test('a part that is not among the candidates can never be chosen, and a choice 
   assert.equal(second.status, 'not_learned');
   assert.equal(second.onboarding.status, 'learned_needs_review');
   assert.match(second.reason, /引脚与器件库符号没有对上/);
-  assert.match(notFoundMessage(second), /没有找到可用的“充电 IC”：数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。考虑过的候选：C382319 TP4056。请换一种/);
+  assert.match(notFoundMessage(second), /没有找到可用的“充电 IC”：数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。考虑过的候选：C382319 TP4056。这些候选 Agent 都没有学会，不能把它们的编号直接填进 supplierPart/);
 
   // What the onboarder would have asked a person for is the reason the circuit model gets.
   const unlearnable = learnerWith({ queries: { queries: ['TP4054'] }, choice: { supplierPart: 'C5137090', reason: 'ok' }, search: async () => [candidate('C5137090', 'TP4054')], onboard: async () => ({ status: 'needs_clarification', missing: ['datasheet'], questions: ['没能自动拿到 TP4054 的数据手册（已尝试 …：器件库没有提供数据手册链接）。请回复数据手册 PDF 的链接或本地路径。'] }) });
@@ -110,6 +110,48 @@ test('model output the Agent cannot read is one failed lookup, not a crash', asy
   assert.equal(outcome.status, 'not_found');
   assert.equal(outcome.reason, '没有想出可用的搜索词。');
   assert.equal(calls, 1);
+});
+
+// A real run of an LED lamp was refused its 1 W LED: the first candidate it picked turned out to be an addressable
+// colour LED once its datasheet was read, and nothing else was tried. The model then lit the lamp with a red
+// indicator LED. A candidate that could not be learned is set aside and the next one is picked.
+test('a candidate that could not be learned is set aside and another is picked, three tries at most', async () => {
+  const picks = [{ supplierPart: 'C1', reason: 'first' }, { supplierPart: 'C2', reason: 'second' }];
+  const onboarded = [];
+  const contexts = [];
+  const run = createDeviceLearner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm',
+    search: async () => [candidate('C1', 'LED A'), candidate('C2', 'LED B')],
+    onboard: async ({ lcsc }) => {
+      onboarded.push(lcsc);
+      return lcsc === 'C2' ? { status: 'learned', crossCheck: { status: 'match' }, entryPath: 'devices.local/C2.json', runId: 'run-2' } : { status: 'learned_needs_review', crossCheck: { status: 'mismatch' } };
+    },
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      if (body.text.format.name === 'device_search_queries') return answer({ queries: ['LED 1W 3535'] })();
+      contexts.push(JSON.parse(body.input));
+      return answer(picks.shift())();
+    },
+  });
+  const [outcome] = await run(['1 W 白光 LED']);
+  assert.deepEqual([outcome.status, outcome.choice.supplierPart, outcome.onboarding.status, outcome.reason], ['learned', 'C2', 'learned', null]);
+  assert.deepEqual(onboarded, ['C1', 'C2']);
+  // The second pick was not offered the first candidate again, and was told why it was refused.
+  assert.deepEqual(contexts.map(context => [context.candidates.map(item => item.supplierPart), context.rejected.map(item => item.supplierPart)]), [[['C1', 'C2'], []], [['C2'], ['C1']]]);
+  assert.match(contexts[1].rejected[0].reason, /引脚与器件库符号没有对上/);
+  assert.deepEqual(outcome.attempts, [{ supplierPart: 'C1', status: 'learned_needs_review', reason: '数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。' }, { supplierPart: 'C2', status: 'learned', reason: null }]);
+
+  // Three candidates that all fail are three tries; the need is then reported as not learned, by the last failure.
+  const stubborn = createDeviceLearner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm',
+    search: async () => [candidate('C1', 'A'), candidate('C2', 'B'), candidate('C3', 'C'), candidate('C4', 'D')],
+    onboard: async ({ lcsc }) => { onboarded.push(lcsc); return { status: 'learned_needs_review', crossCheck: { status: 'mismatch' } }; },
+    fetchImpl: async (_url, init) => { const body = JSON.parse(init.body); return answer(body.text.format.name === 'device_search_queries' ? { queries: ['X'] } : { supplierPart: `C${onboarded.length + 1}`, reason: 'next' })(); },
+  });
+  onboarded.length = 0;
+  const [exhausted] = await stubborn(['a device']);
+  assert.deepEqual([exhausted.status, onboarded, exhausted.choice.supplierPart, exhausted.attempts.length], ['not_learned', ['C1', 'C2', 'C3'], 'C3', 3]);
+  assert.match(exhausted.reason, /没有对上（learned_needs_review）/);
 });
 
 // The library search the learner uses when nothing is injected, against a fake lceda-pro. The first real run of

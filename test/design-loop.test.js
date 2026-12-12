@@ -114,6 +114,45 @@ test('a question the model raises while redesigning goes to the user, and the em
   } finally { run.cleanup(); }
 });
 
+// On 2026-12-11 the editor threw "Cannot read properties of undefined (reading 'Symbol')" from inside project
+// creation, one run in about sixty. Nothing had been written and the design was sound, and the run was lost all the same.
+test('a failure of the tooling before anything was written is tried again with the same design', async () => {
+  const broken = { fault: 'agent', failedStage: 'bootstrap', error: "createScratchSchematic: lceda-pro exited 1: EXECUTION_ERROR: TypeError: Cannot read properties of undefined (reading 'Symbol')" };
+  const run = setup({ executions: [['failed_partial_write', { ...broken, wroteToEda: false }], ['failed_partial_write', { ...broken, wroteToEda: false }], ['manufacturing_exported', exported]] });
+  try {
+    const result = await run.loop(REQUIREMENTS, { designPlan: {}, design: DESIGN });
+    assert.equal(result.status, 'manufacturing_exported');
+    assert.deepEqual(result.attempts.map(attempt => attempt.status), ['failed_partial_write', 'failed_partial_write', 'manufacturing_exported']);
+    // The model is not asked to mend a design nothing was wrong with, and each attempt gets a project of its own.
+    assert.deepEqual([run.calls.designs.length, run.calls.executions.map(context => context.reuseProjectUuid)], [0, [undefined, undefined, undefined]]);
+  } finally { run.cleanup(); }
+
+  // Once something has been written, a failure is not tried again blind.
+  const written = setup({ executions: [['failed_partial_write', { ...broken, failedStage: 'populate', wroteToEda: true }]] });
+  try {
+    const result = await written.loop(REQUIREMENTS, { designPlan: {}, design: DESIGN });
+    assert.deepEqual([result.status, result.attempts.length], ['failed_partial_write', 1]);
+  } finally { written.cleanup(); }
+
+  // A tooling failure does not use up the design's attempts. A real run of an LM2596 board met it on what would
+  // have been its last one, and was reported as a failure although the design had one attempt left.
+  const last = setup({ executions: [['verification_failed', routingFailure], ['verification_failed', routingFailure], ['failed_partial_write', { ...broken, wroteToEda: false }], ['manufacturing_exported', exported]], designs: [DESIGN, DESIGN] });
+  try {
+    const result = await last.loop(REQUIREMENTS, { designPlan: {}, design: DESIGN });
+    assert.equal(result.status, 'manufacturing_exported');
+    assert.deepEqual(result.attempts.map(attempt => attempt.status), ['verification_failed', 'verification_failed', 'failed_partial_write', 'manufacturing_exported']);
+    assert.deepEqual(last.calls.executions.map(context => context.finalAttempt), [false, false, true, true]);
+    assert.equal(last.calls.designs.length, 2);
+  } finally { last.cleanup(); }
+
+  // Two tooling failures are retried; a third is the run's result.
+  const persistent = setup({ executions: [['failed_partial_write', { ...broken, wroteToEda: false }]], designs: [DESIGN] });
+  try {
+    const result = await persistent.loop(REQUIREMENTS, { designPlan: {}, design: DESIGN });
+    assert.deepEqual([result.status, result.attempts.length, persistent.calls.designs.length], ['failed_partial_write', 3, 0]);
+  } finally { persistent.cleanup(); }
+});
+
 test('a model that cannot produce a better design ends the run with the EDA failure and what the model got stuck on', async () => {
   const run = setup({ executions: [['verification_failed', routingFailure]], designs: [] });
   try {

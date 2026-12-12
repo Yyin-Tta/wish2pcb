@@ -20,8 +20,9 @@ const CHOICE_SCHEMA = {
 };
 const CHOICE_INSTRUCTIONS = [
   '你是 wish2pcb 的器件选型助手。input.need 是电路需要的器件，input.candidates 是器件库里搜到的候选。',
-  '只有当某个候选在类型、关键参数和封装上都满足需要时才选它：输出它的 supplierPart（C 编号），并在 reason 里一句话说明它为什么合适。',
+  '只有当某个候选在类型、关键参数和封装上都满足需要时才选它：输出它的 supplierPart（C 编号），并在 reason 里一句话说明它为什么合适。只凭标题判断不了它是不是这种器件时不要选。',
   '都不满足时 supplierPart 输出 null，并在 reason 里说明最接近的候选差在哪里。只能从候选里选，不要用常识补充候选里没有的信息。',
+  'input.rejected 是这次已经试过、没能入库的候选和原因，不要再选它们。',
   '只输出 JSON：{ "supplierPart": "C…" 或 null, "reason": "…" }。',
 ].join('\n');
 
@@ -60,8 +61,8 @@ function createDeviceLearner({
     try {
       return (await createResponsesParser({ apiKey, model, baseUrl, fetchImpl, timeoutMs, schema, schemaName: name, instructions, input: () => JSON.stringify(context) })(null)).requirements;
     } catch (error) {
-      // Output the Agent cannot read counts as "nothing chosen"; anything else is the run's to report.
-      if (/模型输出不是有效 JSON/.test(error.message)) return null;
+      // Output the Agent cannot read, or a response with no text in it, counts as "nothing chosen"; anything else is the run's to report.
+      if (/模型输出不是有效 JSON|模型响应缺少 output_text/.test(error.message)) return null;
       throw error;
     }
   };
@@ -93,22 +94,32 @@ function createDeviceLearner({
           results.push(outcome);
           continue;
         }
-        const picked = await ask(CHOICE_SCHEMA, 'device_choice', CHOICE_INSTRUCTIONS, { need, candidates: learnable });
-        // Only a part the library actually returned can be chosen.
-        outcome.choice = learnable.find(candidate => candidate.supplierPart === picked?.supplierPart) ?? null;
-        if (!outcome.choice) {
-          outcome.reason = picked?.reason?.trim() || '候选里没有满足需要的器件。';
-          results.push(outcome);
-          continue;
-        }
-        const learned = await onboard({ lcsc: outcome.choice.supplierPart });
-        outcome.onboarding = { status: learned?.status ?? 'failed', reason: learned?.reason ?? null, crossCheck: learned?.crossCheck ?? null, entryPath: learned?.entryPath ?? null, runId: learned?.runId ?? null };
-        if (learned?.status === 'learned') outcome.status = 'learned';
-        else {
+        // The model picks, the onboarder tries, and a candidate that could not be learned is set aside for the next
+        // pick, three picks at most. A real run of an LED lamp was refused its 1 W LED because the first candidate
+        // turned out to be an addressable colour LED, and the model then lit the lamp with a red indicator LED.
+        const refused = [];
+        const tried = [];
+        for (let pick = 0; pick < 3 && learnable.length > refused.length; pick += 1) {
+          const offered = learnable.filter(candidate => !refused.some(item => item.supplierPart === candidate.supplierPart));
+          const picked = await ask(CHOICE_SCHEMA, 'device_choice', CHOICE_INSTRUCTIONS, { need, candidates: offered, rejected: refused });
+          // Only a part the library actually returned can be chosen.
+          outcome.choice = offered.find(candidate => candidate.supplierPart === picked?.supplierPart) ?? null;
+          if (!outcome.choice) {
+            outcome.reason = picked?.reason?.trim() || '候选里没有满足需要的器件。';
+            break;
+          }
+          const learned = await onboard({ lcsc: outcome.choice.supplierPart });
           // What the onboarder would have asked a person (a missing datasheet, an ambiguous part) is the reason here.
+          const why = learned?.reason ?? learned?.questions?.[0] ?? (learned?.crossCheck ? `数据手册提取的引脚与器件库符号没有对上（${learned.status}）。` : `入库没有成功（${learned?.status ?? '没有结果'}）。`);
+          tried.push({ supplierPart: outcome.choice.supplierPart, status: learned?.status ?? 'failed', reason: learned?.status === 'learned' ? null : why });
+          outcome.onboarding = { status: learned?.status ?? 'failed', reason: learned?.reason ?? null, crossCheck: learned?.crossCheck ?? null, entryPath: learned?.entryPath ?? null, runId: learned?.runId ?? null, ...(learned?.kept ? { kept: learned.kept } : {}) };
+          if (learned?.status === 'learned') { outcome.status = 'learned'; outcome.reason = null; break; }
+          refused.push({ supplierPart: outcome.choice.supplierPart, title: outcome.choice.title, reason: why });
           outcome.status = 'not_learned';
-          outcome.reason = learned?.reason ?? learned?.questions?.[0] ?? (learned?.crossCheck ? `数据手册提取的引脚与器件库符号没有对上（${learned.status}）。` : `入库没有成功（${learned?.status ?? '没有结果'}）。`);
+          outcome.reason = why;
         }
+        // What each candidate came to is kept when more than one was tried.
+        if (tried.length > 1) outcome.attempts = tried;
       } catch (error) {
         outcome.status = 'failed';
         outcome.reason = error.message;
@@ -123,7 +134,9 @@ function createDeviceLearner({
 function notFoundMessage(outcome) {
   const considered = outcome.candidates.map(candidate => `${candidate.supplierPart} ${candidate.title ?? ''}`.trim()).join('、') || '没有搜到候选';
   const reason = String(outcome.reason ?? '原因未知').replace(/[。.\s]+$/, '');
-  return `没有找到可用的“${outcome.need}”：${reason}。考虑过的候选：${considered}。请换一种可用器件能实现的方案，并把 part 改成 supplierPart；如果这个器件无可替代，就保留 need。`;
+  // The candidates are named so the model can see what exists, but none of them was learned: a real run took
+  // one of these numbers and filled it straight in, and lost a round to it.
+  return `没有找到可用的“${outcome.need}”：${reason}。考虑过的候选：${considered}。这些候选 Agent 都没有学会，不能把它们的编号直接填进 supplierPart；请放宽要求、换一种写法重新写 need，或者换一种用可用器件能实现的方案。如果这个器件无可替代，就保留 need。`;
 }
 
 module.exports = { createDeviceLearner, notFoundMessage };

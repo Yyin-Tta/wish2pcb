@@ -104,6 +104,23 @@ function loadLearnedDevices(directory = LEARNED_DIRECTORY) {
   });
 }
 
+/**
+ * Remember a learned part by what the user called it. The library names many a part by its part number alone
+ * ("3296W-1-103LF" for a trimming potentiometer), so a requirement that says "电位器" would not recognise the very
+ * part the Agent learned for it: a real run was asked to confirm a potentiometer it had just learned. The names
+ * are the words of the need the part was found for, which are the model's, so only those the requirement itself
+ * uses are kept.
+ */
+function nameLearnedDevice(entryFile, names) {
+  const file = path.isAbsolute(entryFile) ? entryFile : path.join(__dirname, '..', entryFile);
+  try {
+    const entry = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const kept = [...new Set([...(entry.userNames ?? []), ...names])];
+    if (kept.length === (entry.userNames ?? []).length) return;
+    fs.writeFileSync(file, `${JSON.stringify({ ...entry, userNames: kept }, null, 2)}\n`, 'utf8');
+  } catch { /* the entry stays as it is: the name is a help, not a condition */ }
+}
+
 /** Every device the Agent can reason about: audited built-in entries first, then learned, not-yet-audited ones. */
 function listKnownDevices(directory) {
   const audited = AUDITED_DEVICES.map(device => ({ supplierPart: device.supplierPart, name: device.name, functionIds: device.functionIds, review: 'audited' }));
@@ -179,5 +196,5 @@ function verifyLandPattern(landPattern, libraryPads, { toleranceMM = 0.05 } = {}
 
 module.exports = {
   AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533,
-  listKnownDevices, loadLearnedDevices, sizeI2cPullup, verifyLandPattern,
+  listKnownDevices, loadLearnedDevices, nameLearnedDevice, sizeI2cPullup, verifyLandPattern,
 };

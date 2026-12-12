@@ -8,7 +8,10 @@ const { randomUUID, createHash } = require('node:crypto');
 // Stages whose failure says something about the design; every other stage fails on the Agent, the CLI, or the account.
 const DESIGN_FAULT_STAGES = new Set(['placement_precheck', 'verify', 'pcb_placement', 'pcb_outline', 'pcb_route']);
 // Schematic DRC rules about where the Agent put the symbols, as opposed to rules about the circuit.
-const SHEET_DRAWING_RULES = new Set(['OBJECTOUTSIDESHEET', 'OVERLAPPIN']);
+// Violations that come from how the Agent itself placed and drew the symbols. A pin or wire end off the grid
+// (NETOBJECTONGRID) is one of them: a real run handed 19 of them to the model twice, and no other circuit would
+// have changed where the Agent puts its pins.
+const SHEET_DRAWING_RULES = new Set(['OBJECTOUTSIDESHEET', 'OVERLAPPIN', 'NETOBJECTONGRID']);
 
 function summarizeError(error, depth = 0) {
   if (!error || depth > 2) return null;

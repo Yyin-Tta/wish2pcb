@@ -56,6 +56,8 @@ function summarizeRun(result, { request, revision = null } = {}) {
       '制造输出未经电气、热、机械和库存签核，不可直接投板。',
       // A device the Agent learned from a datasheet has its pins checked against the library symbol, nothing more.
       ...(execution?.design?.unaudited?.length ? [`用到了未经工程复核的器件条目（引脚只与器件库符号核对过）：${execution.design.unaudited.join('、')}。`] : []),
+      // Passives from outside the basic library. The user put their loading fee and stock last (2026-12-11), so they are reported, not avoided.
+      ...(execution?.design?.passives?.some(part => part.partClass === 'extended') ? [(() => { const extended = execution.design.passives.filter(part => part.partClass === 'extended'); return `无源器件里有 ${extended.length} 个来自扩展库（${extended.map(part => part.ref).join('、')}）：贴片时可能有上料费，也可能缺货，投板前请核对。`; })()] : []),
     ],
   };
   if (execution?.reopenCheck?.performed === false) {

@@ -3,6 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const designer = require('../src/design-agent');
+const { PASSIVE_NEED, schematicLayout } = designer;
+const { createResponsesParser } = require('../src/openai-responses');
+const { loadLearnedDevices, nameLearnedDevice } = require('../src/device-knowledge');
 const { auditedCatalog, validateCircuit } = require('../src/design-agent');
 
 // The designer is being rebuilt around a model that designs and validators that feed errors back;
@@ -33,6 +36,29 @@ test('audited device knowledge carries the pin tables the circuit rules rely on'
   assert.deepEqual(learned({ outputCurrent: { milliamps: 3000, topic: '输出电流', source: '§1' } }).map(device => [device.outputCurrentMA, device.outputCurrentTopic]), [[3000, '输出电流']]);
   assert.deepEqual(learned({ outputCurrent: null }).map(device => device.outputCurrentMA), [null]);
   assert.deepEqual(learned({ outputCurrent: { milliamps: null, topic: '未给出', source: '§1' } }).map(device => device.outputCurrentMA), [null]);
+});
+
+// Two sensor modules of 2026-12-11 got their I²C on a two-pin plug with no ground in it, and nothing objected: a
+// rule cannot tell a signal plug from a jumper or a battery lead, so a connector without ground has to say which.
+test('a connector without ground has to say why it needs none', () => {
+  const catalog = [...CATALOG, { supplierPart: 'C20504437', name: 'B2B-PH-K-S', description: 'JST PH CONNECTOR', category: 'connector', supplyV: null, facts: [], pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }] }];
+  const board = (components, first, second, withoutGround = null) => {
+    const design = circuit();
+    design.components = components.map(component => structuredClone(component));
+    design.nets = [...new Set([...design.nets, first, second])];
+    design.components.push({ ref: 'J1', part: { supplierPart: 'C20504437', kind: null, value: null, package: null, need: null, withoutGround }, connections: [{ pin: '1', net: first }, { pin: '2', net: second }] });
+    return validateCircuit(design, catalog).errors.filter(error => /没有 GND|withoutGround/.test(error));
+  };
+  assert.deepEqual(board([LDO, CAP], '3V3', 'GND'), []);
+  const [asked] = board([LDO, CAP], 'SDA', 'SCL');
+  assert.match(asked, /^J1: 连接器上没有 GND。.*"two-wire" 或 "onboard"。$/);
+  assert.deepEqual(board([LDO, CAP], 'SDA', 'SCL', 'two-wire'), []);
+  assert.deepEqual(board([LDO, CAP], 'CS', 'VREG', 'onboard'), []);
+  // A reason that is not one of the two is no reason.
+  assert.deepEqual(board([LDO, CAP], 'BAT+', 'BATT-', 'battery').map(error => error.split('。')[0]), ['J1: withoutGround 只能是 "two-wire" 或 "onboard"', 'J1: 连接器上没有 GND']);
+  // Until a device with a ground pin is known, the ground is the net the instructions call GND.
+  assert.deepEqual(board([CAP], '3V3', 'GND'), []);
+  assert.equal(board([CAP], '3V3', 'VCC').length, 1);
 });
 
 test('circuit rules accept a sound design and name what is wrong in an unsound one', () => {
@@ -67,12 +93,27 @@ test('circuit rules accept a sound design and name what is wrong in an unsound o
   const onFiveVolt = circuit();
   onFiveVolt.components.push({ ref: 'U2', part: { supplierPart: 'C41349510', kind: null, value: null, package: null }, connections: [{ pin: '3', net: 'VIN' }] });
   assert.match(validateCircuit(onFiveVolt, CATALOG).errors.join('\n'), /U2: 引脚 3（3V3）接在 5 V 的 VIN 上，超出该器件的供电范围 3–3.6 V/);
+
+  // An output over a range is one rail with adjustableV. A real run of a boost module wrote its output net twice,
+  // once at each end of the range, and the design could not be compiled at all.
+  const twice = circuit();
+  twice.power.push({ net: 'VIN', voltageV: 24 });
+  assert.match(validateCircuit(twice, CATALOG).errors.join('\n'), /电源轨 VIN 在 power 里写了两次（5 V 和 24 V）；同一个网络只能有一条电源轨，电压可调的输出写一条，用 adjustableV: \[最低, 最高\] 表示范围。/);
+  const askew = circuit();
+  askew.power[0] = { net: 'VIN', voltageV: 12, adjustableV: [5, 9] };
+  assert.match(validateCircuit(askew, CATALOG).errors.join('\n'), /电源轨 VIN 的 adjustableV 要写成 \[最低, 最高\]（单位 V），标称电压 voltageV 在两者之间。/);
+  // What a device has to take on an adjustable rail is the top of the range.
+  const sweeping = circuit();
+  sweeping.power[0] = { net: 'VIN', voltageV: 4, adjustableV: [3.5, 6] };
+  sweeping.components.push({ ref: 'U2', part: { supplierPart: 'C41349510', kind: null, value: null, package: null }, connections: [{ pin: '3', net: 'VIN' }] });
+  assert.match(validateCircuit(sweeping, CATALOG).errors.join('\n'), /U2: 引脚 3（3V3）接在 4 V 的 VIN（可调到 6 V） 上，超出该器件的供电范围 3–3.6 V/);
 });
 
 // ---- The designer end to end, with a fake model and a fake lceda-pro -------------------------------------------------
 // Nothing here talks to a model or an EDA. The fake model answers from a queue, the fake lceda-pro answers from
 // the script named in the call, and the designer's own validators decide whether each answer stands.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { createDesigner } = require('../src/design-agent');
 const { validateDesignIr } = require('../src/design-ir');
@@ -107,6 +148,7 @@ function fakeEda(extraDevices = []) {
     return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value, logs: [], durationMs: 1 })) };
   } };
 }
+const NO_TEXT = Symbol('a response with no text in it');
 function fakeModel() {
   const inputs = [];
   let next = {};
@@ -116,9 +158,11 @@ function fakeModel() {
     fetchImpl: async (_url, init) => {
       const body = JSON.parse(init.body);
       const name = body.text.format.name;
-      inputs.push({ name, context: JSON.parse(body.input) });
+      inputs.push({ name, context: JSON.parse(body.input), instructions: body.instructions });
       const output = next[name].shift();
       if (!output) throw new Error(`the model was asked for ${name} with nothing queued`);
+      // What a service sends when the model spent itself before writing any text.
+      if (output === NO_TEXT) return new Response(JSON.stringify({ model: 'test-model', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [{ type: 'reasoning', summary: [] }] }), { status: 200 });
       return new Response(JSON.stringify({ model: 'test-model', output_text: JSON.stringify(output) }), { status: 200 });
     },
   };
@@ -331,14 +375,14 @@ test('a passive whose package comes with its dielectric is still selected, and a
   const byRef = Object.fromEntries(result.designPlan.components.map(component => [component.ref, component.supplierPart]));
   assert.deepEqual([byRef.C1, byRef.C2, byRef.C3], ['C19702', 'C14663', 'C14663']);
   assert.equal(model.inputs[0].context.passives.includes('|'), false); // the Agent's series spellings stay its own
-  assert.match(model.inputs[0].context.passives, /电容的 package 只填 0603 或 0805/);
+  assert.match(model.inputs[0].context.passives, /电容的 package 填 0402、0603、0805、1206、1210/);
 
   const bad = board();
   bad.components.find(component => component.ref === 'C1').part.package = 'X5R';
   model.enqueue({ wish2pcb_circuit: [bad] });
   const failed = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 1 })(REQUIREMENT, { requestText: REQUEST });
   assert.equal(failed.status, 'design_failed');
-  assert.match(failed.errors.join('\n'), /C1: 无法识别的封装“X5R”；package 只填封装尺寸，如 0603 或 0805/);
+  assert.match(failed.errors.join('\n'), /C1: 无法识别的封装“X5R”；package 只填封装尺寸，如 0402 或 0603 或 0805 或 1206/);
 });
 
 test('a PCB failure keeps the circuit: the layout is redone with the EDA errors and no passive is looked up again', async () => {
@@ -368,6 +412,12 @@ test('a question from the model goes to the user before anything is designed or 
   assert.equal(result.status, 'needs_clarification');
   assert.deepEqual(result.questions, ['这块板要输出多少伏？', 'x'.repeat(300)]);
   assert.equal(eda.calls.length, 0);
+  // "宽电压输入" names a range and no top. The top decides what the input capacitors and the freewheel diode must
+  // take, so it is asked for like an output voltage: a real run assumed 12 V and then claimed a range up to 55 V
+  // for a board whose input capacitors were rated 25 V.
+  assert.match(model.inputs[0].instructions, /需求说输入是宽电压或者一个电压范围，却没有说最高到多少时，也必须问用户最高输入电压是多少/);
+  // The design summary is what the user reads. A real run of a Chinese wish wrote it in English.
+  assert.match(model.inputs[0].instructions, /summary：设计说明，用中文写/);
 });
 
 test('a design that never passes is reported as such, and nothing is looked up while the circuit itself is wrong', async () => {
@@ -419,7 +469,8 @@ test('a device the catalog lacks is looked for and learned, and the model finish
     learn: async needs => {
       asked.push(needs);
       entries.push(LEARNED_ENTRY);
-      return needs.map(need => ({ need, queries: ['负载开关 SOT-23-5'], candidates: SWITCH_CANDIDATES, choice: SWITCH_CANDIDATES[0], onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: 'devices.local/C382319.json' }, status: 'learned', reason: null }));
+      // The entry path points where nothing is stored: these fakes must not touch the Agent's real learned devices.
+      return needs.map(need => ({ need, queries: ['负载开关 SOT-23-5'], candidates: SWITCH_CANDIDATES, choice: SWITCH_CANDIDATES[0], onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: 'never-written/C382319.json' }, status: 'learned', reason: null }));
     },
   });
 
@@ -442,11 +493,121 @@ test('a device the catalog lacks is looked for and learned, and the model finish
   assert.equal(validateDesignIr(result.designPlan).status, 'ready');
 });
 
+// A real run was told 55 V in. No basic capacitor takes that with the margin the Agent keeps, so the model wrote the
+// capacitors as devices to look for: the Agent learned a 100 V 1206 part that way, and the model put forty-seven of
+// them in. A resistor or capacitor comes from the basic library or not at all.
+test('a resistor or capacitor written as a device to look for is refused and never looked up', async () => {
+  const model = fakeModel();
+  const looked = [];
+  const needing = board();
+  needing.components.push({ ref: 'C9', part: { supplierPart: null, kind: null, value: null, package: null, need: '贴片陶瓷电容 100 nF，耐压 ≥100 V' }, connections: [] });
+  model.enqueue({ wish2pcb_circuit: [needing, needing] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke, maxRounds: 2, learn: async needs => { looked.push(needs); return []; } })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual(looked, []);
+  assert.deepEqual(result.learned, []);
+  assert.match(result.errors.join('\n'), /C9: 电阻和电容请按 kind、value、package 写，Agent 会到器件库里按规格选（基础库和扩展库都可以），不要写成 need/);
+  // A thermistor, a varistor, a light-dependent or an adjustable resistor asked for as a device is not a fixed one:
+  // it still goes to the library. The reference boards of the open-source set carry trimmers, a rotary potentiometer
+  // and a GL5506, and the first of these rules would have refused all three.
+  assert.deepEqual(['热敏电阻 10 kΩ NTC 0603', '压敏电阻', '可调电阻 3362 10 kΩ', '光敏电阻 GL5506', 'photoresistor', 'supercapacitor 1 F', 'NTC thermistor', 'Ceramic capacitor 100 nF', '贴片电阻 10 kΩ', 'resistor 10 kΩ'].map(need => PASSIVE_NEED.test(need)), [false, false, false, false, false, false, false, true, true, true]);
+});
+
+// A response with no text in it ended a real run of an LED lamp after six rounds of design. It is one failed round.
+test('a model response with no text in it is one failed round, not the end of the run', async () => {
+  const model = fakeModel();
+  model.enqueue({ wish2pcb_circuit: [NO_TEXT, board()], wish2pcb_layout: [layout(false)] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke })(REQUIREMENT, { requestText: REQUEST });
+  assert.equal(result.status, 'planned');
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt]), [['circuit', 1], ['circuit', 2], ['layout', 1]]);
+  assert.match(result.design.history[0].errors[0], /上一版没有读到有效的设计输出（不是有效的 JSON，或者响应里没有文本）/);
+  // Where the text cannot be done without, the requirement, the error says what the service did send.
+  const parser = createResponsesParser({ apiKey: 'k', model: 'm', fetchImpl: async () => new Response(JSON.stringify({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [{ type: 'reasoning' }] }), { status: 200 }) });
+  await assert.rejects(parser('x'), /模型响应缺少 output_text（status incomplete，max_output_tokens；output 里是 reasoning）。/);
+});
+
+// The library names many a part by its number alone. A real run of "an LED lamp dimmed by a potentiometer" learned
+// 3296W-1-103LF for the model's need "10 kΩ 电位器…", was then told that no bound device was named "电位器", and
+// asked the user to confirm a potentiometer. A part learned for a need that names the device the user asked for is
+// that device by name, in this run and in the runs after it.
+test('a device learned for a need that names the device the user asked for is recognised by that name', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wish2pcb-named-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const entryFile = path.join(directory, 'C382319.json');
+  fs.writeFileSync(entryFile, JSON.stringify({ schema: 'wish2pcb.device-knowledge', supplierPart: 'C382319', title: 'APT3205', manufacturerPart: 'APT3205', crossCheck: { status: 'match' }, knowledge: LEARNED_ENTRY.knowledge }));
+  const requirement = { ...REQUIREMENT, functions: [...REQUIREMENT.functions, { type: 'power_switch', count: 1, device: '负载开关' }] };
+  const model = fakeModel();
+  const withBinding = circuit => { circuit.bindings.functions.push({ index: 2, refs: ['U3'] }); return circuit; };
+  model.enqueue({ wish2pcb_circuit: [withBinding(withSwitch(describedSwitch())), withBinding(withSwitch(wiredSwitch()))], wish2pcb_layout: [switchLayout()] });
+  const result = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => loadLearnedDevices(directory),
+    learn: async needs => needs.map(need => ({ need, queries: ['负载开关 SOT-23-5'], candidates: SWITCH_CANDIDATES, choice: SWITCH_CANDIDATES[0], onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: entryFile, runId: null }, status: 'learned', reason: null })),
+  })(requirement, { requestText: REQUEST });
+
+  assert.equal(result.status, 'planned');
+  // The first round was refused for the switch's four pins to connect and for the name, which no device carried
+  // yet; the second passed, the learned switch now answering to the user's name.
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 5], ['circuit', 0], ['layout', 0]]);
+  assert.equal(result.designPlan.components.find(component => component.ref === 'U3').supplierPart, 'C382319');
+  assert.equal(model.inputs[1].context.catalog.find(device => device.supplierPart === 'C382319').description, 'APT3205；负载开关');
+  assert.deepEqual(JSON.parse(fs.readFileSync(entryFile, 'utf8')).userNames, ['负载开关']);
+  // A need that does not name the user's device gives the part no name.
+  fs.writeFileSync(entryFile, JSON.stringify({ schema: 'wish2pcb.device-knowledge', supplierPart: 'C382319', title: 'APT3205', crossCheck: { status: 'match' }, knowledge: LEARNED_ENTRY.knowledge }));
+  nameLearnedDevice(entryFile, []);
+  assert.equal('userNames' in JSON.parse(fs.readFileSync(entryFile, 'utf8')), false);
+  nameLearnedDevice(path.join(directory, 'C000000.json'), ['nothing']);
+
+  // A part the user named by its number is not given that name. A real run of "用 PW2162 做一个降压模块" had a
+  // TPS82130 learned for a need written for PW2162; naming that "PW2162" let a board without PW2162 pass.
+  const chipFile = path.join(directory, 'C123456.json');
+  const chipEntry = { ...BUCK_ENTRY, supplierPart: 'C123456', title: 'TPS82130' };
+  // The parts the second round needs are on disk, as learned parts are; the one learned in this run is written by the lookup.
+  for (const entry of [CONNECTOR_ENTRY, INDUCTOR_ENTRY]) fs.writeFileSync(path.join(directory, `${entry.supplierPart}.json`), JSON.stringify(entry));
+  const chip = { model: fakeModel(), needs: [], answer: needs => needs.map(need => {
+    fs.writeFileSync(chipFile, JSON.stringify(chipEntry));
+    return { need, queries: ['…'], candidates: [{ supplierPart: 'C123456', title: 'TPS82130' }], choice: { supplierPart: 'C123456', title: 'TPS82130' }, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: chipFile, runId: null }, status: 'learned', reason: null };
+  }) };
+  chip.model.enqueue({ wish2pcb_circuit: [powerBoard({ ref: 'U1', part: regulatorPart({ supplierPart: null, need: 'PW2162 降压稳压器，12 V 转 3.3 V' }), connections: [] }), powerBoard({ ...wiredBuck(), part: regulatorPart({ supplierPart: 'C123456' }) }, inductorPart())] });
+  // One design round, and the one the lookup earns: two rounds in all.
+  const substituted = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: chip.model.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => loadLearnedDevices(directory), maxRounds: 1, learn: async needs => { chip.needs.push(needs); return chip.answer(needs); } })({ ...NAMED_REQUIREMENT, functions: [{ type: 'regulated_power_supply', count: 1, device: 'PW2162' }] }, { requestText: POWER_REQUEST });
+  // The part learned for PW2162 is wired with its real pins, and still is not PW2162: the board is refused.
+  assert.deepEqual(chip.needs, [['PW2162 降压稳压器，12 V 转 3.3 V']]);
+  assert.equal(substituted.status, 'design_failed');
+  assert.match(substituted.errors.join('\n'), /需求“功能 0：regulated_power_supply（PW2162） × 1”没有满足：只有 0 个绑定器件的名称与“PW2162”相符，需要 1 个/);
+  assert.equal('userNames' in JSON.parse(fs.readFileSync(chipFile, 'utf8')), false);
+});
+
+// Every pin and wire end has to sit on the sheet's 5 mil grid. A row of unlike symbols adds up to half a mil, and
+// rounding the anchor to a whole mil left the pins off it: a real run of an LM2596 board (its pins at -55 and 50 mil)
+// lost two EDA attempts to 19 NETOBJECTONGRID warnings.
+test('every pin of every symbol lands on the sheet grid, whatever its row adds up to', () => {
+  const lm2596 = { partNumber: 'C1355634', symbolPins: [
+    { pinNumber: '1', pinName: 'VIN', side: 'left', x: -55, y: 20 }, { pinNumber: '2', pinName: 'Output', side: 'left', x: -55, y: 10 }, { pinNumber: '3', pinName: 'Ground', side: 'left', x: -55, y: 0 },
+    { pinNumber: '4', pinName: 'Feedback', side: 'left', x: -55, y: -10 }, { pinNumber: '5', pinName: 'ON#/OFF', side: 'left', x: -55, y: -20 }, { pinNumber: '6', pinName: 'Ground', side: 'right', x: 50, y: 0 },
+  ] };
+  // A symbol drawn off the grid altogether: its first pin sits 2 mil off where the grid would put it.
+  const shifted = { partNumber: 'C-SHIFT', symbolPins: [{ pinNumber: '1', pinName: 'A', side: 'left', x: -62, y: 0 }, { pinNumber: '2', pinName: 'K', side: 'right', x: 38, y: 0 }] };
+  const components = [
+    { ref: 'U1', part: { supplierPart: 'C1355634' }, connections: [] },
+    { ref: 'D1', part: { supplierPart: 'C-SHIFT' }, connections: [] },
+    ...['R1', 'R2', 'R3', 'R4'].map(ref => ({ ref, part: { supplierPart: null, kind: 'resistor' }, connections: [] })),
+  ];
+  const passives = new Map(['R1', 'R2', 'R3', 'R4'].map(ref => [ref, { supplierPart: 'C-RES' }]));
+  const placement = schematicLayout(components, [lm2596, shifted, { partNumber: 'C-RES', symbolPins: PASSIVE_PINS }], passives);
+  // The row is 705 mil wide, so its symbols start at x = 342.5 mil before there was a grid: 343 rounded put U1's
+  // pins at 288 and 393.
+  assert.ok(Object.values(placement).length === components.length);
+  for (const component of components) {
+    const pins = [lm2596, shifted, { partNumber: 'C-RES', symbolPins: PASSIVE_PINS }].find(device => device.partNumber === (passives.get(component.ref)?.supplierPart ?? component.part.supplierPart)).symbolPins;
+    for (const pin of pins) assert.deepEqual([(placement[component.ref].x + pin.x) % 5, (placement[component.ref].y + pin.y) % 5], [0, 0], `${component.ref}.${pin.pinNumber} at ${placement[component.ref].x + pin.x}, ${placement[component.ref].y + pin.y}`);
+  }
+});
+
 test('a device that cannot be had comes back to the model with the candidates that were considered, and a design that keeps needing it is reported', async () => {
   const model = fakeModel();
   const eda = fakeEda();
   const asked = [];
-  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(describedSwitch())] });
+  // Two rounds, and a third for the one lookup: after that the model is still describing the same part.
+  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(describedSwitch()), withSwitch(describedSwitch())] });
   const result = await createDesigner({
     sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, maxRounds: 2,
     learn: async needs => { asked.push(needs); return needs.map(need => ({ need, queries: ['负载开关'], candidates: [{ supplierPart: 'C1', title: 'buck A' }, { supplierPart: 'C2', title: 'buck B' }], choice: null, onboarding: null, status: 'not_found', reason: '候选的效率最高 95%' })); },
@@ -455,8 +616,9 @@ test('a device that cannot be had comes back to the model with the candidates th
   assert.equal(result.status, 'design_failed');
   assert.equal(result.stage, 'circuit');
   assert.equal(asked.length, 1);
-  assert.match(model.inputs[1].context.feedback.join('\n'), /U3: 没有找到可用的“5 V 电子负载开关，SOT-23-5”：候选的效率最高 95%。考虑过的候选：C1 buck A、C2 buck B。请换一种可用器件能实现的方案/);
+  assert.match(model.inputs[1].context.feedback.join('\n'), /U3: 没有找到可用的“5 V 电子负载开关，SOT-23-5”：候选的效率最高 95%。考虑过的候选：C1 buck A、C2 buck B。这些候选 Agent 都没有学会，不能把它们的编号直接填进 supplierPart/);
   assert.match(result.errors.join('\n'), /没有找到可用的/);
+  assert.equal(result.history.length, 3);
   assert.deepEqual(result.learned.map(outcome => [outcome.need, outcome.status, outcome.candidates.map(candidate => candidate.supplierPart)]), [[SWITCH_NEED, 'not_found', ['C1', 'C2']]]);
 
   // Without device learning there is nothing to look for, and the model is told that rather than left guessing.
@@ -472,10 +634,12 @@ test('a device that cannot be had comes back to the model with the candidates th
 const POWER_REQUEST = 'USB-C 供电，输出 3.3V 2A 的稳压板';
 const POWER_REQUIREMENT = { schemaVersion: 4, description: POWER_REQUEST, power: { inputVoltageV: null, outputVoltageV: [3.3], outputCurrentA: 2 }, constraints: {}, functions: [{ type: 'regulated_power_supply', count: 1, device: null }], connections: [] };
 const regulatorPart = extra => ({ supplierPart: 'C404027', kind: null, value: null, package: null, need: null, ...extra });
+// The board is a power module: its output has to come out somewhere, so a two-pin connector sits on 3V3.
+const outputSocket = () => ({ ref: 'J2', part: { supplierPart: 'C20504437', kind: null, value: null, package: null, need: null }, connections: [{ pin: '1', net: '3V3' }, { pin: '2', net: 'GND' }] });
 const powerBoard = (regulator, inductor = null) => ({
   summary: '把 5 V 降到 3.3 V', questions: [], power: [{ net: 'VBUS', voltageV: 5 }, { net: '3V3', voltageV: 3.3 }], nets: ['VBUS', '3V3', 'GND', ...(inductor ? ['SW'] : [])],
-  components: [regulator, passive('C1', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C2', 'capacitor', '10uF', '3V3', 'GND'), ...(inductor ? [inductor] : [])],
-  bindings: { functions: [{ index: 0, refs: ['U1', 'C1', 'C2', ...(inductor ? ['L1'] : [])] }], connections: [] },
+  components: [regulator, passive('C1', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C2', 'capacitor', '10uF', '3V3', 'GND'), ...(inductor ? [inductor] : []), outputSocket()],
+  bindings: { functions: [{ index: 0, refs: ['U1', 'C1', 'C2', ...(inductor ? ['L1'] : []), 'J2'] }], connections: [] },
 });
 const smallRegulator = () => ({ ref: 'U1', part: regulatorPart({}), connections: [{ pin: '1', net: 'VBUS' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'VBUS' }, { pin: '4', net: null }, { pin: '5', net: '3V3' }] });
 const describedRegulator = () => ({ ref: 'U1', part: regulatorPart({ supplierPart: null, need: '3.3 V 2 A 以上的同步降压稳压器' }), connections: [] });
@@ -490,12 +654,15 @@ const BUCK_ENTRY = { supplierPart: 'C123456', title: '3 A 同步降压', manufac
 const INDUCTOR_ENTRY = { supplierPart: 'C780210', title: 'SRN6045-4R7Y', manufacturerPart: 'SRN6045-4R7Y', crossCheck: { status: 'match' }, knowledge: {
   supplyV: null, category: 'inductor', pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [],
 } };
-const powerLayout = () => ({ outline: { left: 0, right: 1200, bottom: 0, top: 900 }, keepouts: [], placements: [{ ref: 'U1', x: 300, y: 450, rotation: 0 }, { ref: 'C1', x: 600, y: 450, rotation: 0 }, { ref: 'C2', x: 900, y: 450, rotation: 0 }, { ref: 'L1', x: 1000, y: 700, rotation: 0 }] });
+const CONNECTOR_ENTRY = { supplierPart: 'C20504437', title: 'JST PH CONNECTOR', manufacturerPart: 'B2B-PH-K-S', crossCheck: { status: 'match' }, knowledge: {
+  supplyV: null, category: 'connector', pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [],
+} };
+const powerLayout = () => ({ outline: { left: 0, right: 1200, bottom: 0, top: 900 }, keepouts: [], placements: [{ ref: 'U1', x: 300, y: 450, rotation: 0 }, { ref: 'C1', x: 600, y: 450, rotation: 0 }, { ref: 'C2', x: 900, y: 450, rotation: 0 }, { ref: 'L1', x: 1000, y: 700, rotation: 0 }, { ref: 'J2', x: 300, y: 750, rotation: 0 }] });
 
 test('a current the user asked for sends a too-small regulator back, and the device learned in its place is checked against it', async () => {
   const model = fakeModel();
   const eda = fakeEda();
-  const entries = [];
+  const entries = [CONNECTOR_ENTRY];
   model.enqueue({ wish2pcb_circuit: [powerBoard(smallRegulator()), powerBoard(describedRegulator()), powerBoard(wiredBuck(), describedInductor()), powerBoard(wiredBuck(), inductorPart())], wish2pcb_layout: [powerLayout()] });
   const result = await createDesigner({
     sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => entries,
@@ -503,23 +670,152 @@ test('a current the user asked for sends a too-small regulator back, and the dev
       const entry = need.includes('电感') ? INDUCTOR_ENTRY : BUCK_ENTRY;
       entries.push(entry);
       const candidate = { supplierPart: entry.supplierPart, title: entry.title };
-      return { need, queries: ['…'], candidates: [candidate], choice: candidate, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: `devices.local/${entry.supplierPart}.json`, runId: null }, status: 'learned', reason: null };
+      return { need, queries: ['…'], candidates: [candidate], choice: candidate, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: `never-written/${entry.supplierPart}.json`, runId: null }, status: 'learned', reason: null };
     }),
   })(POWER_REQUIREMENT, { requestText: POWER_REQUEST });
 
   assert.equal(result.status, 'planned');
-  // Each learned part comes back with its pins to connect, and the inductor leaves SW with one pin until it is wired.
-  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 7], ['circuit', 3, 3], ['circuit', 4, 0], ['layout', 1, 0]]);
+  // Each learned part comes back with its pins to connect; VBUS is left with one pin until the regulator is wired,
+  // and SW with one pin until the inductor is.
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 6], ['circuit', 3, 3], ['circuit', 4, 0], ['layout', 1, 0]]);
   // The 500 mA regulator was refused for the user's 2 A, by name; the model then asked for a bigger part.
   assert.match(result.design.history[0].errors[0], /需求“输出电流 2 A”没有满足：3V3：U1 的输出电流 500 mA，不到 2 A。/);
   assert.match(model.inputs[1].context.feedback.join('\n'), /需求“输出电流 2 A”没有满足/);
   // The parts learned in its place show the model what they are and deliver, and the same check passes through the inductor.
   assert.deepEqual(model.inputs[3].context.catalog.filter(device => ['C123456', 'C780210'].includes(device.supplierPart)).map(device => [device.category, device.outputCurrentMA ?? null]), [['power_supply', 3000], ['inductor', null]]);
-  assert.deepEqual(result.design.requirementChecks.checks.map(check => [check.id, check.ok]), [['functions[0]', true], ['power.输出电压', true], ['power.输出电流', true]]);
+  assert.deepEqual(result.design.requirementChecks.checks.map(check => [check.id, check.ok]), [['functions[0]', true], ['power.输出电压', true], ['power.输出电流', true], ['power.输出引出', true]]);
   assert.match(result.design.requirementChecks.checks[2].evidence, /^3V3：U1 的输出电流 3000 mA$/);
   assert.deepEqual([result.design.devices.U1.pinKinds['4'], result.design.devices.L1.category], ['other', 'inductor']);
   assert.equal(result.designPlan.components.find(component => component.ref === 'U1').supplierPart, 'C123456');
 });
+
+// "输出 5–24 V 可调" is one rail. A real run of a boost module wrote its output net twice and could not be compiled;
+// had it been, its capacitors would have been chosen for the nominal voltage instead of the top of the range.
+const POT_ENTRY = { supplierPart: 'C58159', title: '3362P-1-103LF', manufacturerPart: '3362P-1-103LF', crossCheck: { status: 'match' }, knowledge: {
+  supplyV: null, category: 'other', pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }, { number: '3', name: '3', kind: 'other' }], facts: [],
+} };
+const ADJUSTABLE_REQUIREMENT = { schemaVersion: 4, description: '输出电压可调的稳压模块', power: { inputVoltageV: null, outputVoltageV: [5, 24], outputCurrentA: null, adjustableOutputV: { min: 5, max: 24 } }, functions: [{ type: 'adjustable_power_supply', count: 1, device: null }], connections: [], constraints: {} };
+const adjustableBoard = capacitor => ({
+  summary: '输出 5–24 V 可调', questions: [], power: [{ net: 'VBUS', voltageV: 5 }, { net: 'VOUT', voltageV: 12, adjustableV: [5, 24] }], nets: ['VBUS', 'VOUT', 'GND'],
+  components: [
+    { ...smallRegulator(), connections: smallRegulator().connections.map(connection => (connection.net === '3V3' ? { ...connection, net: 'VOUT' } : connection)) },
+    { ref: 'RV1', part: { supplierPart: 'C58159', kind: null, value: null, package: null }, connections: [{ pin: '1', net: 'VOUT' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'GND' }] },
+    capacitor,
+    { ref: 'J1', part: { supplierPart: 'C20504437', kind: null, value: null, package: null }, connections: [{ pin: '1', net: 'VOUT' }, { pin: '2', net: 'GND' }] },
+  ],
+  bindings: { functions: [{ index: 0, refs: ['U1', 'RV1', 'C1', 'J1'] }], connections: [] },
+});
+const adjustableLayout = () => ({ outline: { left: 0, right: 1400, bottom: 0, top: 1000 }, keepouts: [], placements: [{ ref: 'U1', x: 200, y: 400, rotation: 0 }, { ref: 'RV1', x: 600, y: 400, rotation: 0 }, { ref: 'C1', x: 1000, y: 400, rotation: 0 }, { ref: 'J1', x: 200, y: 800, rotation: 0 }] });
+
+test('an adjustable output is one rail: both of its ends are checked on it, it needs an adjusting part, and its capacitors take the top of the range', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  // A 25 V capacitor on an output that rises to 24 V is refused: the margin is kept against 24 V, not the 12 V nominal.
+  const tooLow = passive('C1', 'capacitor', '10uF', 'VOUT', 'GND');
+  model.enqueue({ wish2pcb_circuit: [adjustableBoard({ ...tooLow, part: { ...tooLow.part, package: '0805' } }), adjustableBoard(passive('C1', 'capacitor', '100nF', 'VOUT', 'GND'))], wish2pcb_layout: [adjustableLayout()] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => [CONNECTOR_ENTRY, POT_ENTRY] })(ADJUSTABLE_REQUIREMENT, { requestText: '升压模块，输出 5–24 V 可调' });
+
+  assert.equal(result.status, 'planned');
+  assert.match(result.design.history[0].errors.join('\n'), /C1: 选不到 0805 10 µF（耐压 ≥ 48 V） 的无源器件/);
+  // The 5 V end of the range is answered by the adjustable output, not by the 5 V input rail, and it is brought out once.
+  assert.deepEqual(result.design.requirementChecks.checks.map(check => [check.id, check.ok]), [['functions[0]', true], ['power.输出电压', true], ['power.输出可调', true], ['power.输出引出', true]]);
+  assert.deepEqual(result.design.requirementChecks.checks.slice(1).map(check => check.evidence), ['VOUT（可调 5–24 V，4 个引脚）、VOUT（可调 5–24 V，4 个引脚）', 'VOUT：可调 5–24 V，由 RV1 调节', 'VOUT：J1']);
+
+  // The same board with a fixed divider where the adjusting part should be: the rail claims a range nothing adjusts.
+  const fixed = fakeModel();
+  const fixedPot = { ...POT_ENTRY, supplierPart: 'C777777', title: '0603WAF1002T5E', manufacturerPart: '0603WAF1002T5E' };
+  const withoutAdjuster = adjustableBoard(passive('C1', 'capacitor', '100nF', 'VOUT', 'GND'));
+  withoutAdjuster.components[1].part.supplierPart = 'C777777';
+  fixed.enqueue({ wish2pcb_circuit: [withoutAdjuster, withoutAdjuster], wish2pcb_layout: [adjustableLayout()] });
+  const refused = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: fixed.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => [CONNECTOR_ENTRY, fixedPot], maxRounds: 2 })(ADJUSTABLE_REQUIREMENT, { requestText: '升压模块，输出 5–24 V 可调' });
+  assert.equal(refused.status, 'design_failed');
+  assert.match(refused.errors.join('\n'), /需求“输出电压 5–24 V 可调”没有满足：VOUT：可调 5–24 V，但这条电源轨和稳压器的网络上没有可调的器件（电位器）/);
+});
+
+// A real run spent all five design rounds on three parts it had to learn first (the chip, a diode, the diode
+// again at a lower voltage) and failed with the diode's two pins still to connect. A round that only went to the
+// library for a device earns one more round, up to twice the usual number.
+test('rounds spent looking for devices the catalog lacked do not use up the design rounds', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const entries = [CONNECTOR_ENTRY];
+  model.enqueue({ wish2pcb_circuit: [powerBoard(smallRegulator()), powerBoard(describedRegulator()), powerBoard(wiredBuck(), describedInductor()), powerBoard(wiredBuck(), inductorPart())], wish2pcb_layout: [powerLayout()] });
+  const result = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => entries, maxRounds: 3,
+    learn: async needs => needs.map(need => {
+      const entry = need.includes('电感') ? INDUCTOR_ENTRY : BUCK_ENTRY;
+      entries.push(entry);
+      const candidate = { supplierPart: entry.supplierPart, title: entry.title };
+      return { need, queries: ['…'], candidates: [candidate], choice: candidate, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: `never-written/${entry.supplierPart}.json`, runId: null }, status: 'learned', reason: null };
+    }),
+  })(POWER_REQUIREMENT, { requestText: POWER_REQUEST });
+
+  // Four circuit rounds for a limit of three: two of them went to the library.
+  assert.equal(result.status, 'planned');
+  assert.deepEqual(result.design.history.filter(round => round.stage === 'circuit').map(round => round.attempt), [1, 2, 3, 4]);
+
+  // The credit is bounded: a limit of one gives two rounds for that one lookup, and no further, because asking
+  // for the same part again earns nothing.
+  const stubborn = fakeModel();
+  stubborn.enqueue({ wish2pcb_circuit: [powerBoard(describedRegulator()), powerBoard(describedRegulator()), powerBoard(describedRegulator())] });
+  const lookups = [];
+  const exhausted = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: stubborn.fetchImpl, invoke: eda.invoke, learnedDevices: () => [CONNECTOR_ENTRY], maxRounds: 1,
+    learn: async needs => { lookups.push(needs); return needs.map(need => ({ need, queries: ['…'], candidates: [{ supplierPart: 'C999999', title: 'too small' }], choice: null, onboarding: null, status: 'not_found', reason: '输出电流只有 500 mA' })); },
+  })(POWER_REQUIREMENT, { requestText: POWER_REQUEST });
+  assert.equal(exhausted.status, 'design_failed');
+  assert.deepEqual(exhausted.history.map(round => round.attempt), [1, 2]);
+  assert.deepEqual(lookups, [['3.3 V 2 A 以上的同步降压稳压器']]);
+});
+
+// The first wish of the open-source set named a part, "用 MP4560 做…". The model asked at once whether it could use
+// another part, and for MP4560's datasheet, though the Agent had not been to the library for it once. A user is
+// asked about a named part only after the Agent has looked for it.
+const MP4560_ENTRY = { ...BUCK_ENTRY, supplierPart: 'C40133', title: 'MP4560', manufacturerPart: 'MP4560DN-LF-Z' };
+const askingAtOnce = question => ({ ...powerBoard(smallRegulator()), summary: '', components: [], bindings: { functions: [], connections: [] }, questions: [question] });
+const wantingMP4560 = () => powerBoard({ ref: 'U1', part: regulatorPart({ supplierPart: null, need: 'MP4560 降压稳压器' }), connections: [] });
+const withMP4560 = () => powerBoard({ ...wiredBuck(), part: regulatorPart({ supplierPart: 'C40133' }) }, inductorPart());
+const NAMED_REQUIREMENT = { ...POWER_REQUIREMENT, functions: [{ type: 'regulated_power_supply', count: 1, device: 'MP4560' }] };
+const designerThat = lookup => createDesigner({
+  sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: lookup.model.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => lookup.entries,
+  learn: async needs => { lookup.needs.push(needs); return lookup.answer(needs); },
+});
+
+test('a question about a named part reaches the user only after the Agent has been to the library for it', async () => {
+  const found = { model: fakeModel(), entries: [CONNECTOR_ENTRY, INDUCTOR_ENTRY], needs: [], answer: needs => needs.map(need => { lookupLearned(found.entries, MP4560_ENTRY); return learnedOutcome(need, MP4560_ENTRY); }) };
+  found.model.enqueue({ wish2pcb_circuit: [askingAtOnce('器件库中没有 MP4560，可以改用库内的 TPS562201 吗？或者请提供 MP4560 的器件资料。'), wantingMP4560(), withMP4560()], wish2pcb_layout: [powerLayout()] });
+  const result = await designerThat(found)(NAMED_REQUIREMENT, { requestText: POWER_REQUEST });
+
+  assert.equal(result.status, 'planned');
+  // The question did not go to the user: it went back to the model with the order to ask the Agent for the part first.
+  assert.match(result.design.history[0].errors[0], /点名器件“MP4560”还没有让 Agent 到器件库找过，现在不要问用户/);
+  assert.match(found.model.inputs[1].context.feedback.join('\n'), /写成 need/);
+  assert.deepEqual(found.needs, [['MP4560 降压稳压器']]);
+  assert.equal(result.designPlan.components.find(component => component.ref === 'U1').supplierPart, 'C40133');
+  assert.match(result.design.requirementChecks.checks[0].evidence, /U1/);
+
+  // Once the Agent has looked and the library has nothing usable, the user is asked.
+  const none = { model: fakeModel(), entries: [CONNECTOR_ENTRY], needs: [], answer: needs => needs.map(need => ({ need, queries: ['MP4560'], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '器件库里没有搜到候选。' })) };
+  none.model.enqueue({ wish2pcb_circuit: [askingAtOnce('器件库中没有 MP4560，可以改用库内的 TPS562201 吗？'), wantingMP4560(), askingAtOnce('MP4560 在器件库里找不到，可以换成别的降压芯片吗？')] });
+  const asked = await designerThat(none)(NAMED_REQUIREMENT, { requestText: POWER_REQUEST });
+  assert.equal(asked.status, 'needs_clarification');
+  assert.deepEqual(asked.questions, ['MP4560 在器件库里找不到，可以换成别的降压芯片吗？']);
+  assert.deepEqual(none.needs, [['MP4560 降压稳压器']]);
+});
+
+// A real run of an LED lamp wrote its potentiometer as a need and asked the user about the lamp's supply in the same
+// output. The gate sent it back four times without ever searching for the need, and the design ran out of rounds.
+test('a need and a question in the same output: the need is looked for first, then the question goes to the user', async () => {
+  const both = { model: fakeModel(), entries: [CONNECTOR_ENTRY], needs: [], answer: needs => needs.map(need => ({ need, queries: ['MP4560'], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '器件库里没有搜到候选。' })) };
+  both.model.enqueue({ wish2pcb_circuit: [{ ...wantingMP4560(), questions: ['台灯的输入电源是多少伏？'] }, askingAtOnce('可以用别的降压芯片吗？')] });
+  const result = await designerThat(both)(NAMED_REQUIREMENT, { requestText: POWER_REQUEST });
+  assert.equal(result.status, 'needs_clarification');
+  assert.deepEqual(both.needs, [['MP4560 降压稳压器']]);
+  assert.deepEqual(result.questions, ['台灯的输入电源是多少伏？']);
+  assert.match(result.learned[0].reason, /没有搜到候选/);
+});
+const lookupLearned = (entries, entry) => { if (!entries.includes(entry)) entries.push(entry); };
+const learnedOutcome = (need, entry) => ({ need, queries: ['…'], candidates: [{ supplierPart: entry.supplierPart, title: entry.title }], choice: { supplierPart: entry.supplierPart, title: entry.title }, onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: `never-written/${entry.supplierPart}.json`, runId: null }, status: 'learned', reason: null });
 
 // ---- Revisions -----------------------------------------------------------------------------------------------------
 // The board a run delivered, as the next revision starts from it.

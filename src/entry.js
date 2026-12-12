@@ -58,7 +58,7 @@ function finishRun({ kind, request, options, result, failure, rounds, user, deli
 
   const summary = summarizeRun(result, { request: kind === 'revision' ? { original: revision.request, revision: request } : request, revision });
   // A replay that was asked something the recording does not hold says so here instead of improvising an answer.
-  summary.dialogue = dialogue ? { rounds: dialogue.rounds, ...(dialogue.mismatches?.length ? { replayMismatches: dialogue.mismatches } : {}) } : null;
+  summary.dialogue = dialogue ? { rounds: dialogue.rounds, ...(dialogue.userModel ? { userModel: dialogue.userModel } : {}), ...(dialogue.mismatches?.length ? { replayMismatches: dialogue.mismatches } : {}) } : null;
   process.stdout.write(`${JSON.stringify({ ...summary, record }, null, 2)}\n`);
   if (result.status === 'manufacturing_exported') return;
   process.exitCode = result.status === 'needs_clarification' && !user ? 3 : 2;

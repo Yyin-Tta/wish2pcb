@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { candidateNames, capacitanceCode, resistanceCode, selectPassives } = require('../src/passive-selection');
+const { candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice } = require('../src/passive-selection');
 const { placementIssues, rectangleGap } = require('../src/placement-check');
 const { routableNets, validateDesignIr } = require('../src/design-ir');
 
@@ -32,13 +32,21 @@ const ready = components => validateDesignIr(withPcb(components)).status === 're
 test('Passive part numbers follow the library naming rules and a part is chosen only when every attribute matches', () => {
   assert.equal(resistanceCode(10000), '1002');
   assert.equal(resistanceCode(4700), '4701');
-  assert.equal(resistanceCode(47), null);
+  // Three significant digits and a multiplier, a letter below one volt's worth of ohms: 0805W8F470JT5E is 47 Ω,
+  // 1206W4F200LT5E is the 0.2 Ω sense resistor of a battery protection board, and 0603WAF0000T5E is a jumper.
+  assert.deepEqual([47, 178, 1, 0.3, 0.02, 0, 2200000].map(resistanceCode), ['470J', '1780', '100K', '300L', '200M', '0000', '2204']);
+  assert.deepEqual([candidateNames({ kind: 'resistor', ohms: 0.3, package: '0805' }), candidateNames({ kind: 'resistor', ohms: 0, package: '0402' }), candidateNames({ kind: 'resistor', ohms: 10000, package: '1206' })], [['0805W8F300LT5E'], ['0402WGF0000TCE'], ['1206W4F1002T5E']]);
+  assert.equal(parseOhms('300mΩ'), 0.3);
   assert.equal(capacitanceCode(100000), '104');
   assert.equal(capacitanceCode(1000000), '105');
   assert.deepEqual(candidateNames({ kind: 'resistor', ohms: 10000, package: '0603' }), ['0603WAF1002T5E']);
-  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 1000000, package: '0603' }), ['CC0603KRX7R9BB105', 'CL10A105KB8NNNC', 'CL10A105KP8NNNC']); // every series known for the package
-  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 10000000, package: '0805' }), ['CL21A106KAYNNNE']); // 10 µF, the ESP32-C3 decoupling the Agent could not select before
-  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 100000, package: '1206' }), []);
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 1000000, package: '0603' }), ['CC0603KRX7R9BB105', 'CL10A105KB8NNNC', 'CL10A105KP8NNNC', 'CL10C105JB8NNNC', 'CL10B105KB8NNNC', '0603B105K500NT', 'CL10A105KO8NNNC', '0603B105K101NT']); // every series known for the package
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 10000000, package: '0805' }), ['CL21A106KAYNNNE', 'CC0805KRX7R9BB106', '0805B106K500NT', '0805B106K101NT']); // 10 µF, the ESP32-C3 decoupling the Agent could not select before
+  // 1 nF in 0603 is a basic part only in a series added on 2026-12-11; the series known before hold it as extended parts.
+  assert.ok(candidateNames({ kind: 'capacitor', pF: 1000, package: '0603' }).includes('CL10B102KB8NNNC'));
+  assert.ok(candidateNames({ kind: 'capacitor', pF: 10000, package: '0603' }).includes('0603B103K500NT'));
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 100000, package: '1206' }), ['1206B104K500NT', '1206B104K250NT', '1206B104K101NT']); // 1206 is asked for by name since 2026-12-11 (7 reference boards use it)
+  assert.deepEqual(candidateNames({ kind: 'capacitor', pF: 100000, package: '1210' }), []); // only the family spells 1210
 
   const spec = { ref: 'R4', kind: 'resistor', ohms: 10000, package: '0603' };
   const good = { supplierPart: 'C25804', name: '0603WAF1002T5E', manufacturerPart: '0603WAF1002T5E', manufacturer: 'UNI-ROYAL', attributes: { Value: '10kΩ', Tolerance: '±1%', 'Supplier Footprint': '0603', 'JLCPCB Part Class': 'Basic Part' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] };
@@ -46,10 +54,13 @@ test('Passive part numbers follow the library naming rules and a part is chosen 
   const extended = { ...good, supplierPart: 'C-y', attributes: { ...good.attributes, 'JLCPCB Part Class': 'Extended Part' } };
   const [chosen] = selectPassives([spec], [{ ref: 'R4', candidates: [wrongValue, extended, good] }]);
   assert.equal(chosen.status, 'selected');
-  assert.equal(chosen.supplierPart, 'C25804');
-  assert.deepEqual(chosen.considered.map(item => item.reasons.length), [1, 1, 0]);
+  // Both the extended and the basic part satisfy the spec: the basic one is preferred, never required. On 2026-12-11 the
+  // user set the order of priorities: meet the requirement first, loading fee and stock last.
+  assert.deepEqual([chosen.supplierPart, chosen.partClass, chosen.considered.map(item => item.reasons.length)], ['C25804', 'basic', [1, 0, 0]]);
+  const [onlyExtended] = selectPassives([spec], [{ ref: 'R4', candidates: [wrongValue, extended] }]);
+  assert.deepEqual([onlyExtended.status, onlyExtended.supplierPart, onlyExtended.partClass], ['selected', 'C-y', 'extended']);
   assert.equal(selectPassives([spec], [{ ref: 'R4', candidates: [wrongValue] }])[0].status, 'no_match');
-  assert.equal(selectPassives([spec], [])[0].status, 'no_match'); // no known series covers the spec
+  assert.equal(selectPassives([spec], [])[0].status, 'no_match'); // the library gave nothing for it
 
   // A library record without manufacturer data, as the live library returns for 10 µF 0603 X5R: rejected, and the
   // reasons name what is missing instead of comparing against an unspecified minimum voltage.
@@ -58,6 +69,16 @@ test('Passive part numbers follow the library naming rules and a part is chosen 
   assert.equal(capacitor.status, 'no_match');
   assert.ok(capacitor.considered[0].reasons.includes('耐压未知'));
   assert.ok(!capacitor.considered[0].reasons.some(reason => reason.includes('undefined')));
+});
+
+// A real run lost a circuit round to "10µF": the model had copied the micro sign out of the chip's datasheet facts.
+test('a value written with the micro sign, or without the ohm sign, is read like 10uF and 10kΩ; anything else is still refused', () => {
+  // Compared in whole pF and whole ohms: 10 × 1e-6 is not exactly 1e-5 in floating point, and neither side rounds.
+  const pF = value => Math.round(parseFarads(value) * 1e12);
+  assert.deepEqual(['10uF', '10µF', '10μF', '10UF', ' 10 µF ', '100nF', '100pF', '1F'].map(pF), [1e7, 1e7, 1e7, 1e7, 1e7, 1e5, 100, 1e12]);
+  assert.deepEqual(['10kΩ', '10k', '4.7K', '1M', '0', '330Ω'].map(value => Math.round(parseOhms(value))), [1e4, 1e4, 4.7e3, 1e6, 0, 330]);
+  for (const unreadable of [undefined, '', 'about 10uF', '10uF 10%', '10 µF ±10%', 'x10uF']) assert.equal(parseFarads(unreadable), null, String(unreadable));
+  for (const unreadable of [undefined, '', 'R4', '1R0', '10k 1%', '10kΩ 1%', '100n']) assert.equal(parseOhms(unreadable), null, String(unreadable));
 });
 
 // The library returned C15850 on 2026-12-10 as a real basic 10 µF 0805 whose library name carries the LCSC number
@@ -73,7 +94,10 @@ test('a real basic part whose library name ends in its LCSC number is selectable
   assert.equal(chosen.status, 'selected');
   assert.equal(chosen.supplierPart, 'C15850');
   assert.ok(chosen.considered[0].reasons.includes('不是带厂商信息的真实料号'));
-  assert.ok(chosen.considered[1].reasons.includes('不是基础库器件（Extended Part）'));
+  // The extended twin satisfies the spec as well; with only it to choose from it is selected and reported as extended.
+  assert.deepEqual([chosen.considered[1].reasons, chosen.partClass], [[], 'basic']);
+  const [extendedOnly] = selectPassives([spec], [{ ref: 'C5', candidates: library.slice(0, 2) }]);
+  assert.deepEqual([extendedOnly.status, extendedOnly.supplierPart, extendedOnly.partClass], ['selected', 'C2922480', 'extended']);
 
   // The designer does not name a dielectric: any X-class MLCC is fine, Y5V is not.
   const tenVolt = { ...library[2], supplierPart: 'C19702', name: 'CL10A106KP8NNNC', manufacturerPart: 'CL10A106KP8NNNC', attributes: { ...library[2].attributes, 'Voltage Rating': '10V', 'Supplier Footprint': '0603' } };
@@ -86,6 +110,83 @@ test('a real basic part whose library name ends in its LCSC number is selectable
   const [tooLow] = selectPassives([{ ref: 'C7', kind: 'capacitor', pF: 10000000, package: '0603', minVoltageV: 11 }], [{ ref: 'C7', candidates: [tenVolt] }]);
   assert.equal(tooLow.status, 'no_match');
   assert.ok(tooLow.considered[0].reasons.includes('耐压 10V 低于 11 V'));
+
+  // 100 pF in 0603 is a basic part only in C0G, which is as stable as an X-class MLCC.
+  const c0g = { supplierPart: 'C1653', name: 'CL10C101JB8NNNC', manufacturerPart: 'CL10C101JB8NNNC', manufacturer: 'SAMSUNG(三星)', attributes: { Value: '100pF', Tolerance: '±5%', 'Voltage Rating': '50V', 'Temperature Coefficient': 'C0G', 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': '0603' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] };
+  assert.equal(selectPassives([{ ref: 'C8', kind: 'capacitor', pF: 100, package: '0603', minVoltageV: 6.6 }], [{ ref: 'C8', candidates: [c0g] }])[0].status, 'selected');
+});
+
+// Each of these values cost a design round before: the model asked for it and only then learned that the basic
+// library does not hold it. It is now told what the basic library holds, and where to go when nothing can be had.
+// On 2026-12-11 the user set the order: meet the requirement first, the loading fee and the stock of extended parts
+// last. So an extended part is used whenever a basic one does not satisfy the spec, and only a real dead end goes
+// back to the user.
+test('the model is told which passive values the basic library holds, and what to do when nothing in the library fits', () => {
+  const hint = describeAvailable();
+  for (const value of ['15 kΩ', '47 kΩ', '22 nF（50 V）', '1 µF（50 V）', '10 µF（10 V）', '10 µF（25 V）']) assert.ok(hint.includes(value), value);
+  for (const value of ['16 kΩ', '150 nF', '22 µF']) assert.ok(!hint.includes(value), value);
+  const advice = spec => unavailableAdvice({ minVoltageV: 6.6, ...spec });
+  assert.match(advice({ kind: 'resistor', ohms: 16000, package: '0603' }), /器件库里没有找到 16 kΩ 的 0603 电阻；最接近的基础库阻值是 15 kΩ 和 18 kΩ/);
+  // Below 100 Ω is selectable since 2026-12-11 (the 0.2 Ω and 0.3 Ω sense resistors of the reference boards), so it is
+  // reported like any other value that was not found, with the unchecked power rating named.
+  assert.match(advice({ kind: 'resistor', ohms: 68, package: '0603' }), /器件库里没有找到 68 Ω 的 0603 电阻；最接近的基础库阻值是 100 Ω。请换一个阻值或封装，电阻的功率 Agent 没有核对/);
+  assert.match(advice({ kind: 'resistor', ohms: 4700, package: '2010' }), /只会在 0402、0603、0805、1206 里选电阻/);
+  assert.match(advice({ kind: 'capacitor', pF: 150000, package: '0603' }), /器件库里没有找到 150 nF、耐压不低于 6\.6 V 的 0603 电容（基础库和扩展库都找了）。.*最接近的基础库容值是 100 nF 和 1 µF/);
+  assert.match(advice({ kind: 'capacitor', pF: 22e6, package: '0805' }), /最接近的基础库容值是 10 µF/);
+  assert.match(advice({ kind: 'capacitor', pF: 10e6, package: '0603', minVoltageV: 20 }), /基础库里有 10 µF（10 V），耐压不到它所接网络要求的 20 V；扩展库里也没有找到耐压够的/);
+  // A value the library is known to hold that it did not return is not reported as absent from the library.
+  assert.match(advice({ kind: 'resistor', ohms: 10000, package: '0603' }), /器件库这次没有返回 10 kΩ 的基础库电阻/);
+  assert.match(advice({ kind: 'capacitor', pF: 100000, package: '0603' }), /基础库里按记录有 100 nF（50 V），这次器件库没有返回/);
+  // Asked on 2026-12-11, name by name: 1.1 kΩ is an extended part, so it is not offered as a basic value.
+  assert.ok(!describeAvailable().includes('1.1 kΩ'));
+  assert.match(advice({ kind: 'resistor', ohms: 1100, package: '0603' }), /器件库里没有找到 1\.1 kΩ 的 0603 电阻；最接近的基础库阻值是 1 kΩ 和 1\.2 kΩ/);
+  // Twice 55 V is more than the library holds for a 1 µF 0805 at any class. Lowering the voltage is then the only
+  // thing left, and it is the user's to lower: two real runs offered relaxations the Agent cannot honour.
+  const tooHigh = advice({ kind: 'capacitor', pF: 1e6, package: '0805', minVoltageV: 110 });
+  assert.match(tooHigh, /器件库里没有找到 1 µF、耐压不低于 110 V 的 0805 电容（基础库和扩展库都找了）。请换一个容值或封装，或者用几只耐压够的小容值并联。.*是用户说的就不能降，请在 questions 里告诉用户，请用户降低这个电压/);
+  assert.ok(!/放宽/.test(tooHigh));
+});
+
+// A capacitor outside the series known is asked for by the name of the family that spells out package, dielectric,
+// voltage and value: asked for "CC0805X7R100V104" on 2026-12-11, the library returned that family's 100 nF 100 V 0805
+// parts and nothing else. A search by value and voltage ("100nF 100V 0805") came back with entries carrying no attributes.
+test('a capacitor is searched for in that family when the series known cannot cover it, and again when they cover it but gave nothing', () => {
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 4.7e6, package: '0805', minVoltageV: 72 }), ['CC0805X7R100V475', 'CC0805X5R100V475']);
+  // Every class up to 50 V: 22 µF in 0805 sits in the 25 V class, and a real run was told it was not to be had.
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 22e6, package: '0805', minVoltageV: 6.6 }), ['10', '16', '25', '50'].flatMap(volts => ['X7R', 'X5R'].map(dielectric => `CC0805${dielectric}${volts}V226`)));
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 1e7, package: '1210', minVoltageV: 6.6 }).slice(0, 2), ['CC1210X7R10V106', 'CC1210X5R10V106']);
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 15, package: '0603', minVoltageV: 6.6, dielectric: 'C0G' }), []); // no code spells 15 pF
+  assert.deepEqual(familyQueries({ kind: 'resistor', ohms: 1100, package: '0603' }), []);
+  assert.match(describeFamily(), /1210：25 V 到 47 µF、50 V 到 10 µF、100 V 到 2\.2 µF/);
+
+  // The library is a fake that answers by candidate name and by family query.
+  const calls = [];
+  const part = (supplierPart, manufacturerPart, attributes) => ({ supplierPart, name: manufacturerPart, manufacturerPart, manufacturer: 'ACME', symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }], attributes });
+  const library = {
+    CC0603KRX7R9BB104: part('C14663', 'CC0603KRX7R9BB104', { Value: '100nF', 'Voltage Rating': '50V', 'Temperature Coefficient': 'X7R', 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': '0603' }),
+    '0603WAF1101T5E': part('C22764', '0603WAF1101T5E', { Value: '1.1kΩ', Tolerance: '±1%', 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': '0603' }),
+    CC0805X7R50V475: part('C54916818', 'CC0805X7R50V475KN', { Value: '4.7uF', 'Voltage Rating': '50V', 'Temperature Coefficient': 'X7R', 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': '0805' }),
+    // The 0.3 Ω sense resistor of the PT4115 lamp of the open-source set, as the library spells it.
+    '0805W8F300LT5E': part('C247157', '0805W8F300LT5E', { Value: '300mΩ', Tolerance: '±1%', 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': '0805' }),
+  };
+  const invoke = (_executable, args) => {
+    const input = JSON.parse(args[args.indexOf('--args') + 1]);
+    calls.push(input.parts);
+    const parts = input.parts.map(item => ({ ref: item.ref, candidates: [...(item.candidates ?? []), ...(item.queries ?? [])].filter(term => library[term]).map(term => library[term]) }));
+    return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value: { readOnly: true, parts }, logs: [], durationMs: 1 })) };
+  };
+  const specs = [
+    { ref: 'C1', kind: 'capacitor', pF: 100000, package: '0603', minVoltageV: 6.6 }, // a series covers it and answers by name
+    { ref: 'C2', kind: 'capacitor', pF: 4.7e6, package: '0805', minVoltageV: 48 }, // a series covers it, no name answers: the family is asked
+    { ref: 'R3', kind: 'resistor', ohms: 1100, package: '0603' }, // a value only the extended library holds
+    { ref: 'R4', kind: 'resistor', ohms: 0.3, package: '0805' }, // below 100 Ω, spelled with a letter for the multiplier
+    { ref: 'R5', kind: 'resistor', ohms: 10000, package: '2010' }, // nothing can be asked for it
+  ];
+  const selection = selectPassivesFromLibrary(specs, { sessionId: 'session-1', executable: 'fake-lceda-pro', invoke });
+  // One call for everything that can be asked for, then one for the capacitor nothing named satisfied.
+  assert.deepEqual(calls.map(parts => parts.map(item => [item.ref, item.candidates.length, (item.queries ?? []).length])), [[['C1', 8, 0], ['C2', 4, 0], ['R3', 1, 0], ['R4', 1, 0]], [['C2', 4, 2]]]);
+  assert.deepEqual(selection.parts.map(item => [item.ref, item.status, item.supplierPart, item.partClass]), [['C1', 'selected', 'C14663', 'basic'], ['C2', 'selected', 'C54916818', 'extended'], ['R3', 'selected', 'C22764', 'extended'], ['R4', 'selected', 'C247157', 'extended'], ['R5', 'no_match', null, null]]);
+  assert.equal(selection.status, 'no_match');
 });
 
 test('Placement pre-check compares real library footprints: spacing between components and pads inside the board', () => {
@@ -123,4 +224,15 @@ test('Design IR validation: structure, PCB section, keepouts, and the antenna ru
   const crowded = antenna({});
   crowded.pcb.placements.R1 = { x: 500, y: 400, rotation: 0 }; // inside the module's antenna reach
   assert.match(validateDesignIr(crowded).errors.join(' '), /R1 lies inside the antenna reach of U3/);
+});
+
+// A board can have no power rail of its own: a run of an encoder module (an encoder, two resistors and a header)
+// ended on the rule that demanded one.
+test('a board with no power rail of its own is a valid design', () => {
+  const passive = withPcb([resistorPart('R1', 'A', 'B'), resistorPart('R2', 'B', 'C'), resistorPart('R3', 'C', 'A')], {
+    placements: { R1: { x: 200, y: 200, rotation: 0 }, R2: { x: 400, y: 200, rotation: 0 }, R3: { x: 600, y: 200, rotation: 0 } },
+  });
+  passive.nets = ['A', 'B', 'C'].map(name => ({ name, kind: 'signal' }));
+  passive.rails = [];
+  assert.equal(validateDesignIr(passive).status, 'ready', JSON.stringify(validateDesignIr(passive)));
 });

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { ACTION_CONTRACTS, createEdaActions } = require('./eda-actions');
-const { createResponsesParser } = require('./openai-responses');
+const { createResponsesParser, uploadForRecognition } = require('./openai-responses');
 const { createEdaRun, runPreflight, sha256 } = require('./eda-run');
 const { withClarifications } = require('./agent');
 
@@ -59,63 +59,69 @@ const DATASHEET_SCHEMA = {
 
 const DATASHEET_INSTRUCTIONS = [
   '你是 wish2pcb 的器件知识提取器。附件是器件数据手册，另一段输入 JSON 里的 librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对，提取一律以数据手册为准。',
-  '按 JSON Schema 输出：documentTitle；manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管，含整流、稳压、肖特基和 LED）、other；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；power 只用于器件自身的供电输入引脚（VIN、VCC、VDD 这类），经电容接到开关节点的自举引脚（BST、BOOT、VBST 这类）记 other；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；outputCurrent：这个器件能向外提供的最大连续电流，稳压器和 DC-DC 是输出电流、充电 IC 是充电电流，单位 mA，topic 用简短的中文写这个数的叫法（如“输出电流”“充电电流”），source 注明章节或表号；器件不是电源类器件（负载、连接器、电感、二极管），或者数据手册没有给出这个数时 outputCurrent 整个填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
+  '按 JSON Schema 输出：documentTitle；manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片、LED）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管：整流、稳压、肖特基、开关二极管；发光二极管归 load）、other；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；power 只用于器件自身的供电输入引脚（VIN、VCC、VDD 这类），经电容接到开关节点的自举引脚（BST、BOOT、VBST 这类）记 other；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；outputCurrent：这个器件能向外提供的最大连续电流，稳压器和 DC-DC 是输出电流、充电 IC 是充电电流，单位 mA，topic 用简短的中文写这个数的叫法（如“输出电流”“充电电流”），source 注明章节或表号；器件不是电源类器件（负载、连接器、电感、二极管），或者数据手册没有给出这个数时 outputCurrent 整个填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
   '只依据文档内容，不要用常识补充；文档没有的信息填 null 或空数组。只输出 JSON。',
 ].join('\n');
 
-/** Let the provider recognise the PDF layout; fall back to local pdftotext when the provider has no file API. */
-async function uploadForRecognition({ pdf, baseUrl, apiKey, fetchImpl }) {
-  const failures = [];
-  for (const purpose of ['rich_layout_recognition', 'user_data']) {
-    const form = new FormData();
-    form.append('purpose', purpose);
-    form.append('file', new Blob([pdf], { type: 'application/pdf' }), 'datasheet.pdf');
-    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/files`, { method: 'POST', headers: { Authorization: `Bearer ${apiKey}` }, body: form, signal: AbortSignal.timeout(120000) });
-    const payload = await response.json().catch(() => ({}));
-    if (response.ok && payload.id) return { fileId: payload.id, purpose };
-    failures.push(`${purpose}: HTTP ${response.status} ${payload.error?.message ?? ''}`.trim());
-  }
-  throw new Error(`文件上传失败（${failures.join('；')}）`);
-}
-
+// A PDF goes to the provider for layout recognition through uploadForRecognition (the model adapter), which also
+// hands a datasheet to a spare service that way; local pdftotext is the fallback when the provider has no file API.
 function pdftotext(pdfPath) {
   const child = spawnSync('pdftotext', ['-layout', pdfPath, '-'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
   return child.status === 0 && child.stdout.length > 200 ? child.stdout : null;
 }
 
-async function extractKnowledge({ pdf, pdfPath, symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs }) {
+// The datasheet as the message part that holds a file: an uploaded file by its id, or the PDF itself when nothing was uploaded.
+const filePart = (pdf, fileId) => ({ type: 'input_file', ...(fileId ? { file_id: fileId } : { file_data: `data:application/pdf;base64,${pdf.toString('base64')}`, filename: 'datasheet.pdf' }) });
+
+async function extractKnowledge({ pdf, pdfPath, symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api = process.env.OPENAI_API ?? 'responses', thinking = process.env.OPENAI_THINKING ?? null }) {
   const ask = JSON.stringify({ note: 'librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对。', librarySymbolPins: symbolPins });
-  const parser = { apiKey, model, baseUrl, fetchImpl, timeoutMs, schema: DATASHEET_SCHEMA, schemaName: 'device_knowledge', instructions: DATASHEET_INSTRUCTIONS };
+  const parser = { apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking, schema: DATASHEET_SCHEMA, schemaName: 'device_knowledge', instructions: DATASHEET_INSTRUCTIONS };
   let method = 'provider-file-recognition';
   let input;
   let fileId = null;
-  try {
+  if (api === 'chat') {
+    // A chat-completions service takes the datasheet itself in the message. Asked on 2026-12-11, the GLM service read
+    // a datasheet PDF from a data URL, had no working file upload, and no /responses route at all.
+    method = 'provider-file-in-message';
+    input = () => [{ role: 'user', content: [filePart(pdf, null), { type: 'input_text', text: ask }] }];
+  } else try {
     fileId = (await uploadForRecognition({ pdf, baseUrl, apiKey, fetchImpl })).fileId;
-    input = () => [{ role: 'user', content: [{ type: 'input_file', file_id: fileId }, { type: 'input_text', text: ask }] }];
+    input = () => [{ role: 'user', content: [filePart(pdf, fileId), { type: 'input_text', text: ask }] }];
   } catch (error) {
     const text = pdftotext(pdfPath);
     if (!text) throw new Error(`${error.message}；本机也没有可用的 pdftotext`);
     method = 'pdftotext';
     input = () => `${ask}\n\ndatasheetText:\n${text.slice(0, 300000)}`;
   }
-  const parsed = await createResponsesParser({ ...parser, input })('');
+  // A number two pins share is no pin number: a real extraction (2026-12-11) numbered all sixteen pins of a CD4511
+  // "name", and the entry passed the cross-check through its alias rule. The model is asked again once, then refused.
+  const repeatedNumbers = pins => [...new Set((pins ?? []).map(pin => String(pin.number)).filter((number, index, all) => all.indexOf(number) !== index))];
+  let parsed = await createResponsesParser({ ...parser, input })('');
+  let repeated = repeatedNumbers(parsed.requirements?.pins);
+  if (repeated.length) {
+    parsed = await createResponsesParser({ ...parser, input, instructions: `${DATASHEET_INSTRUCTIONS}\n上一次输出没有通过确定性校验：引脚编号重复（${repeated.join('、')}）；number 必须是数据手册里每个引脚自己的编号（如 1、2、3，或 A1、EPAD 这样的焊盘号），每个引脚都不相同。请修正后重新输出，仍然只输出 JSON。` })('');
+    repeated = repeatedNumbers(parsed.requirements?.pins);
+  }
+  if (repeated.length) throw new Error(`数据手册提取出的引脚编号重复（${repeated.join('、')}），Agent 不能用它做器件知识`);
+  // The service that answered may be a spare the adapter uploaded the datasheet to.
+  if (parsed.model.fileBy === 'upload') method = 'provider-file-recognition';
   return { knowledge: parsed.requirements, model: parsed.model, method, fileId };
 }
 
 /** Ask once about exactly the pins missing from the first extraction (datasheets often describe the die pad apart from the pin table). */
-async function reconcilePins({ fileId, pins, apiKey, model, baseUrl, fetchImpl, timeoutMs }) {
+async function reconcilePins({ fileId, pdf, pins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api = process.env.OPENAI_API ?? 'responses', thinking = process.env.OPENAI_THINKING ?? null }) {
   const parsed = await createResponsesParser({
-    apiKey, model, baseUrl, fetchImpl, timeoutMs,
+    apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking,
     schema: { type: 'object', additionalProperties: false, required: ['pins'], properties: { pins: { type: 'array', items: DATASHEET_SCHEMA.properties.pins.items } } },
     schemaName: 'device_pins_reconcile',
     instructions: '附件是器件数据手册。只针对输入列出的引脚编号作答：数据手册确实描述了该焊盘时，输出它的 number、name、kind、function；否则不输出该编号。不要输出其他引脚，不要用常识补充。只输出 JSON。',
-    input: () => [{ role: 'user', content: [{ type: 'input_file', file_id: fileId }, { type: 'input_text', text: JSON.stringify({ missingFromExtraction: pins, note: '这些引脚在器件库符号里存在，但上一次没有从数据手册引脚表里提取到；数据手册常把中心焊盘或散热焊盘单独描述。' }) }] }],
+    input: () => [{ role: 'user', content: [filePart(pdf, fileId), { type: 'input_text', text: JSON.stringify({ missingFromExtraction: pins, note: '这些引脚在器件库符号里存在，但上一次没有从数据手册引脚表里提取到；数据手册常把中心焊盘或散热焊盘单独描述。' }) }] }],
   })('');
   return (parsed.requirements?.pins ?? []).filter(pin => pins.some(item => item.number === String(pin.number)));
 }
 
 /** Download the datasheet PDF behind a URL (the library link is an HTML page that embeds the PDF) or read a local file. */
-async function fetchDatasheet(source, fetchImpl = fetch) {
+async function loadDatasheet(source, fetchImpl = fetch) {
   if (!/^https?:\/\//i.test(source)) {
     const bytes = fs.readFileSync(source);
     if (!isPdf(bytes)) throw new Error(`${source} 不是 PDF 文件`);
@@ -141,6 +147,22 @@ async function fetchDatasheet(source, fetchImpl = fetch) {
   }
   if (!isPdf(bytes)) throw new Error(`页面里没有找到 PDF`);
   return { url, bytes, sha256: sha256(bytes) };
+}
+
+/**
+ * The datasheet page now and then comes back without its PDF: a real run was refused PT4115B89E's datasheet at
+ * one address and got it from the same address a few minutes later. A page with no PDF is asked for twice more.
+ */
+async function fetchDatasheet(source, fetchImpl = fetch, pause = ms => new Promise(resolve => setTimeout(resolve, ms))) {
+  if (/^https?:\/\//i.test(source)) {
+    for (let attempt = 0; ; attempt += 1) {
+      try { return await loadDatasheet(source, fetchImpl); } catch (error) {
+        if (attempt >= 2 || !/页面里没有找到 PDF/.test(error.message)) throw error;
+        await pause(2000);
+      }
+    }
+  }
+  return loadDatasheet(source, fetchImpl);
 }
 
 const normalizePart = value => String(value ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -193,19 +215,32 @@ function crossCheckPins(extractedPins, symbolPins, footprintPads = []) {
   };
   const extraInDatasheet = numbers.filter(number => extracted.has(number) && !library.has(number));
   const aliases = extraInDatasheet.map(number => ({ datasheet: number, library: libraryNumberFor(extracted.get(number)) })).filter(alias => alias.library);
-  const missingInLibrary = extraInDatasheet.filter(number => !aliases.some(alias => alias.datasheet === number)).sort();
-  const nameMismatches = numbers.filter(number => extracted.has(number) && library.has(number) && !samePinName(extracted.get(number).name, library.get(number).pinName))
+  // A pin the datasheet connects to nothing need not be on the symbol: a 16-pin USB-C receptacle's datasheet lists
+  // the positions its symbol does not have, and a fuller second extraction of that part was refused for them.
+  const unconnected = pin => pin?.kind === 'nc' || normalizePinName(pin?.name ?? '') === 'NC';
+  const extra = extraInDatasheet.filter(number => !aliases.some(alias => alias.datasheet === number));
+  const missingInLibrary = extra.filter(number => !unconnected(extracted.get(number))).sort();
+  const unconnectedOnlyInDatasheet = extra.filter(number => unconnected(extracted.get(number))).sort();
+  // A symbol that names a pin only by its number ("9" for the exposed pad of MP4560) gives no name to compare, so
+  // the datasheet's name stands. Counting that as a mismatch made a common part impossible to learn.
+  const unnamedInLibrary = numbers.filter(number => library.has(number) && normalizePinName(library.get(number).pinName) === String(number)).sort();
+  const nameMismatches = numbers.filter(number => extracted.has(number) && library.has(number) && !unnamedInLibrary.includes(number) && !samePinName(extracted.get(number).name, library.get(number).pinName))
     .sort().map(number => ({ number, datasheet: extracted.get(number).name, library: library.get(number).pinName }));
   return {
     datasheetPinCount: extracted.size,
     libraryPinCount: library.size,
     missingInDatasheet,
     missingInLibrary,
+    unconnectedOnlyInDatasheet,
     aliases,
+    unnamedInLibrary,
     nameMismatches,
     status: missingInDatasheet.length || missingInLibrary.length ? 'mismatch' : nameMismatches.length ? 'partial' : 'match',
   };
 }
+
+/** An entry already stored for a part, or null when there is none that can be read. */
+const readEntry = file => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
 
 const brief = device => ({ supplierPart: device.supplierPart, title: device.title, manufacturer: device.manufacturer, manufacturerPart: device.manufacturerPart, pinCount: device.symbolPins?.length ?? 0, padCount: device.footprintPads?.length ?? 0 });
 
@@ -225,6 +260,9 @@ function createDeviceOnboarder({
   model = process.env.OPENAI_MODEL,
   baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
   timeoutMs = 180000,
+  api = process.env.OPENAI_API ?? 'responses',
+  thinking = process.env.OPENAI_THINKING ?? null,
+  datasheetPause,
   now = () => new Date(),
 } = {}) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) {
@@ -275,7 +313,7 @@ function createDeviceOnboarder({
       const source = datasheet ?? device.datasheet;
       try {
         if (!source) throw new Error('器件库没有提供数据手册链接');
-        document = await fetchDatasheet(source, fetchImpl);
+        document = await fetchDatasheet(source, fetchImpl, datasheetPause);
       } catch (error) {
         record.datasheetError = `${source ?? '无链接'}：${error.message}`;
         persistRecord();
@@ -292,7 +330,7 @@ function createDeviceOnboarder({
 
       let extraction;
       try {
-        extraction = await extractKnowledge({ pdf: document.bytes, pdfPath, symbolPins: device.symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs });
+        extraction = await extractKnowledge({ pdf: document.bytes, pdfPath, symbolPins: device.symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking });
       } catch (error) {
         record.extractionError = error.message;
         persistRecord();
@@ -304,16 +342,36 @@ function createDeviceOnboarder({
       // Datasheets often describe the center or thermal pad apart from the pin table: ask once about exactly those.
       let pins = extraction.knowledge.pins;
       let crossCheck = crossCheckPins(pins, device.symbolPins, device.footprintPads);
-      if (crossCheck.missingInDatasheet.length && !crossCheck.missingInLibrary.length && !crossCheck.nameMismatches.length && extraction.fileId) {
+      // The datasheet can be asked about again when the service holds it as an uploaded file, or carries it in every message.
+      if (crossCheck.missingInDatasheet.length && !crossCheck.missingInLibrary.length && !crossCheck.nameMismatches.length && (extraction.fileId || api === 'chat')) {
         try {
           const found = await reconcilePins({
-            fileId: extraction.fileId, apiKey, model, baseUrl, fetchImpl, timeoutMs,
+            fileId: extraction.fileId, pdf: document.bytes, apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking,
             pins: crossCheck.missingInDatasheet.map(number => ({ number, libraryName: device.symbolPins.find(pin => pin.pinNumber === number).pinName })),
           });
           pins = [...pins, ...found];
           crossCheck = { ...crossCheckPins(pins, device.symbolPins, device.footprintPads), reconciled: found.map(pin => String(pin.number)) };
           record.extraction.knowledge.pins = pins;
         } catch { /* the first extraction stands and the mismatch is reported */ }
+      }
+      // Those pins are left out of the entry as well: there is nothing on the symbol for the model to connect.
+      pins = pins.filter(pin => !crossCheck.unconnectedOnlyInDatasheet.includes(String(pin.number)));
+      const entryPath = path.join(learnedDirectory, `${device.supplierPart}.json`);
+      // What is learned has to line up with the library symbol. A second extraction that does not must not push out
+      // an entry that does: the Type-C receptacle, learned a second time, came out with pins the symbol lacks, and
+      // the part fell out of what the Agent knows.
+      const standing = crossCheck.status === 'match' ? null : readEntry(entryPath);
+      if (standing?.crossCheck?.status === 'match') {
+        record.keptEntry = path.relative(REPO_ROOT, entryPath).replaceAll(path.sep, '/');
+        return finish('learned', {
+          device: brief(device),
+          datasheet: record.datasheet,
+          extraction: record.extraction,
+          crossCheck,
+          entryPath: record.keptEntry,
+          kept: '这次提取的引脚与库里的符号没有对上；已有的条目是对得上的，原样保留',
+          review: standing.review?.status ?? 'auto',
+        });
       }
       const entry = {
         schema: 'wish2pcb.device-knowledge',
@@ -330,7 +388,6 @@ function createDeviceOnboarder({
         provenance: { extractedAt: now().toISOString(), method: extraction.method, model: extraction.model, runDirectory },
         review: { status: crossCheck.status === 'match' ? 'auto' : 'needs_review', note: 'Agent 自动提取并与器件库符号引脚交叉核对；未经工程审核，不能作为电气签核。' },
       };
-      const entryPath = path.join(learnedDirectory, `${device.supplierPart}.json`);
       fs.mkdirSync(learnedDirectory, { recursive: true });
       fs.writeFileSync(entryPath, `${JSON.stringify(entry, null, 2)}\n`);
       record.crossCheck = crossCheck;
