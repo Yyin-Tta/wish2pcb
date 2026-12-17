@@ -91,7 +91,7 @@ test('a second model service answers when the first cannot, and stays first for 
   const first = await parse('x');
   assert.equal(first.model.provider, 'spare.test');
   assert.deepEqual(calls, ['https://primary.test/v1/chat/completions', 'https://spare.test/v1/responses']);
-  assert.match(notes[0], /主模型 glm-test 没能应答（模型 API HTTP 402: Insufficient Balance），这次由备用模型 deepseek-test 应答/);
+  assert.match(notes[0], /主模型 glm-test 没能应答（模型 API HTTP 402: Insufficient Balance），hardware_requirements 这次由备用模型 deepseek-test 应答；接下来十分钟先用备用模型。$/);
   // Within the hold the spare is asked first, and the primary is not tried at all.
   calls.length = 0;
   await parse('x');
@@ -101,6 +101,54 @@ test('a second model service answers when the first cannot, and stays first for 
   spareFirstFor(0);
   calls.length = 0;
   await parse('x');
+  assert.deepEqual(calls, ['https://primary.test/v1/chat/completions']);
+  spareFirstFor(0);
+});
+
+// A failure that passes by itself is waited out where it happened, before any other service is asked: on 2026-12-12
+// the primary service was rate-limited whenever much was asked of it at once, and every such failure ended a run that
+// had been going for minutes. The waits are the Agent's own; the pauses are the test's.
+test('a failure that passes by itself is tried again after a wait, and one that will not pass is not', async () => {
+  const calls = [];
+  const notes = [];
+  const waits = [];
+  let failures = 1;
+  const services = { apiKey: 'k', model: 'glm-test', baseUrl: 'https://primary.test/v1', api: 'chat', fallback: { apiKey: 'k2', model: 'deepseek-test', baseUrl: 'https://spare.test/v1', api: 'responses', thinking: null }, note: message => notes.push(message), retryDelays: [15000, 30000], pause: async milliseconds => { waits.push(milliseconds); } };
+  const retrying = createResponsesParser({ ...services, fetchImpl: async url => {
+    calls.push(url);
+    if (failures-- > 0) return new Response(JSON.stringify({ error: { message: '请求频率已受到限制' } }), { status: 429 });
+    return chatAnswer(PARSED)();
+  } });
+  const parsed = await retrying('x');
+  // Asked again after the first wait and answered by the primary; the spare was not asked, and the record says how many tries it took.
+  assert.deepEqual([parsed.model.provider, parsed.model.retried ?? null, calls, waits], ['primary.test', 1, ['https://primary.test/v1/chat/completions', 'https://primary.test/v1/chat/completions'], [15000]]);
+  assert.match(notes[0], /^主模型 glm-test 这次没能应答（模型 API HTTP 429: 请求频率已受到限制），15 秒后重试。$/);
+  // Out of waits, the failure stands: one call per wait and the last one.
+  calls.length = 0;
+  waits.length = 0;
+  await assert.rejects(createResponsesParser({ ...services, fallback: null, fetchImpl: async url => { calls.push(url); return new Response(JSON.stringify({ error: { message: '请求频率已受到限制' } }), { status: 429 }); } })('x'), error => error.message === '模型 API HTTP 429: 请求频率已受到限制');
+  assert.deepEqual([calls.length, waits], [3, [15000, 30000]]);
+  // A balance is not a failure that passes: one try, then the spare.
+  calls.length = 0;
+  await assert.rejects(createResponsesParser({ ...services, fetchImpl: async url => { calls.push(url); return limited(); } })('x'), /Insufficient Balance；备用模型也没能应答：模型 API HTTP 402: Insufficient Balance/);
+  assert.equal(calls.length, 2);
+});
+
+// A primary that timed out on every try is not known to be down: the spare answers that one call and nothing more.
+// Ten minutes of the spare after each timeout used up the spare's balance on the night of 2026-12-11.
+test('a timeout of the primary hands one call to the spare and does not make the spare first', async () => {
+  const calls = [];
+  const notes = [];
+  let slow = true;
+  const parse = createResponsesParser({ apiKey: 'k', model: 'glm-test', baseUrl: 'https://primary.test/v1', api: 'chat', fallback: { apiKey: 'k2', model: 'deepseek-test', baseUrl: 'https://spare.test/v1', api: 'responses', thinking: null }, note: message => notes.push(message), schemaName: 'wish2pcb_circuit', retryDelays: [],
+    fetchImpl: async url => { calls.push(url); if (url.startsWith('https://primary.test')) { if (slow) throw new Error('The operation was aborted due to timeout'); return chatAnswer(PARSED)(); } return okResponse(PARSED)(); } });
+  assert.equal((await parse('x')).model.provider, 'spare.test');
+  assert.deepEqual(calls, ['https://primary.test/v1/chat/completions', 'https://spare.test/v1/responses']);
+  assert.match(notes[0], /主模型 glm-test 没能应答（The operation was aborted due to timeout），wish2pcb_circuit 这次由备用模型 deepseek-test 应答。$/);
+  // The next call goes to the primary first, and when it answers the spare is not asked.
+  slow = false;
+  calls.length = 0;
+  assert.equal((await parse('x')).model.provider, 'primary.test');
   assert.deepEqual(calls, ['https://primary.test/v1/chat/completions']);
 });
 
