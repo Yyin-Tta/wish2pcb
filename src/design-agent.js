@@ -1,11 +1,12 @@
 'use strict';
 
+const fs = require('node:fs');
 const { createResponsesParser } = require('./openai-responses');
-const { AUDITED_DEVICES, loadLearnedDevices, nameLearnedDevice } = require('./device-knowledge');
+const { AUDITED_DEVICES, REVIEWED_ENTRIES, knownEntries, nameLearnedDevice } = require('./device-knowledge');
 const { compileExpectedNetlist, routableNets, validateDesignIr } = require('./design-ir');
 const { checkRequirements, describeRequirements, mentions } = require('./requirements');
-const { CAPACITOR_SERIES, RESISTOR_SERIES, describeAvailable, describeFamily, parseFarads, parseOhms, selectPassivesFromLibrary, unavailableAdvice } = require('./passive-selection');
-const { placementIssues, padRectangles } = require('./placement-check');
+const { CAPACITOR_SERIES, ELECTROLYTIC, RESISTOR_SERIES, describeAvailable, describeFamily, parseFarads, parseOhms, selectPassivesFromLibrary, unavailableAdvice } = require('./passive-selection');
+const { placementIssues, padRectangles, rectangleGap, outsideOutline } = require('./placement-check');
 const { readLibraryFootprints } = require('./footprint-verification');
 const { diffDesigns, diffPlacement, scopeErrors } = require('./revision');
 const { createDeviceLearner, notFoundMessage } = require('./device-learning');
@@ -15,6 +16,17 @@ const CAPACITOR_VOLTAGE_MARGIN = 2; // MLCCs lose capacitance under DC bias: rat
 const LAYOUT_CLEARANCE_MIL = 30; // spacing the layout itself must keep between pads of different components
 const EDGE_MARGIN_MIL = 20;
 const ANTENNA_KEEPOUT_MIN_MIL = 380;
+// How close a decoupling capacitor, or a part that serves one device, has to be to that device; how far a
+// temperature or humidity sensor has to be from what heats up. Nearest pads to nearest pads.
+const NEAR_MIL = 300;
+const APART_MIL = 400;
+// One grid step of slack either way: a connector set 399 mil from what it has to keep 400 from cost a run a round.
+const PROXIMITY_TOLERANCE_MIL = 5;
+// The Agent brings a part next to its device when the model set it down up to this many reaches away; farther, the model moves it.
+const GATHER_LIMIT_FACTOR = 3;
+// From this layout round on, pairs the model declared itself are let through unmet; in the last round every relation is.
+const LENIENT_FROM_ROUND = 3;
+const HEATING_CATEGORIES = Object.freeze(['power_supply', 'charger']);
 // The default schematic sheet, measured against its DRC on 2026-12-10: about 1170 x 800 mil, and a symbol's
 // bounding box reaches 10-30 mil beyond its pin ends. Pin ends, lead wires included, stay inside this box.
 const SHEET = Object.freeze({ left: 40, right: 1120, bottom: 40, top: 770, centreX: 580 });
@@ -37,7 +49,7 @@ function auditedCatalog() {
   return [
     {
       supplierPart: esp.supplierPart, name: esp.name, description: 'ESP32-C3 Wi-Fi / 蓝牙模组（4 MB flash，内置 USB Serial/JTAG）',
-      category: 'load',
+      category: 'load', heats: true,
       supplyV: { min: esp.supply.minV, max: esp.supply.maxV },
       pins: Object.entries(esp.pins).map(([number, signal]) => ({ number, name: signal, kind: espKind(signal), ...(signal === 'EN' ? { mustConnect: true } : {}) })),
       facts: [
@@ -53,7 +65,7 @@ function auditedCatalog() {
     },
     {
       supplierPart: sht.supplierPart, name: sht.name, description: 'SHT30 I2C 温湿度传感器（DFN-8 带central pad）',
-      category: 'load',
+      category: 'load', sensesTemperature: true,
       supplyV: { min: sht.supply.minV, max: sht.supply.maxV },
       pins: Object.entries(sht.pins).map(([number, rule]) => ({ number, name: rule.name, kind: shtKind[rule.name], ...(['ADDR', 'R'].includes(rule.name) ? { mustConnect: true } : {}) })),
       facts: [
@@ -64,24 +76,31 @@ function auditedCatalog() {
       ],
     },
     // What the regulator is known to deliver, from its datasheet: a current the user asks for is checked against it.
-    { supplierPart: ldo.supplierPart, name: ldo.name, description: ldo.description, category: 'power_supply', supplyV: ldo.inputV, pins: ldo.pins.map(pin => ({ ...pin })), facts: [], outputCurrentMA: ldo.currentMA, outputCurrentTopic: '输出电流' },
+    { supplierPart: ldo.supplierPart, name: ldo.name, description: ldo.description, category: 'power_supply', heats: true, supplyV: ldo.inputV, pins: ldo.pins.map(pin => ({ ...pin })), facts: [], outputCurrentMA: ldo.currentMA, outputCurrentTopic: '输出电流' },
   ];
 }
 
-/** Devices the Agent learned from datasheets, once their pins lined up with the library symbol. */
-function learnedCatalog(entries = loadLearnedDevices()) {
-  return entries.filter(entry => entry.crossCheck?.status === 'match').map(entry => ({
-    supplierPart: entry.supplierPart,
-    name: entry.manufacturerPart ?? entry.title ?? entry.supplierPart,
-    // What the user called it comes last, so that a requirement asking for "电位器" recognises the 3296W learned for it.
-    description: [entry.title ?? entry.knowledge?.documentTitle, ...(entry.userNames ?? [])].filter(Boolean).join('；') || null,
-    category: entry.knowledge?.category ?? null,
-    supplyV: entry.knowledge?.supplyV ? { min: entry.knowledge.supplyV.min, max: entry.knowledge.supplyV.max } : null,
-    pins: (entry.knowledge?.pins ?? []).map(pin => ({ number: String(pin.number), name: pin.name, kind: pin.kind })),
-    facts: (entry.knowledge?.facts ?? []).map(fact => ({ topic: fact.topic, value: fact.value })),
-    outputCurrentMA: Number.isFinite(entry.knowledge?.outputCurrent?.milliamps) ? entry.knowledge.outputCurrent.milliamps : null,
-    outputCurrentTopic: entry.knowledge?.outputCurrent?.topic ?? null,
-  }));
+/** Devices the Agent learned, once their pins lined up with the library symbol: from a datasheet, or (marked `unverified`) from the symbol and the model's knowledge of the part. */
+function learnedCatalog(entries = knownEntries()) {
+  return entries.filter(entry => entry.crossCheck?.status === 'match').map(entry => {
+    const unverified = entry.unverified === true;
+    return {
+      supplierPart: entry.supplierPart,
+      name: entry.manufacturerPart ?? entry.title ?? entry.supplierPart,
+      // What the user called it comes last, so that a requirement asking for "电位器" recognises the 3296W learned for it.
+      description: [entry.title ?? entry.knowledge?.documentTitle, ...(entry.userNames ?? []), ...(unverified ? ['器件库没有它的数据手册：按库里的符号和模型的器件知识学会，未经数据手册核对'] : [])].filter(Boolean).join('；') || null,
+      category: entry.knowledge?.category ?? null,
+      // A regulator or a charger is what a temperature sensor is kept away from.
+      ...(HEATING_CATEGORIES.includes(entry.knowledge?.category) ? { heats: true } : {}),
+      supplyV: entry.knowledge?.supplyV ? { min: entry.knowledge.supplyV.min, max: entry.knowledge.supplyV.max } : null,
+      pins: (entry.knowledge?.pins ?? []).map(pin => ({ number: String(pin.number), name: pin.name, kind: pin.kind })),
+      facts: (entry.knowledge?.facts ?? []).map(fact => ({ topic: fact.topic, value: fact.value })),
+      // A current the user asked for is checked against what a datasheet says a part delivers, and nothing else.
+      outputCurrentMA: !unverified && Number.isFinite(entry.knowledge?.outputCurrent?.milliamps) ? entry.knowledge.outputCurrent.milliamps : null,
+      outputCurrentTopic: entry.knowledge?.outputCurrent?.topic ?? null,
+      ...(unverified ? { unverified: true } : {}),
+    };
+  });
 }
 
 const catalogForModel = catalog => catalog.map(({ antenna, ...device }) => ({ ...device, ...(antenna ? { antenna: `焊盘 ${antenna.pads.join('、')} 在天线一端（旋转 0° 时朝 +Y）` } : {}) }));
@@ -100,7 +119,7 @@ const CAPACITOR_PACKAGES = [...new Set(Object.keys(CAPACITOR_SERIES).map(key => 
 const FAMILY_PACKAGES = ['1210'];
 // On 2026-12-11 the user set the order of priorities for passives: meet the requirement first, the loading fee and
 // the stock of extended parts last. So the model is shown the basic values to prefer, not held to them.
-const PASSIVE_HINT = `电阻的 package 填 ${RESISTOR_PACKAGES.join(' 或 ')}，阻值从 0 Ω 到几 MΩ 都可以写（含采样电阻，如 0.3Ω、0.2Ω），电阻的功率 Agent 没有核对。电容的 package 填 ${[...CAPACITOR_PACKAGES, ...FAMILY_PACKAGES].join('、')}，需要更大的容值或耐压时用 1206、1210；不写介质和耐压，Agent 会按所在网络的电压替你选。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。电容按它所接网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选耐压。Agent 到立创器件库里按阻值或容值、耐压、封装、介质选，基础库和扩展库都可以用，两种都有时用基础库。取值有自由度时（分压、上拉、去耦、滤波）优先用下表里的值；表外的值和更高的耐压也可以写，Agent 会到扩展库里找，找不到时 feedback 会说明；数据手册要求的值实在选不到时选最接近的并在 summary 里说明。电容各封装各耐压能选到的最大容值（2026-12-11 实测，X7R、X5R）：${describeFamily()}；更大的容值用几只并联。电解电容、钽电容这样有极性的电容 Agent 还不会选，需要大容值时用陶瓷电容并联。电位器、热敏电阻、光敏电阻这类不是固定的电阻电容，写成 need 让 Agent 到器件库里找。下表是实测基础库里有的值：${describeAvailable()}`;
+const PASSIVE_HINT = `电阻的 package 填 ${RESISTOR_PACKAGES.join(' 或 ')}，阻值从 0 Ω 到几 MΩ 都可以写（含采样电阻，如 0.3Ω、0.2Ω），电阻的功率 Agent 没有核对。电容的 package 填 ${[...CAPACITOR_PACKAGES, ...FAMILY_PACKAGES].join('、')}，需要更大的容值或耐压时用 1206、1210；不写介质和耐压，Agent 会按所在网络的电压替你选。容值和阻值须能写成 3 位以内有效数字的代码（如 10kΩ、4.7kΩ、100nF、1uF、10uF）。电容按它所接网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选耐压。Agent 到立创器件库里按阻值或容值、耐压、封装、介质选，基础库和扩展库都可以用，两种都有时用基础库。取值有自由度时（分压、上拉、去耦、滤波）优先用下表里的值；表外的值和更高的耐压也可以写，Agent 会到扩展库里找，找不到时 feedback 会说明；数据手册要求的值实在选不到时选最接近的并在 summary 里说明。电容各封装各耐压能选到的最大容值（2026-12-11 实测，X7R、X5R）：${describeFamily()}；更大的容值用贴片铝电解电容：package 填 electrolytic，容值写常见的值（10、22、47、100、220、470、1000 µF），Agent 到器件库里按容值和耐压选，耐压同样按所在网络的最高电压的 ${CAPACITOR_VOLTAGE_MARGIN} 倍选。它的 1 脚是正极，要接电位高的一端（电源的输入输出、电机驱动这类需要大容值的地方用它）。钽电容还不会选，需要时用陶瓷电容或铝电解电容。电位器、热敏电阻、光敏电阻这类不是固定的电阻电容，写成 need 让 Agent 到器件库里找。下表是实测基础库里有的值：${describeAvailable()}`;
 
 const PART_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['supplierPart', 'kind', 'value', 'package', 'need', 'withoutGround'],
@@ -137,22 +156,29 @@ const CIRCUIT_SCHEMA = {
   },
 };
 const BOUNDS_SCHEMA = { type: 'object', additionalProperties: false, required: ['left', 'right', 'bottom', 'top'], properties: { left: { type: 'number' }, right: { type: 'number' }, bottom: { type: 'number' }, top: { type: 'number' } } };
+// What has to sit next to what, as the model asks for it on top of what the Agent reads from the circuit.
+const SPACING_SCHEMA = { type: 'array', items: { type: 'object', additionalProperties: false, required: ['refs', 'relation', 'reason'], properties: {
+  refs: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 },
+  relation: { type: 'string', enum: ['near', 'apart'] },
+  reason: { type: 'string' },
+} } };
 const LAYOUT_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['outline', 'keepouts', 'placements'],
   properties: {
     outline: BOUNDS_SCHEMA,
     keepouts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['name', 'left', 'right', 'bottom', 'top'], properties: { name: { type: 'string' }, left: { type: 'number' }, right: { type: 'number' }, bottom: { type: 'number' }, top: { type: 'number' } } } },
     placements: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['ref', 'x', 'y', 'rotation'], properties: { ref: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, rotation: { type: 'integer' } } } },
+    spacing: SPACING_SCHEMA,
   },
 };
 
 const CIRCUIT_INSTRUCTIONS = [
   '你是 wish2pcb 的硬件设计者。根据用户需求，用“可用器件”和两脚无源器件（电阻、电容）设计完整电路，只输出 JSON：',
-  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；需求说输入是宽电压或者一个电压范围，却没有说最高到多少时，也必须问用户最高输入电压是多少：它决定输入电容和续流二极管的耐压，按自己假定的标称电压选型，做出来的板子进不了用户想要的范围。缺少别的无法自行决定的关键信息时也一样。点名的要求做不到时也要问用户，但顺序是先找再问：需求点名了器件的型号、种类或封装，而可用器件里没有它时，先把它写进 part.need（型号写确切），Agent 会到器件库里找并读数据手册学会它；只有 Agent 回报找不到或学不了时，或者它满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），才问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。可用器件只是 Agent 已经认识的器件，不等于器件库。不要向用户要数据手册、器件资料或器件库里的符号，这些 Agent 自己取。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
+  '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；需求说输入是宽电压或者一个电压范围，却没有说最高到多少时，也必须问用户最高输入电压是多少：它决定输入电容和续流二极管的耐压，按自己假定的标称电压选型，做出来的板子进不了用户想要的范围。缺少别的无法自行决定的关键信息时也一样。点名的要求做不到时也要问用户，但顺序是先找再问：需求点名了器件的型号、种类或封装，而可用器件里没有它时，先把它写进 part.need（型号写确切），Agent 会到器件库里找并读数据手册学会它；只有 Agent 回报找不到或学不了时，或者它满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），才问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。可用器件只是 Agent 已经认识的器件，不等于器件库。不要向用户要数据手册、器件资料或器件库里的符号，这些 Agent 自己取。接口或总线接到哪几个引脚（如 I2C 的 SDA、SCL 用哪两个 GPIO）由你决定，不要问用户。提问只问用户才能回答的需求问题，用用户看得懂的话写，不提校验器、绑定、引脚名匹配这些 Agent 内部的事。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
   '- summary：设计说明，用中文写（用户的需求是中文时；一次真实运行用英文写了说明）。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
   '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。输出电压可调时写一条电源轨：voltageV 是标称电压，adjustableV 是 [最低, 最高]，反馈网络上要有可调的器件（电位器）；同一个网络只写一条电源轨，不要为同一个输出写两条。电容的耐压按电源轨的最高电压选。用户说了输出电流时，每一路输出电压的电源轨上必须有额定输出电流（可用器件里的 outputCurrentMA）不小于它的器件；可用器件里没有这样的器件，就用 need 写明需要什么（带上电流），Agent 学会之后会核对。',
   '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；以上都用不到时其余字段填 null。连接器上没有 GND 时按规则 11 填 withoutGround。',
-  '- 可用器件里没有你需要的器件时：这个器件的 part 里 supplierPart、kind、value、package 都填 null，need 写清要什么（类型、关键参数、封装，如“单节锂电池充电 IC，4.2 V，SOP-8”），它的 connections 先写 []。Agent 会到器件库里找、读数据手册学会它，下一轮可用器件里就有它的真实引脚，你再补全它的连接。找不到时，反馈会列出考虑过的候选，请换一种用可用器件能实现的方案。',
+  '- 可用器件里没有你需要的器件时：这个器件的 part 里 supplierPart、kind、value、package 都填 null，need 写清要什么（类型、关键参数、封装，如“单节锂电池充电 IC，4.2 V，SOP-8”），它的 connections 先写 []。Agent 会到器件库里找、读数据手册学会它，下一轮可用器件里就有它的真实引脚，你再补全它的连接。几个器件是同一种时写完全相同的 need（Agent 只到库里找一次），不要给每一个各写一种说法：一块 8 位显示模块上同一种数码管被写了五种说法，找五次用了十几分钟。找不到时，反馈会列出考虑过的候选，请换一种用可用器件能实现的方案。',
   '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。',
   '- bindings：把需求逐条对应到电路。requirement.functions 的第 i 项对应 bindings.functions 里的 {index:i, refs:[实现这个功能的器件位号]}；requirement.connections 的第 i 项对应 {index:i, from:"位号.引脚号", to:"位号.引脚号"}，两端必须接在同一个网络上。需求没有 connections 时 bindings.connections 为 []。',
   '校验器会逐条检查下面的规则，错误会反馈给你：',
@@ -176,10 +202,12 @@ const LAYOUT_INSTRUCTIONS = [
   '- outline：矩形板框 {left,right,bottom,top}。',
   '- keepouts：禁止铺铜、走线和放器件的区域，含 name；有天线要求时必须定义一个 name 为 antenna 的区域。',
   '- placements：每个器件一条 {ref,x,y,rotation}，x、y 是器件锚点；rotation 只能是 0、90、180、270，焊盘多于两个的器件只能用 0 或 180。',
+  '- 先按电路关系摆，再画板框：把 input.proximity 里要挨着的器件看成一组，先放芯片、模组，再把它旁边的去耦电容、电阻、电感、晶振贴着放；要分开的器件分放到板子的两边；接插件靠板边。最后按摆好的范围画板框，四周留出余量。',
+  '- spacing：只写 input.proximity 里没有、而且真有必要的（怕热、怕干扰），最多几条，每条 {refs:[位号1,位号2], relation, reason}：relation 是 "near"（两者最近的焊盘相距不超过 300 mil）或 "apart"（至少相隔 400 mil），reason 写为什么。input.proximity 里已有的不要再写一遍：写了就是另一条要核对的关系，例如把“这个器件旁边有一只去耦电容”变成“每一只电容都要挨着它”。Agent 只认得内置器件里哪些是温度传感器、哪些发热；运行时学会的器件由你判断，怕热的（数据手册要点里写着温湿度、温度传感、麦克风这类）和稳压器、充电器、模组之间写 apart。写了的每一条都会核对，写之前先确认你的布局满足它。没有要补充的写 []。',
   '几何校验器会用真实封装焊盘检查下面的规则，错误会反馈给你：',
   `1. 不同器件的焊盘之间至少留 ${LAYOUT_CLEARANCE_MIL} mil。2. 所有焊盘在板框内，距板边至少 ${EDGE_MARGIN_MIL} mil。3. 器件焊盘不得落入 keepout。`,
   `4. 有天线要求的器件：天线端焊盘必须朝向板框的上边或下边，该侧定义 name 为 antenna 的 keepout（高度至少 ${ANTENNA_KEEPOUT_MIN_MIL} mil、宽度覆盖天线焊盘），天线焊盘本身不得落入 keepout。`,
-  '5. 发热器件（稳压器、模组）远离温度传感器；去耦电容靠近其供电的器件；接插件靠板边。',
+  `5. input.proximity 里的每一条都会核对，你写的 spacing 也一样：去耦电容离它供电的器件、只接到一个器件的电容电阻电感晶振离那个器件不超过 ${NEAR_MIL} mil；温度、湿度传感器离稳压器、充电器、模组至少 ${APART_MIL} mil。两脚器件离它的器件不到 ${GATHER_LIMIT_FACTOR * NEAR_MIL} mil 时，Agent 会把它挪到器件旁最近的空位；更远的反馈给你，请你自己挪。放不下时加大板框。接插件靠板边。引脚多、接插件多的板子（单片机开发板这类）把板框留大，接插件之间、接插件和芯片之间留出几百 mil：布线器在摆得松的板子上快得多，摆得挤时一块板要布一个小时还布不完。`,
   '封装数据给出旋转 0° 时焊盘相对器件锚点的范围：halfX、halfY 是焊盘离锚点的最大距离。如果 input 里有 previous，那是你上一版的布局；feedback 是它没有通过的校验错误，或 EDA 在摆放、板框、布线、PCB DRC 阶段报出的错误（违规位置和间距单位是 mil）。请修正后输出完整的新布局。只输出 JSON。',
 ].join('\n');
 
@@ -195,7 +223,7 @@ const REVISION_CIRCUIT_SCHEMA = {
   properties: { ...CIRCUIT_SCHEMA.properties, changes: CHANGES_SCHEMA },
 };
 const REVISION_CIRCUIT_INSTRUCTIONS = `${CIRCUIT_INSTRUCTIONS}\n这是一次改版。input.revision.request 是用户对上一版设计的修改要求，input.revision.previousRequirement 是上一版的需求，requirement 是修改后要满足的需求。请在 previous（上一版设计）的基础上修改：只改动与修改要求有关的器件和网络，其余器件的位号、所用器件和引脚连接都保持不变，网络名不要改，新器件接着上一版的位号往下编。另外输出 changes：refs 是这次允许新增、删除或改动连接的器件位号，nets 是这次允许新增、删除或改动的网络名；不在 changes 里的器件和网络必须与上一版完全相同，否则校验器会拒绝。`;
-const REVISION_LAYOUT_INSTRUCTIONS = `${LAYOUT_INSTRUCTIONS}\n这是一次改版。input.revision.request 是用户对上一版设计的修改要求。没变的器件留在上一版的位置（见 input.previous），只需要为新器件找位置；只有修改要求确实需要时才移动别的器件或调整板框和净空区。`;
+const REVISION_LAYOUT_INSTRUCTIONS = `${LAYOUT_INSTRUCTIONS}\n这是一次改版。input.revision.request 是用户对上一版设计的修改要求。没变的器件留在上一版的位置（见 input.previous），只需要为新器件找位置；只有修改要求确实需要时才移动别的器件或调整板框和净空区，上一版里没有满足的 proximity 关系除外，feedback 会逐条指出。`;
 
 /** A passive as the model wrote it, normalised for the library selection rules. */
 function passiveSpec(part, ref, errors) {
@@ -209,6 +237,8 @@ function passiveSpec(part, ref, errors) {
   // The package is its size code. A dielectric written next to it ("0603 X5R", "0603|X7R") is honoured as the
   // dielectric, because the model does write it that way however the prompt puts it.
   const packageText = String(part.package ?? '').trim();
+  // An aluminium electrolytic capacitor has no size code to give: the package says the kind, and pin 1 is its positive one.
+  if (part.kind === 'capacitor' && ELECTROLYTIC.test(packageText)) return { kind: 'capacitor', pF, package: 'electrolytic', polarised: true };
   const match = packageText ? /^[A-Z]?(\d{4,5})\b\s*(?:[|,;/]?\s*(X\d[A-Z]|Y\d[A-Z]|C0G|NP0)\b)?/i.exec(packageText) : null;
   if (packageText && !match) {
     errors.push(`${ref}: 无法识别的封装“${packageText}”；package 只填封装尺寸，如 ${(part.kind === 'resistor' ? RESISTOR_PACKAGES : CAPACITOR_PACKAGES).join(' 或 ')}。`);
@@ -344,6 +374,250 @@ function validateCircuit(circuit, catalog) {
 
 const overlaps = (pad, box) => pad.x + pad.halfW > box.left && pad.x - pad.halfW < box.right && pad.y + pad.halfH > box.bottom && pad.y - pad.halfH < box.top;
 
+/**
+ * What has to sit next to what, and what has to keep away, read from the circuit the model designed. The model is
+ * told these before it places a part, and what it placed is checked against them afterwards:
+ *  - a capacitor from a power rail to ground belongs next to what the rail feeds through a power pin or an output
+ *    pin (a regulator's output counts); where a rail has as many such capacitors as devices it feeds, each device
+ *    is given one;
+ *  - a two-terminal part that reaches a device through a net no other device is on belongs next to that device: a
+ *    crystal, an inductor, a feedback or a timer resistor, a bootstrap capacitor;
+ *  - a temperature or humidity sensor keeps away from what heats up.
+ * Each is { refs, relation, distance, reason }; near holds while the first of refs is within the distance of any
+ * of the others, apart while the two are at least the distance apart.
+ */
+function proximityOf(circuit, catalog, passives = new Map()) {
+  const devices = new Map(catalog.map(device => [device.supplierPart, device]));
+  const parts = new Map((circuit.components ?? []).map(component => {
+    const device = devices.get(component.part?.supplierPart) ?? null;
+    return [component.ref, {
+      device,
+      pinNets: new Map((component.connections ?? []).map(connection => [String(connection.pin), connection.net])),
+      // A host is what a net can belong to: a device with more than two pins, other than a connector.
+      host: !passives.has(component.ref) && device !== null && device.category !== 'connector' && (device.pins?.length ?? 0) > 2,
+    }];
+  }));
+  const netsOf = ref => [...new Set([...parts.get(ref).pinNets.values()].filter(net => net != null))];
+  const on = new Map();
+  for (const ref of parts.keys()) for (const net of netsOf(ref)) on.set(net, [...(on.get(net) ?? []), ref]);
+  const hostsOf = net => (on.get(net) ?? []).filter(ref => parts.get(ref).host);
+  // A ground is what the devices' ground pins are on; GND until a device with a ground pin is known.
+  const grounds = new Set([...parts.values()].flatMap(part => (part.device?.pins ?? []).filter(pin => pin.kind === 'ground').map(pin => part.pinNets.get(String(pin.number)))).filter(net => net != null));
+  if (!grounds.size) grounds.add('GND');
+  const near = [];
+  const fed = new Map();
+  for (const ref of parts.keys()) {
+    if (passives.get(ref)?.kind !== 'capacitor') continue;
+    const nets = netsOf(ref);
+    const rail = (circuit.power ?? []).map(rail => rail.net).find(net => nets.includes(net) && nets.some(other => other !== net && grounds.has(other)));
+    if (!rail) continue;
+    const served = [...new Set(hostsOf(rail).filter(host => (parts.get(host).device.pins ?? []).some(pin => ['power', 'output'].includes(pin.kind) && parts.get(host).pinNets.get(String(pin.number)) === rail)))];
+    if (!served.length) continue;
+    near.push({ refs: [ref, ...served], relation: 'near', distance: NEAR_MIL, reason: `${ref} 是 ${rail} 的去耦电容` });
+    fed.set(rail, { caps: [...(fed.get(rail)?.caps ?? []), ref], served: [...new Set([...(fed.get(rail)?.served ?? []), ...served])] });
+  }
+  for (const [rail, { caps, served }] of fed) {
+    if (served.length > 1 && caps.length >= served.length) for (const ref of served) near.push({ refs: [ref, ...caps], relation: 'near', distance: NEAR_MIL, forDevice: true, reason: `${ref} 由 ${rail} 供电，去耦电容要在旁边` });
+  }
+  for (const [ref, part] of parts) {
+    // Two-terminal parts: resistors, capacitors, and library devices with two pins (crystals, inductors, diodes). A
+    // connector keeps to the board edge instead.
+    if (!(passives.has(ref) || part.device?.pins?.length === 2) || part.device?.category === 'connector') continue;
+    const reached = netsOf(ref).flatMap(net => (hostsOf(net).length === 1 ? [{ net, host: hostsOf(net)[0] }] : []));
+    if (reached.length) near.push({ refs: [ref, ...new Set(reached.map(item => item.host))], relation: 'near', distance: NEAR_MIL, reason: `${ref} 通过 ${reached.map(item => item.net).join('、')} 只接到 ${[...new Set(reached.map(item => item.host))].join('、')}` });
+  }
+  const apart = [];
+  for (const [sensor, part] of parts) {
+    if (!part.device?.sensesTemperature) continue;
+    for (const [heater, other] of parts) if (other.device?.heats) apart.push({ refs: [sensor, heater], relation: 'apart', distance: APART_MIL, reason: `${sensor} 是温湿度传感器，${heater} 发热` });
+  }
+  const seen = new Set();
+  return [...near, ...apart].filter(relation => {
+    const key = `${relation.relation}:${[...relation.refs].sort().join(',')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** The pairs the model asked for itself, as relations of the same shape. One that is not two different components of the circuit is said, not guessed. */
+function declaredSpacing(spacing, circuit, errors) {
+  const refs = new Set((circuit.components ?? []).map(component => component.ref));
+  return (Array.isArray(spacing) ? spacing : []).flatMap(item => {
+    const pair = Array.isArray(item?.refs) ? item.refs : [];
+    if (pair.length !== 2 || pair[0] === pair[1] || pair.some(ref => !refs.has(ref)) || !['near', 'apart'].includes(item.relation)) {
+      errors.push('spacing 的每一条要是 {refs:[位号1,位号2], relation:"near" 或 "apart", reason}，refs 是电路中两个不同的位号。');
+      return [];
+    }
+    return [{ refs: pair, relation: item.relation, distance: item.relation === 'near' ? NEAR_MIL : APART_MIL, declared: true, reason: String(item.reason ?? '') || '模型要求' }];
+  });
+}
+
+/** Distance between the closest pads of two placed parts. */
+const nearestGap = (one, other) => Math.min(...one.map(a => Math.min(...other.map(b => rectangleGap(a, b)))));
+
+/**
+ * Whether the parts stand as a proximity relation asks. `moved` is one part at a position it is considered for; a
+ * relation whose first part is not placed holds.
+ */
+function relationHolds(relation, padsOf, moved = null) {
+  const padsAt = ref => (moved?.ref === ref ? moved.pads : padsOf.get(ref)?.pads);
+  const [first, ...others] = relation.refs;
+  if (!padsAt(first)) return true;
+  const gaps = others.map(ref => (padsAt(ref) ? nearestGap(padsAt(first), padsAt(ref)) : Infinity));
+  return relation.relation === 'near' ? gaps.some(gap => gap <= relation.distance + PROXIMITY_TOLERANCE_MIL) : gaps.every(gap => gap >= relation.distance - PROXIMITY_TOLERANCE_MIL);
+}
+
+/**
+ * The closest two pads of two components: how far apart, on which axis they lie apart, and how far one of them would
+ * have to move along it for the spacing wanted.
+ */
+function closestPads(padsOf, refs, clearanceMil) {
+  let worst = null;
+  for (const a of padsOf.get(refs[0]).pads) for (const b of padsOf.get(refs[1]).pads) {
+    const gap = rectangleGap(a, b);
+    if (!worst || gap < worst.gap) worst = { gap, pads: [a, b] };
+  }
+  const axis = Math.abs(worst.pads[0].x - worst.pads[1].x) >= Math.abs(worst.pads[0].y - worst.pads[1].y) ? 'x' : 'y';
+  const breadth = axis === 'x' ? 'halfW' : 'halfH';
+  // How far apart they are on that axis; below zero, how far they overlap.
+  const apart = Math.abs(worst.pads[0][axis] - worst.pads[1][axis]) - (worst.pads[0][breadth] + worst.pads[1][breadth]);
+  return { ...worst, axis, shift: Math.ceil((clearanceMil + 5 - apart) / SCHEMATIC_GRID_MIL) * SCHEMATIC_GRID_MIL };
+}
+
+/**
+ * Pads too close are set apart by the Agent, as pins are set on the grid. A model that puts two-terminal parts at a
+ * pitch of its own leaves 29.6 mil between pads where 30 are asked for, and a model answering without thinking set
+ * capacitors down on the chip they decouple and moved them onto each other instead of apart: with five rounds to mend
+ * it, it did not, and six runs in twenty-seven were lost to that (2026-12-14). Each time, the pair of pads closest
+ * together is set the spacing apart along the axis they lie apart on, by the least move that does. The part with
+ * fewer pads gives way; where the board's edge or a keepout stops it, the other one moves the other way.
+ * A part that has no room where it was set, because two others hem it in, goes to the nearest free spot along an
+ * axis: a model answering without thinking was told to move one resistor up and the next round down, spent its five
+ * rounds that way and lost the run (2026-12-17). Says whether nothing is left too close; what could not be set right
+ * stays for the model, which is told how far. `keep(ref, pads)` says whether a part may stand at a position: the Agent
+ * does not move a part to where it breaks a proximity relation the layout stood in (a decoupling capacitor set apart
+ * from its device, a sensor set down beside what heats it). `gather` are the near relations: a two-terminal part that
+ * has to sit next to a device and was set down far from it is brought next to it, to the free spot within reach that
+ * is nearest to where it stood. The model is told these relations before it places a part; of 272 layouts it made
+ * without being told (2026-12-17), 155 broke one, most often by a capacitor or a resistor 500 mil from its device.
+ */
+function straightenPlacement(padsOf, placements, outline, keepouts, { clearanceMil = LAYOUT_CLEARANCE_MIL, edgeMarginMil = EDGE_MARGIN_MIL, keep = null, gather = [] } = {}) {
+  const movedBy = (entry, axis, by) => entry.pads.map(pad => ({ ...pad, [axis]: pad[axis] + by }));
+  const fits = pads => pads.every(pad => pad.x - pad.halfW - outline.left >= edgeMarginMil && outline.right - (pad.x + pad.halfW) >= edgeMarginMil && pad.y - pad.halfH - outline.bottom >= edgeMarginMil && outline.top - (pad.y + pad.halfH) >= edgeMarginMil)
+    && keepouts.every(box => !pads.some(pad => overlaps(pad, box)));
+  const settle = (ref, axis, by) => {
+    const entry = padsOf.get(ref);
+    entry.pads = movedBy(entry, axis, by);
+    // The model's list holds this same placement object. Adding to both moved a nudged part twice on the list of
+    // what is left to check while its pads moved once, so a sound layout was refused with "move it -5 mil"
+    // (2026-12-17, two of the ten fixed cases). Move the entry, then copy its value into the list.
+    entry.placement = { ...entry.placement, [axis]: entry.placement[axis] + by };
+    placements.find(item => item.ref === ref)[axis] = entry.placement[axis];
+  };
+  const refs = [...padsOf.keys()];
+  const worstPair = () => {
+    let worst = null;
+    for (let i = 0; i < refs.length; i += 1) for (let j = i + 1; j < refs.length; j += 1) {
+      const pair = closestPads(padsOf, [refs[i], refs[j]], clearanceMil);
+      if (pair.gap < clearanceMil && (!worst || pair.gap < worst.gap)) worst = { ...pair, refs: [refs[i], refs[j]] };
+    }
+    return worst;
+  };
+  let nothingTooClose = false;
+  for (let round = 0; round < 50; round += 1) {
+    const worst = worstPair();
+    if (!worst) { nothingTooClose = true; break; }
+    const order = [1, 0].sort((one, other) => padsOf.get(worst.refs[one]).pads.length - padsOf.get(worst.refs[other]).pads.length);
+    let gaveWay = false;
+    for (const side of order) {
+      // Away from the other part: by where the two parts stand, and by where the two pads lie when the parts share a spot.
+      const towards = Math.sign(padsOf.get(worst.refs[1]).placement[worst.axis] - padsOf.get(worst.refs[0]).placement[worst.axis]) || Math.sign(worst.pads[1][worst.axis] - worst.pads[0][worst.axis]) || 1;
+      const by = (side === 1 ? towards : -towards) * worst.shift;
+      const moved = movedBy(padsOf.get(worst.refs[side]), worst.axis, by);
+      if (!fits(moved) || (keep && !keep(worst.refs[side], moved))) continue;
+      settle(worst.refs[side], worst.axis, by);
+      gaveWay = true;
+      break;
+    }
+    if (!gaveWay) break;
+  }
+  // A part's body is taken to be the box round its pads: a module's pads go round its body, so nothing is set down
+  // on top of it. A spot is free when that box keeps the clearance from every other body.
+  const bodyOf = pads => ({ left: Math.min(...pads.map(pad => pad.x - pad.halfW)), right: Math.max(...pads.map(pad => pad.x + pad.halfW)), bottom: Math.min(...pads.map(pad => pad.y - pad.halfH)), top: Math.max(...pads.map(pad => pad.y + pad.halfH)) });
+  const bodies = new Map(refs.map(ref => [ref, bodyOf(padsOf.get(ref).pads)]));
+  const clearOfOthers = (ref, body) => refs.every(other => other === ref || body.right + clearanceMil <= bodies.get(other).left || bodies.get(other).right + clearanceMil <= body.left || body.top + clearanceMil <= bodies.get(other).bottom || bodies.get(other).top + clearanceMil <= body.bottom);
+  const reach = Math.max(outline.right - outline.left, outline.top - outline.bottom);
+  for (let relocations = 0; !nothingTooClose && relocations < 12; relocations += 1) {
+    const worst = worstPair();
+    if (!worst) break;
+    // Either part may go, by the least move that frees it; an antenna is never moved, its side of the board is the design.
+    let spot = null;
+    for (const ref of worst.refs) {
+      if (padsOf.get(ref).antenna) continue;
+      for (const axis of ['x', 'y']) for (const sign of [1, -1]) {
+        // The first free shift in a direction is the least one there; directions are dropped once a nearer spot is found.
+        for (let by = sign * SCHEMATIC_GRID_MIL; Math.abs(by) <= reach && Math.abs(by) < Math.abs(spot?.by ?? Infinity); by += sign * SCHEMATIC_GRID_MIL) {
+          const pads = movedBy(padsOf.get(ref), axis, by);
+          if (!fits(pads) || !clearOfOthers(ref, bodyOf(pads)) || (keep && !keep(ref, pads))) continue;
+          spot = { ref, axis, by, body: bodyOf(pads) };
+          break;
+        }
+      }
+    }
+    if (!spot) break;
+    settle(spot.ref, spot.axis, spot.by);
+    bodies.set(spot.ref, spot.body);
+  }
+  for (const relation of gather) {
+    const [first, ...others] = relation.refs;
+    if (!padsOf.has(first) || others.some(ref => !padsOf.has(ref)) || relationHolds(relation, padsOf)) continue;
+    const gap = (one, another) => nearestGap(padsOf.get(one).pads, padsOf.get(another).pads);
+    const twoTerminal = ref => padsOf.get(ref).pads.length <= 2;
+    // A part taken away from where it stands: what still holds with it gone does not depend on it.
+    const away = ref => ({ ref, pads: padsOf.get(ref).pads.map(pad => ({ ...pad, x: pad.x + 1e7 })) });
+    const alone = (device, part) => gather.some(other => other.forDevice && other.refs[0] === device) && gather.filter(other => other.forDevice && other.refs[0] === device).every(other => !relationHolds(other, padsOf, away(part)));
+    // What goes, and the device it goes to. A part goes next to the device that has no part of its own yet, else the
+    // one nearest to it; a device that has none is given the nearest two-terminal part that is not the only one next
+    // to another device.
+    let part; let host;
+    if (twoTerminal(first)) {
+      const hosts = others.map(ref => ({ ref, gap: gap(first, ref) })).sort((one, other) => one.gap - other.gap);
+      part = { ref: first, gap: hosts[0].gap };
+      host = hosts.find(item => alone(item.ref, first) && item.gap <= GATHER_LIMIT_FACTOR * relation.distance) ?? hosts[0];
+    } else {
+      host = { ref: first };
+      part = others.filter(twoTerminal).map(ref => ({ ref, gap: gap(ref, first) })).sort((one, other) => one.gap - other.gap)
+        .find(item => gather.filter(other => other !== relation && other.refs[0] !== item.ref && other.refs.includes(item.ref)).every(other => !relationHolds(other, padsOf) || relationHolds(other, padsOf, away(item.ref))));
+    }
+    // One set down at the far end of the board is where the model meant something: it is left for the model to move.
+    if (!part || part.gap > GATHER_LIMIT_FACTOR * relation.distance) continue;
+    const entry = padsOf.get(part.ref);
+    const home = entry.placement;
+    const own = bodyOf(entry.pads);
+    const box = bodies.get(host.ref);
+    // Anchor positions on a 25 mil grid over the host's body and the reach round it, the part's own extent allowed for.
+    const step = 25;
+    const from = { x: box.left - relation.distance - (own.right - home.x), y: box.bottom - relation.distance - (own.top - home.y) };
+    const to = { x: box.right + relation.distance - (own.left - home.x), y: box.top + relation.distance - (own.bottom - home.y) };
+    let spot = null;
+    for (let x = Math.ceil(from.x / step) * step; x <= to.x; x += step) {
+      for (let y = Math.ceil(from.y / step) * step; y <= to.y; y += step) {
+        const far = Math.hypot(x - home.x, y - home.y);
+        if (far >= (spot?.far ?? Infinity)) continue;
+        const pads = entry.pads.map(pad => ({ ...pad, x: pad.x - home.x + x, y: pad.y - home.y + y }));
+        if (!fits(pads) || !clearOfOthers(part.ref, bodyOf(pads)) || (keep && !keep(part.ref, pads)) || !relationHolds(relation, padsOf, { ref: part.ref, pads })) continue;
+        spot = { x, y, far };
+      }
+    }
+    if (!spot) continue;
+    settle(part.ref, 'x', spot.x - home.x);
+    settle(part.ref, 'y', spot.y - home.y);
+    bodies.set(part.ref, bodyOf(entry.pads));
+  }
+  return !worstPair();
+}
+
 /** The layout against real library footprints and the antenna rule, before anything is written to the EDA. `passives` are the library parts chosen for the resistors and capacitors. */
 function validateLayout(layout, circuit, footprints, catalog, passives = new Map()) {
   const errors = [];
@@ -373,14 +647,23 @@ function validateLayout(layout, circuit, footprints, catalog, passives = new Map
     if (!(circuit.components ?? []).some(component => component.ref === ref)) errors.push(`placements 里的 ${ref} 不在电路中。`);
     else if (!padsOf.has(ref)) errors.push(`${ref}: 没有可用封装数据。`);
   }
-  if (errors.length) return { errors, antenna: null };
+  // What has to sit next to what: read from the circuit, and what the model asked for itself.
+  const relations = [...proximityOf(circuit, catalog, passives), ...declaredSpacing(layout?.spacing, circuit, errors)];
+  if (errors.length) return { errors, antenna: null, proximity: [] };
+  // Pads a hair too close are set apart here, to positions that keep the relations the layout stood in; what is left
+  // is the model's to move, and is said with how far.
+  const held = relations.filter(relation => relationHolds(relation, padsOf));
+  straightenPlacement(padsOf, placements, outline, keepouts, {
+    keep: (ref, pads) => held.every(relation => !relation.refs.includes(ref) || relationHolds(relation, padsOf, { ref, pads })),
+    gather: relations.filter(relation => relation.relation === 'near'),
+  });
   const ir = {
     components: circuit.components.filter(component => padsOf.has(component.ref)).map(component => ({ ref: component.ref, supplierPart: supplierPartOf.get(component.ref) })),
     pcb: { outline, placements: Object.fromEntries([...padsOf].map(([ref, { placement }]) => [ref, placement])) },
   };
   for (const issue of placementIssues(ir, footprints, { clearanceMil: LAYOUT_CLEARANCE_MIL, edgeMarginMil: EDGE_MARGIN_MIL })) {
-    errors.push(issue.kind === 'pad_clearance' ? `${issue.refs.join(' 与 ')} 的焊盘只相隔 ${issue.gapMil} mil（${issue.pads}），至少需要 ${LAYOUT_CLEARANCE_MIL} mil。`
-      : issue.kind === 'pad_outside_outline' ? `${issue.ref} 的焊盘 ${issue.pad} 超出板框或距板边不足 ${EDGE_MARGIN_MIL} mil。` : `${issue.ref}: 库里没有器件 ${issue.supplierPart} 的封装数据。`);
+    errors.push(issue.kind === 'pad_clearance' ? (() => { const near = closestPads(padsOf, issue.refs, LAYOUT_CLEARANCE_MIL); return `${issue.refs.join(' 与 ')} 的焊盘只相隔 ${issue.gapMil} mil（${issue.pads}），至少需要 ${LAYOUT_CLEARANCE_MIL} mil：请把 ${issue.refs[1]} 沿 ${near.axis} 方向远离 ${issue.refs[0]} 挪至少 ${near.shift} mil。`; })()
+      : issue.kind === 'pad_outside_outline' ? outsideOutline(issue, EDGE_MARGIN_MIL) : `${issue.ref}: 库里没有器件 ${issue.supplierPart} 的封装数据。`);
   }
   for (const box of keepouts) {
     if (!(box.name && ['left', 'right', 'bottom', 'top'].every(key => Number.isFinite(box[key])) && box.left < box.right && box.bottom < box.top)) errors.push(`keepout ${box.name ?? '(未命名)'} 需要是 left < right、bottom < top 的矩形。`);
@@ -388,6 +671,17 @@ function validateLayout(layout, circuit, footprints, catalog, passives = new Map
       if (antenna) continue;
       if (pads.some(pad => overlaps(pad, box))) errors.push(`${ref} 的焊盘落入了净空区 ${box.name}。`);
     }
+  }
+  const proximity = [];
+  for (const relation of relations) {
+    if (relationHolds(relation, padsOf)) continue;
+    const [first, ...others] = relation.refs;
+    const gap = Math.round(Math.min(...others.map(ref => nearestGap(padsOf.get(first).pads, padsOf.get(ref).pads))));
+    const message = relation.relation === 'near'
+      ? `${first} 要靠近 ${others.join(' 或 ')}（${relation.reason}）：现在相隔 ${gap} mil，要在 ${relation.distance} mil 以内。`
+      : `${first} 要远离 ${others[0]}（${relation.reason}）：现在只相隔 ${gap} mil，至少要隔开 ${relation.distance} mil。`;
+    errors.push(message);
+    proximity.push({ message, declared: relation.declared === true });
   }
   let antenna = null;
   for (const [ref, { pads, antenna: facts, placement }] of padsOf) {
@@ -413,7 +707,7 @@ function validateLayout(layout, circuit, footprints, catalog, passives = new Map
     const reach = { x: Math.ceil(Math.max(...pads.map(pad => Math.abs(pad.x - placement.x) + pad.halfW))) + 30, y: Math.ceil(Math.max(...pads.map(pad => Math.abs(pad.y - placement.y) + pad.halfH))) + 30 };
     antenna = { ref, pads: facts.pads, keepout: 'antenna', reach };
   }
-  return { errors, antenna };
+  return { errors, antenna, proximity };
 }
 
 /**
@@ -444,12 +738,43 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
   // symbol whose own pins are shifted off it.
   const latticeOf = component => pinsOf(component)[0] ?? { x: 0, y: 0 };
   const anchor = (value, offset) => Math.round((value + offset) / SCHEMATIC_GRID_MIL) * SCHEMATIC_GRID_MIL - offset;
+  const usable = SHEET.right - SHEET.left;
+  const widthOf = component => leftOf(component) + rightOf(component) + SCHEMATIC_GAP_MIL;
+  const heightOf = component => above(component) + below(component);
+  // A row is as tall as its tallest symbol. Beside a symbol that stands much taller than all the others, the shorter
+  // ones go in shelves one over the other, in the height that would else be left empty either side of it. A controller
+  // board of 33 symbols did not fit on the sheet twice in thirteen runs (2026-12-13): six symbols to a row, seven
+  // rows, and three shelves' room beside its controller.
   const rows = [];
+  while (ordered.length >= 2 && heightOf(ordered[0]) >= 2 * heightOf(ordered[1]) + SCHEMATIC_ROW_GAP_MIL) {
+    const centre = ordered[0];
+    // What fits either side of it: half the sheet less half the tall symbol, the gaps either side of it, and the
+    // grid's rounding.
+    const side = Math.floor((usable - (leftOf(centre) + rightOf(centre)) - 3 * SCHEMATIC_GAP_MIL) / 2) - SCHEMATIC_GRID_MIL;
+    const shelves = [[], []];
+    let taken = 1;
+    for (const component of ordered.slice(1)) {
+      const width = widthOf(component);
+      const height = heightOf(component);
+      // The first side whose current shelf has room; else the first that has room for one more shelf.
+      const hasRoom = list => list.length > 0 && list.at(-1).width + width <= side;
+      const takesAnother = list => width <= side && (!list.length || list.at(-1).top + SCHEMATIC_ROW_GAP_MIL + height <= heightOf(centre));
+      const place = shelves.findIndex(hasRoom) >= 0 ? shelves.findIndex(hasRoom) : shelves.findIndex(takesAnother);
+      if (place < 0) break;
+      const list = shelves[place];
+      const last = list.at(-1);
+      if (last && last.width + width <= side) { last.items.push(component); last.width += width; }
+      else list.push({ items: [component], width, height, bottom: last ? last.top + SCHEMATIC_ROW_GAP_MIL : 0, top: (last ? last.top + SCHEMATIC_ROW_GAP_MIL : 0) + height });
+      taken += 1;
+    }
+    rows.push({ centre, below: below(centre), above: above(centre), shelves });
+    ordered.splice(0, taken);
+  }
   let row = null;
   for (const component of ordered) {
     const item = { ref: component.ref, left: leftOf(component), right: rightOf(component), below: below(component), above: above(component), lattice: latticeOf(component) };
     const width = item.left + item.right + SCHEMATIC_GAP_MIL;
-    if (!row || row.width + width > SHEET.right - SHEET.left) {
+    if (!row || row.width + width > usable) {
       row = { items: [], width: 0, below: 0, above: 0, y: 0 };
       rows.push(row);
     }
@@ -464,18 +789,35 @@ function schematicLayout(components, footprints, passives = new Map(), fixed = {
   // Each row keeps its clearance above what is under it, and the tallest symbol in the row sets where it ends.
   // A row of two-terminal parts is no taller than the parts are: the fifth real run of B-prime (18 symbols) did
   // not fit when every row was given room for lead wires above and below it.
-  for (const current of rows) {
-    const clearance = current === rows[0] ? SCHEMATIC_LEAD_MIL + (anchored.length ? SCHEMATIC_ROW_GAP_MIL : 0) : SCHEMATIC_ROW_GAP_MIL;
+  for (const [index, current] of rows.entries()) {
+    const clearance = index === 0 ? SCHEMATIC_LEAD_MIL + (anchored.length ? SCHEMATIC_ROW_GAP_MIL : 0) : SCHEMATIC_ROW_GAP_MIL;
     // The row sits where its tallest symbol keeps its clearance; each symbol then keeps its own lattice on the grid.
     current.y = top + clearance + current.below;
     top = current.y + current.above;
-    if (top > SHEET.top || current.width - SCHEMATIC_GAP_MIL > SHEET.right - SHEET.left) {
+    if (top > SHEET.top || (current.items ? current.width - SCHEMATIC_GAP_MIL : widthOf(current.centre) - SCHEMATIC_GAP_MIL) > usable) {
       throw new Error(`这些器件的符号放不进一张图纸（需要 ${rows.length} 行，最高到 ${Math.round(top)} mil，图幅上边约 ${SHEET.top} mil）。`);
     }
-    let x = SHEET.centreX - current.width / 2 + SCHEMATIC_GAP_MIL / 2;
-    for (const item of current.items) {
-      placement[item.ref] = { x: anchor(x + item.left, item.lattice.x), y: anchor(current.y, item.lattice.y) };
-      x += item.left + item.right + SCHEMATIC_GAP_MIL;
+    if (!current.centre) {
+      let x = SHEET.centreX - current.width / 2 + SCHEMATIC_GAP_MIL / 2;
+      for (const item of current.items) {
+        placement[item.ref] = { x: anchor(x + item.left, item.lattice.x), y: anchor(current.y, item.lattice.y) };
+        x += item.left + item.right + SCHEMATIC_GAP_MIL;
+      }
+      continue;
+    }
+    // The tall symbol in the middle of the sheet, its reach with the leads centred there; a shelf of shorter ones
+    // starts at each side of it.
+    const reach = (leftOf(current.centre) + rightOf(current.centre)) / 2;
+    placement[current.centre.ref] = { x: anchor(SHEET.centreX - reach + leftOf(current.centre), latticeOf(current.centre).x), y: anchor(current.y, latticeOf(current.centre).y) };
+    const start = [SHEET.left + SCHEMATIC_GAP_MIL / 2, SHEET.centreX + reach + SCHEMATIC_GAP_MIL];
+    for (const [side, list] of current.shelves.entries()) {
+      for (const shelf of list) {
+        let x = start[side];
+        for (const component of shelf.items) {
+          placement[component.ref] = { x: anchor(x + leftOf(component), latticeOf(component).x), y: anchor(current.y - current.below + shelf.bottom + below(component), latticeOf(component).y) };
+          x += widthOf(component);
+        }
+      }
     }
   }
   return placement;
@@ -552,7 +894,64 @@ function deviceMap(circuit, catalog, passives) {
  * `feedback` is { stage: 'schematic' | 'layout', errors } from the last EDA execution and `previous` the
  * design it ran: a layout failure keeps the circuit and only redesigns the placement.
  */
-function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 180000, maxRounds = MAX_ROUNDS, record = () => {}, learn, learnedDevices = loadLearnedDevices } = {}) {
+// A named device the Agent could not get and asked the user about: when the user agrees to another, the requirement
+// has to let go of the name, or its check refuses the board the designer makes from the answer. The parser is told so
+// when it reads the dialogue and mostly does it; twice in two days it kept the name (a boost module on 2026-12-14,
+// a lamp-strip controller on 2026-12-12), and each run was lost after the user had already agreed. So the Agent asks
+// once more, pointedly, about each such device.
+const REPLACED_SCHEMA = { type: 'object', additionalProperties: false, required: ['agreed', 'device'], properties: { agreed: { type: 'boolean' }, device: { type: ['string', 'null'] } } };
+const REPLACED_INSTRUCTIONS = 'input 是一段对话：wish2pcb 的 Agent 就一个点名的器件提了问（它在器件库里找不到这个器件，或者学不了），用户作了回答。只判断一件事：用户是否同意把 input.device 换成别的器件。同意时输出 { "agreed": true, "device": null }（不再限定是哪个器件），或 { "agreed": true, "device": "用户同意改用的名称或种类" }；用户不同意、答非所问或没有回答时输出 { "agreed": false, "device": null }。只输出 JSON。';
+// Datasheets the user gave of their own accord, in what they wrote: a link to a PDF, or a path to one that is there.
+// They are never asked for; a user who brings one (2026-12-17) has it used before the library's link and the web.
+// A path is found by its end: from the last punctuation mark before ".pdf" to that, and if that whole stretch is not
+// a file, from where a path starts in it (a drive letter, ~/, ./, ../), dropping a leading word at a time, for
+// "手册在 D:/我的文档/XL6009 手册.pdf" has spaces of its own.
+const PDF_END = /\.pdf(?:\?[^\s，。；："'<>（）()【】]*)?/gi;
+const NOT_IN_A_REFERENCE = /[\n，。；：,;"'<>|（）()【】]/;
+const PATH_START = /(?:[a-z]:[\\/]|~[\\/]|\.{1,2}[\\/])/i;
+function datasheetReferences(text) {
+  const written = String(text ?? '');
+  const found = [];
+  for (const match of written.matchAll(PDF_END)) {
+    let start = match.index;
+    while (start > 0 && !NOT_IN_A_REFERENCE.test(written[start - 1])) start -= 1;
+    const stretch = written.slice(start, match.index + match[0].length).trim();
+    const link = /https?:\/\/[^\s，。；："'<>（）()【】]+/i.exec(stretch);
+    if (link) { found.push(link[0]); continue; }
+    const local = [stretch];
+    if (PATH_START.test(stretch)) local.push(stretch.slice(stretch.search(PATH_START)));
+    const words = local[local.length - 1].split(/\s+/);
+    for (let dropped = 1; dropped < words.length; dropped += 1) local.push(words.slice(dropped).join(' '));
+    const path = local.find(candidate => fs.existsSync(candidate));
+    if (path) found.push(path);
+  }
+  return [...new Set(found)];
+}
+// Said to the circuit model when the user brought a datasheet: it names the part as usual, the Agent does the rest.
+const GIVEN_NOTE = '\n用户随需求给了数据手册（见 input.datasheets）。需要其中的器件时照常把它写进 part.need（写确切型号），Agent 会用用户给的这份数据手册学会它；不要向用户要数据手册，也不要问它的引脚。';
+async function followTheAnswers(requirements, dialogue, ask, record = () => {}) {
+  const functions = [];
+  let asked = 0;
+  for (const fn of requirements.functions) {
+    const question = dialogue.flatMap(round => round.questions ?? []).find(text => typeof text === 'string' && fn.device && mentions(fn.device, text) && /换|替换|改用|instead of|replace/i.test(text));
+    const answer = question ? dialogue.filter(round => (round.questions ?? []).includes(question)).map(round => round.answer).filter(Boolean).join('\n') : '';
+    // Asked at most twice in a run, and only where the user answered.
+    const verdict = question && answer && asked < 2 ? await ask(REPLACED_SCHEMA, 'device_replacement', REPLACED_INSTRUCTIONS, { device: fn.device, question, answer }) : null;
+    if (verdict) asked += 1;
+    // What the user is said to have agreed to counts as a name only when it is a short one and not the device
+    // itself: the same name back is no agreement, and a description is no name to bind a part to.
+    const tidy = text => String(text ?? '').trim();
+    const sameName = (one, other) => tidy(one).toLowerCase().replace(/[\s_-]/g, '') === tidy(other).toLowerCase().replace(/[\s_-]/g, '');
+    const agreedTo = typeof verdict?.device === 'string' && tidy(verdict.device) && tidy(verdict.device).length <= 24 && !/[()（），。;]/.test(tidy(verdict.device)) && !sameName(fn.device, verdict.device) ? tidy(verdict.device) : null;
+    const letGo = Boolean(verdict?.agreed) && !sameName(fn.device, verdict.device);
+    // The run's record says what was asked about a device and what became of its name.
+    if (question) record({ stage: 'named_device', device: fn.device, question, answer, verdict, letGo });
+    functions.push(letGo ? { ...fn, device: agreedTo } : fn);
+  }
+  return { ...requirements, functions };
+}
+
+function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 300000, maxRounds = MAX_ROUNDS, record = () => {}, learn, learnedDevices = knownEntries } = {}) {
   // The catalog is read again whenever the Agent learned a device, so the next round designs with its real pins.
   const refreshCatalog = () => withAuditedFirst(auditedCatalog(), learnedCatalog(learnedDevices()));
   let catalog = refreshCatalog();
@@ -573,6 +972,9 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
 
   return async function design(requirements, { requestText, dialogue = [], feedback = null, previous = null, revision = null } = {}) {
     const history = [];
+    // Datasheets the user gave with the request or in an answer: the Agent learns the parts they are for from them.
+    const supplied = datasheetReferences([requestText, ...dialogue.map(round => round.answer)].join('\n'));
+    requirements = await followTheAnswers(requirements, dialogue, ask, record);
     const requirement = { text: requestText, lines: describeRequirements(requirements), functions: requirements.functions, connections: requirements.connections, power: requirements.power, constraints: requirements.constraints, dialogue };
     // A failure on the PCB says nothing about the circuit, so the circuit that was already designed is kept.
     const keepCircuit = feedback?.stage === 'layout' && previous?.circuit;
@@ -600,8 +1002,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       // looked up in this run earns one more round, up to twice the usual number: a real run spent all five rounds
       // on three parts it had to learn first and failed with a diode's two pins still to connect.
       for (let attempt = 1; attempt <= Math.min(maxRounds * 2, maxRounds + (lookup ? lookedUp.size : 0)); attempt += 1) {
-        circuit = await ask(base ? REVISION_CIRCUIT_SCHEMA : CIRCUIT_SCHEMA, 'wish2pcb_circuit', base ? REVISION_CIRCUIT_INSTRUCTIONS : CIRCUIT_INSTRUCTIONS, {
+        const circuitInstructions = `${base ? REVISION_CIRCUIT_INSTRUCTIONS : CIRCUIT_INSTRUCTIONS}${supplied.length ? GIVEN_NOTE : ''}`;
+        circuit = await ask(base ? REVISION_CIRCUIT_SCHEMA : CIRCUIT_SCHEMA, 'wish2pcb_circuit', circuitInstructions, {
           requirement, catalog: catalogForModel(catalog), passives: PASSIVE_HINT, previous: lastCircuit, feedback: errors,
+          ...(supplied.length ? { datasheets: supplied } : {}),
           ...(base ? { revision: { request: revision.text, previousRequirement: revision.previousLines ?? [] } } : {}),
         });
         // The record keeps what the model wrote, not the part the Agent fills in for a device it just learned.
@@ -620,11 +1024,12 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         // A resistor or capacitor written as a device to look for is a way around the basic library and its voltage
         // limits: a real run, told 55 V in, learned a 100 V 1206 capacitor that way and put forty-seven of them in.
         const isPassive = need => PASSIVE_NEED.test(need);
-        const unknown = needs.filter(need => !lookedUp.has(need) && !isPassive(need));
+        // A datasheet the user gave after a need was looked for without one is one more look for that need.
+        const unknown = needs.filter(need => !isPassive(need) && (!lookedUp.has(need) || (supplied.length && lookedUp.get(need).status !== 'learned' && !lookedUp.get(need).withDatasheets)));
         if (unknown.length) {
-          const outcomes = lookup ? await lookup(unknown) : unknown.map(need => ({ need, queries: [], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '这个入口没有接器件入库。' }));
-          for (const outcome of outcomes) lookedUp.set(outcome.need, outcome);
-          record({ stage: 'device_learning', attempt, outcomes });
+          const outcomes = lookup ? await lookup(unknown, { datasheets: supplied }) : unknown.map(need => ({ need, queries: [], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '这个入口没有接器件入库。' }));
+          for (const outcome of outcomes) lookedUp.set(outcome.need, supplied.length ? { ...outcome, withDatasheets: true } : outcome);
+          record({ stage: 'device_learning', attempt, outcomes, ...(supplied.length ? { datasheets: supplied } : {}) });
         }
         const unavailable = [];
         if (validation.missing.length) {
@@ -676,12 +1081,23 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
             const touched = circuit.components.find(component => component.ref === ref)?.connections ?? [];
             spec.minVoltageV = CAPACITOR_VOLTAGE_MARGIN * Math.max(0, ...touched.map(connection => railVoltage.get(connection.net) ?? 0));
           }
-          const specs = [...new Map([...validation.passives].map(([ref, spec]) => [JSON.stringify([spec.kind, spec.ohms, spec.pF, spec.package, spec.minVoltageV ?? null]), { ...spec, ref }])).values()];
-          const selection = specs.length ? selectPassivesFromLibrary(specs, { sessionId, executable, invoke }) : { parts: [] };
+          // Pin 1 of a polarised capacitor is its positive one in the library's symbols, so it cannot be on the lower of two rails.
           for (const [ref, spec] of validation.passives) {
-            const chosen = selection.parts.find(part => part.kind === spec.kind && part.ohms === spec.ohms && part.pF === spec.pF && part.package === spec.package && part.minVoltageV === spec.minVoltageV && part.status === 'selected');
-            if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name, partClass: chosen.partClass });
-            else errors.push(`${ref}: 选不到 ${describePassive(spec)} 的无源器件。${unavailableAdvice(spec)}`);
+            if (!spec.polarised) continue;
+            const netOf = pin => (circuit.components.find(component => component.ref === ref)?.connections ?? []).find(connection => String(connection.pin) === pin)?.net;
+            // The ground is a rail at zero as far as polarity goes.
+            const voltageOf = net => (net != null && /^gnd$/i.test(net) ? 0 : railVoltage.get(net));
+            const [plus, minus] = [netOf('1'), netOf('2')].map(voltageOf);
+            if (plus !== undefined && minus !== undefined && plus < minus) errors.push(`${ref}: 极性电容接反了。它的 1 脚是正极，现在接在 ${plus} V 的 ${netOf('1')} 上，2 脚接在 ${minus} V 的 ${netOf('2')} 上；把两只引脚对调。`);
+          }
+          if (!errors.length) {
+            const specs = [...new Map([...validation.passives].map(([ref, spec]) => [JSON.stringify([spec.kind, spec.ohms, spec.pF, spec.package, spec.minVoltageV ?? null]), { ...spec, ref }])).values()];
+            const selection = specs.length ? selectPassivesFromLibrary(specs, { sessionId, executable, invoke }) : { parts: [] };
+            for (const [ref, spec] of validation.passives) {
+              const chosen = selection.parts.find(part => part.kind === spec.kind && part.ohms === spec.ohms && part.pF === spec.pF && part.package === spec.package && part.minVoltageV === spec.minVoltageV && part.status === 'selected');
+              if (chosen) passives.set(ref, { ...spec, supplierPart: chosen.supplierPart, name: chosen.name, partClass: chosen.partClass });
+              else errors.push(`${ref}: 选不到 ${describePassive(spec)} 的无源器件。${unavailableAdvice(spec)}`);
+            }
           }
         }
         if (!errors.length) {
@@ -714,15 +1130,25 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
       return { ref: component.ref, part: passives.get(component.ref)?.name ?? device?.name, pads: device?.footprintPads?.length ?? 0, halfX: Math.round(x), halfY: Math.round(y), ...(antenna ? { antenna: `焊盘 ${antenna.pads.join('、')} 是天线端，旋转 0° 时朝 +Y` } : {}) };
     });
     let layout; let antenna; let layoutStatus = 'design_failed';
+    // What has to sit next to what, told to the model before it places a part and checked against what it placed.
+    const proximity = proximityOf(circuit, catalog, passives);
     errors = feedback?.stage === 'layout' ? [...feedback.errors] : [];
     let lastLayout = base?.layout ?? previous?.layout ?? null;
+    // Relations the layout that was taken does not meet, said in the result.
+    let unmet = [];
     for (let attempt = 1; attempt <= maxRounds; attempt += 1) {
-      layout = await ask(LAYOUT_SCHEMA, 'wish2pcb_layout', base ? REVISION_LAYOUT_INSTRUCTIONS : LAYOUT_INSTRUCTIONS, { components: context, previous: lastLayout, feedback: errors, ...(base ? { revision: { request: revision.text } } : {}) });
+      layout = await ask(LAYOUT_SCHEMA, 'wish2pcb_layout', base ? REVISION_LAYOUT_INSTRUCTIONS : LAYOUT_INSTRUCTIONS, { components: context, proximity, previous: lastLayout, feedback: errors, ...(base ? { revision: { request: revision.text } } : {}) });
       if (layout && typeof layout === 'object') lastLayout = layout;
-      ({ errors, antenna } = validateLayout(layout ?? {}, circuit, footprints, catalog, passives));
+      let breaches;
+      ({ errors, antenna, proximity: breaches } = validateLayout(layout ?? {}, circuit, footprints, catalog, passives));
       if (layout === null) errors.unshift('上一版没有读到有效的设计输出（不是有效的 JSON，或者响应里没有文本）；只输出一个 JSON 对象。');
+      // Neither the Agent's own relations nor the model's own word is worth losing a board over once the model has
+      // had its rounds. From the third round on, pairs the model declared itself are let through unmet, and in the
+      // last round every relation is: a run of 2026-12-17 spent all five on its own "these two connectors apart".
+      unmet = breaches.length && breaches.length === errors.length && (attempt === maxRounds || (attempt >= LENIENT_FROM_ROUND && breaches.every(issue => issue.declared))) ? breaches.map(issue => issue.message) : [];
+      if (unmet.length) errors = [];
       history.push({ stage: 'layout', attempt, errors });
-      record({ stage: 'layout', attempt, output: layout, errors });
+      record({ stage: 'layout', attempt, output: layout, errors, ...(unmet.length ? { unmet } : {}) });
       if (!errors.length) { layoutStatus = 'planned'; break; }
     }
     if (layoutStatus !== 'planned') return { status: 'design_failed', stage: 'layout', circuit, layout, errors, history, learned: learning };
@@ -745,22 +1171,29 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
     }
     // Devices the Agent learned but nobody reviewed yet are marked as such in the result.
     const audited = new Set(auditedCatalog().map(device => device.supplierPart));
+    const reviewed = new Set(REVIEWED_ENTRIES.map(device => device.supplierPart));
     const catalogUsed = [...new Set(circuit.components.filter(component => component.part.supplierPart).map(component => component.part.supplierPart))];
     return {
       status: 'planned',
       designPlan,
+      // The requirement the design was made to meet: the parsed one, unless the user's answers let go of a named device.
+      requirement: requirements,
       design: {
         summary: circuit.summary,
         history,
         passives: [...passives].map(([ref, part]) => ({ ref, ...part })),
         catalogUsed,
-        unaudited: catalogUsed.filter(part => !audited.has(part)),
+        unaudited: catalogUsed.filter(part => !audited.has(part) && !reviewed.has(part)),
+        // Learned with no datasheet to check against: said to the user.
+        unverified: catalogUsed.filter(part => catalog.some(device => device.supplierPart === part && device.unverified)),
         bindings: circuit.bindings,
         devices: deviceMap(circuit, catalog, passives),
         rails: circuit.power ?? [],
         requirementChecks: requirementCheck,
         circuit,
         layout,
+        // What has to sit next to what, and was let through unmet in the end.
+        unmetProximity: unmet,
         // A revision only: what changed against the delivered board, and what the model said it would change.
         changePlan,
         declaredChanges,
@@ -770,4 +1203,4 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
   };
 }
 
-module.exports = { PASSIVE_NEED, auditedCatalog, createDesigner, learnedCatalog, schematicLayout, validateCircuit, withAuditedFirst };
+module.exports = { PASSIVE_NEED, REPLACED_INSTRUCTIONS, REPLACED_SCHEMA, auditedCatalog, createDesigner, learnedCatalog, proximityOf, schematicLayout, straightenPlacement, validateCircuit, withAuditedFirst };

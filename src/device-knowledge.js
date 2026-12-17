@@ -94,6 +94,102 @@ const TLV75533 = Object.freeze({
 });
 
 const AUDITED_DEVICES = Object.freeze([ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533]);
+
+/**
+ * Entries the Agent extracted from a datasheet, which the developer then checked line by line against it. They have
+ * the shape of the entries the Agent writes to devices.local/, so the designer reads them the same way, and they ship
+ * with the repository. Both are named by an open-source module whose part the library lists without a datasheet:
+ * six runs were talked out of XL6009 before 2026-12-17.
+ */
+const XL6009 = Object.freeze({
+  supplierPart: 'C15831',
+  title: 'XL6009_C15831',
+  manufacturerPart: 'XL6009E1',
+  documentTitle: 'XL6009 400KHz 60V 4A Switching Current Boost / Buck-Boost / Inverting DC/DC Converter, Rev 1.1（XLSEMI）',
+  source: Object.freeze({ url: 'https://www.mouser.com/datasheet/2/830/DFRobot_03312022_DF00123_DC_DC_Converter_XL60091_D-2935664.pdf', sha256: 'e44e7359f0db6635fc616596391ff351b58e26d4b0a8569acea19e000f4e3a35' }),
+  crossCheck: Object.freeze({ status: 'match', note: '库符号 6 个引脚号与 Table 1、Figure 2 一致；引脚 6 是金属散热片，Figure 2 写明它就是 SW' }),
+  provenance: Object.freeze({ extractedAt: '2026-12-17', method: 'datasheet-extraction-developer-reviewed', model: 'glm-5.3-flash' }),
+  review: Object.freeze({ status: 'reviewed', note: 'Agent 从数据手册提取，开发者逐条对照 Table 1、Figure 2、Figure 4 和电气特性表复核过；改正了反馈电阻（13.5 kΩ，提取成了 13.8 kΩ）。' }),
+  knowledge: Object.freeze({
+    category: 'power_supply',
+    supplyV: Object.freeze({ min: 5, max: 32 }), // Electrical Characteristics: input operation voltage
+    peakCurrentMA: 4000, // Electrical Characteristics: switch current limit, typical
+    // The 4 A is the current through the switch, not what the part delivers: no output current is claimed.
+    outputCurrent: null,
+    interfaces: Object.freeze([]),
+    pins: Object.freeze([
+      Object.freeze({ number: '1', name: 'GND', kind: 'ground', function: '接地' }),
+      Object.freeze({ number: '2', name: 'EN', kind: 'input', function: '使能：拉低关断，拉高开启，悬空默认为高' }),
+      Object.freeze({ number: '3', name: 'SW', kind: 'output', function: '功率开关输出，内置过压保护' }),
+      Object.freeze({ number: '4', name: 'VIN', kind: 'power', function: '输入电源 5–32 V，就近用足够大的电容对地旁路' }),
+      Object.freeze({ number: '5', name: 'FB', kind: 'input', function: '反馈，阈值 1.25 V，外接输出分压网络' }),
+      Object.freeze({ number: '6', name: 'EP', kind: 'output', function: '金属散热片，电气上就是 SW' }),
+    ]),
+    facts: Object.freeze([
+      Object.freeze({ topic: '输入去耦', value: 'VIN 就近用足够大的电容对地旁路；典型升压电路输入端是 47 µF 并联 1 µF', source: 'Table 1；Figure 4' }),
+      Object.freeze({ topic: '使能', value: 'EN 拉低关断、拉高开启，悬空默认为高；阈值高 1.4 V、低 0.8 V', source: 'Table 1；Electrical Characteristics' }),
+      Object.freeze({ topic: '输出电压', value: 'VOUT = 1.25 ×（R上 + R下）/ R下，FB 阈值 1.25 V（1.213–1.287 V）；典型升压电路 R上 13.5 kΩ、R下 1 kΩ，输出 18.5 V', source: 'Table 1；Figure 4；Electrical Characteristics' }),
+      Object.freeze({ topic: '开关', value: '固定 400 kHz（320–480 kHz），最大占空比 90%，开关限流典型 4 A（这是开关电流，不是输出电流）', source: 'Electrical Characteristics' }),
+      Object.freeze({ topic: '典型升压电路', value: '输入 12–18 V、输出 18.5 V 2.5 A 时：电感 33 µH / 4 A，续流二极管 1N5824，输出电容 220 µF / 50 V', source: 'Figure 4' }),
+      Object.freeze({ topic: '续流肖特基', value: '按电流（1、3、5 A）和耐压（20–60 V，不低于最高输入电压）选，例如 3 A、40 V 用 SK34', source: 'Schottky Diode Selection Table' }),
+      Object.freeze({ topic: '散热', value: 'TO263-5L 无散热器、自然空气时 RJA = 30 °C/W；金属散热片电气上是 SW', source: 'Absolute Maximum Ratings；Figure 2' }),
+      Object.freeze({ topic: '绝对最大', value: '输入 −0.3 到 36 V，SW 对地 −0.3 到 60 V', source: 'Absolute Maximum Ratings' }),
+      Object.freeze({ topic: '应用', value: '可接成升压、反激、SEPIC、反相；典型应用：升压 12–16 V 输入、18.5 V / 2.5 A 输出，SEPIC 10–30 V 输入、12 V / 2 A 输出，反相 ±12 V / 1 A', source: 'General Description；Figure 5–7' }),
+    ]),
+  }),
+});
+/**
+ * The buck converter of the 12 V to 3.3 V module. The maker's site (pwchip.com) gives the whole datasheet only behind
+ * a login, so the Agent read what the site shows everyone: the datasheet's first page, its pin table, the demo circuit
+ * and BOM, and twelve slides of layout advice, saved as one PDF. The electrical tables are not among them.
+ */
+const PW2162 = Object.freeze({
+  supplierPart: 'C9900006107',
+  title: 'PW2162',
+  manufacturerPart: 'PW2162',
+  documentTitle: 'PW2162 16V, Synchronous Step-Down Converter（无锡平芯微）',
+  source: Object.freeze({
+    url: 'https://www.pwchip.com/product/PW2162-86.html',
+    // Of the PDF made from the sixteen page images of that product page, not of the maker's datasheet file.
+    sha256: '0f6369a51442cf7a98ab70884bf731b8082379bb7bc2da6239e31daebff176d6',
+    note: '厂商公开产品页的 16 张图片（数据手册首页、引脚表、DEMO 电路和 BOM、PCB 布局建议）拼成的 PDF；完整的数据手册要登录才能下载，没有读',
+  }),
+  crossCheck: Object.freeze({ status: 'match', note: '库符号 6 个引脚的编号和名称与数据手册的引脚表一致（1 BS、2 GND、3 FB、4 EN、5 VIN、6 SW）；公开页面上没有封装图和焊盘图，未核对' }),
+  provenance: Object.freeze({ extractedAt: '2026-12-17', method: 'datasheet-extraction-developer-reviewed', model: 'glm-5.3-flash' }),
+  review: Object.freeze({
+    status: 'reviewed',
+    note: 'Agent 从厂商公开产品页的图片提取，开发者逐条对照这些图片复核过；改正了电感一条（建议 2.2 µH，4.7 µH 是典型应用和 DEMO 用的值）。没有读到的：绝对最大额定值、电气特性表（FB 精度、EN 阈值、限流点）、封装图和焊盘图。网站参数表写输入 3.3–16 V，数据手册首页写 4.5–16 V，这里取 4.5–16 V。',
+  }),
+  knowledge: Object.freeze({
+    category: 'power_supply',
+    supplyV: Object.freeze({ min: 4.5, max: 16 }), // Features: input voltage range
+    peakCurrentMA: null,
+    outputCurrent: Object.freeze({ milliamps: 2000, topic: '输出电流', source: 'Features' }),
+    interfaces: Object.freeze([]),
+    pins: Object.freeze([
+      Object.freeze({ number: '1', name: 'BS', kind: 'other', function: '自举：SW 和 BS 之间接一个电容，给高侧开关驱动器做浮动电源' }),
+      Object.freeze({ number: '2', name: 'GND', kind: 'ground', function: '芯片地' }),
+      Object.freeze({ number: '3', name: 'FB', kind: 'input', function: '反馈输入，接输出分压的中点' }),
+      Object.freeze({ number: '4', name: 'EN', kind: 'input', function: '使能：高电平工作，低电平关断并进入微功耗关断模式' }),
+      Object.freeze({ number: '5', name: 'VIN', kind: 'power', function: '输入电源 4.5–16 V，就近接输入电容和 0.1–1 µF 去耦电容' }),
+      Object.freeze({ number: '6', name: 'SW', kind: 'output', function: '开关节点，接电感' }),
+    ]),
+    facts: Object.freeze([
+      Object.freeze({ topic: '自举电容', value: 'BS（引脚 1）和 SW（引脚 6）之间接一个电容，给高侧开关驱动器做浮动电源；典型应用电路里是 0.1 µF', source: 'Pin Description；Typical Application Circuit' }),
+      Object.freeze({ topic: '输出电压', value: 'VOUT =（R上/R下 + 1）× 0.6 V，FB 接输出分压的中点；典型应用电路 R上 110 kΩ、R下 15 kΩ（1%）时输出 5 V，R上 两端可以并联 22 pF 前馈电容', source: 'DEMO-BOM；Typical Application Circuit' }),
+      Object.freeze({ topic: '输入电容', value: 'CIN 和与它并联的 0.1–1 µF 高频去耦陶瓷电容（X5R 或 X7R）必须靠近 VIN（引脚 5）；DEMO 里是 2 个 22 µF 0805 X7R 并联 0.1 µF', source: 'PCB 布局建议；DEMO-BOM' }),
+      Object.freeze({ topic: '输出电容', value: 'COUT 靠近电感，可以多个并联，再并联一个 0.1 µF；COUT 的地回路只经过电感底部时，带载的最大输出电流会下降约 50%；DEMO 里是 2 个 22 µF 0805 X7R', source: 'PCB 布局建议；DEMO-BOM' }),
+      Object.freeze({ topic: '反馈电阻', value: 'R上、R下 靠近 FB（引脚 3）放置，远离 SW 节点和电感；R上 从输出电容 COUT 单点走线取电，不从电感那一端接', source: 'PCB 布局建议' }),
+      Object.freeze({ topic: '使能', value: 'EN 高电平工作、低电平关断；输入电压低（如锂电池）时直接接 VIN，输入电压高时串一个电阻，DEMO 里是 100 kΩ', source: 'Pin Description；PCB 布局建议；DEMO-BOM' }),
+      Object.freeze({ topic: '电感', value: '建议 2.2 µH，典型应用电路和 DEMO 用 4.7 µH；饱和电流取实际最大电流的两倍左右（DEMO 用饱和电流 3 A 或 5 A 的 0530 封装电感），饱和电流不够时电路不稳定、效率低、电感量下降', source: 'PCB 布局建议；DEMO-BOM' }),
+      Object.freeze({ topic: '功率级布局', value: '先放功率器件（芯片、电感、CIN、COUT）；电感的大电流走线短而宽；SW 节点的铜面积尽量小，下面留接地铜皮屏蔽；VIN、CIN、COUT、VOUT 的地和芯片 GND 脚之间的地线要宽、要直', source: 'PCB 布局建议' }),
+      Object.freeze({ topic: '输入尖峰', value: '插拔或开关时输入端会出现数倍于输入电压的尖峰：可以在输入端并联 TVS 管，加大或加 47–470 µF 电解电容，或用 RC 电路吸收', source: 'PCB 布局建议' }),
+      Object.freeze({ topic: '开关与保护', value: '600 kHz，PWM 和 PFM 两种模式，效率最高 96%；内部补偿，可用低 ESR 的陶瓷输出电容；有浪涌电流限制和软启动、过流保护（打嗝模式）、热关断；工作温度 −40 到 +85 °C', source: 'Features' }),
+    ]),
+  }),
+});
+const REVIEWED_ENTRIES = Object.freeze([XL6009, PW2162]);
+
 const LEARNED_DIRECTORY = path.join(__dirname, '..', 'devices.local');
 
 /** Entries the Agent learned at runtime (devices.local/, git-ignored). A malformed file is skipped, never guessed. */
@@ -121,13 +217,24 @@ function nameLearnedDevice(entryFile, names) {
   } catch { /* the entry stays as it is: the name is a help, not a condition */ }
 }
 
-/** Every device the Agent can reason about: audited built-in entries first, then learned, not-yet-audited ones. */
+/** Every device the Agent can reason about: audited built-in entries first, then the reviewed ones, then learned, not-yet-reviewed ones. */
 function listKnownDevices(directory) {
   const audited = AUDITED_DEVICES.map(device => ({ supplierPart: device.supplierPart, name: device.name, functionIds: device.functionIds, review: 'audited' }));
+  const shipped = new Set([...audited, ...REVIEWED_ENTRIES].map(device => device.supplierPart));
+  const reviewed = REVIEWED_ENTRIES.map(entry => ({ supplierPart: entry.supplierPart, name: entry.manufacturerPart ?? entry.title ?? null, functionIds: [], review: 'reviewed' }));
   const learned = loadLearnedDevices(directory)
-    .filter(entry => !audited.some(device => device.supplierPart === entry.supplierPart))
+    .filter(entry => !shipped.has(entry.supplierPart))
     .map(entry => ({ supplierPart: entry.supplierPart, name: entry.manufacturerPart ?? entry.title ?? null, functionIds: [], review: entry.review?.status ?? 'auto' }));
-  return [...audited, ...learned];
+  return [...audited, ...reviewed, ...learned];
+}
+
+/**
+ * The entries the designer may use short of the audited devices: the reviewed ones, then those the Agent learned at
+ * runtime. A reviewed entry stands over a local one for the same part, whatever the Agent made of it since.
+ */
+function knownEntries(directory = LEARNED_DIRECTORY) {
+  const local = loadLearnedDevices(directory);
+  return [...REVIEWED_ENTRIES, ...local.filter(entry => !REVIEWED_ENTRIES.some(reviewed => reviewed.supplierPart === entry.supplierPart))];
 }
 
 /**
@@ -195,6 +302,6 @@ function verifyLandPattern(landPattern, libraryPads, { toleranceMM = 0.05 } = {}
 }
 
 module.exports = {
-  AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533,
-  listKnownDevices, loadLearnedDevices, nameLearnedDevice, sizeI2cPullup, verifyLandPattern,
+  AUDITED_DEVICES, DOCUMENTS, ESP32_C3_MINI_1_H4X, REVIEWED_ENTRIES, SHT30_DIS, TLV75533,
+  knownEntries, listKnownDevices, loadLearnedDevices, nameLearnedDevice, sizeI2cPullup, verifyLandPattern,
 };

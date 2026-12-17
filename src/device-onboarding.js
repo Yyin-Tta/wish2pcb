@@ -11,7 +11,7 @@ const { withClarifications } = require('./agent');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const isLcsc = value => typeof value === 'string' && /^C\d+$/.test(value);
 const isPdf = bytes => bytes.length > 5 && bytes.subarray(0, 5).toString('latin1') === '%PDF-';
-const PDF_LINK = /https?:\/\/[^"'\s<>\\]+?\.pdf(?:\?[^"'\s<>\\]*)?/gi;
+const MAX_DATASHEET_BYTES = 40 * 1024 * 1024;
 const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' };
 
 const ONBOARDING_CONTRACTS = Object.freeze({
@@ -108,6 +108,47 @@ async function extractKnowledge({ pdf, pdfPath, symbolPins, apiKey, model, baseU
   return { knowledge: parsed.requirements, model: parsed.model, method, fileId };
 }
 
+// The library lists a named part and gives no datasheet for it: XL6009 (C2961880, C15831) on 2026-12-17, its symbol
+// carrying GND, EN, SW, VIN, FB and EP. The model then writes what it knows of the part around those pins. The
+// documentTitle of the datasheet schema is left out: there is no document.
+const SYMBOL_SCHEMA = { ...DATASHEET_SCHEMA, required: DATASHEET_SCHEMA.required.filter(name => name !== 'documentTitle'), properties: Object.fromEntries(Object.entries(DATASHEET_SCHEMA.properties).filter(([name]) => name !== 'documentTitle')) };
+
+const SYMBOL_INSTRUCTIONS = [
+  '你是 wish2pcb 的器件知识整理器。器件库里有这个器件，但没有给它的数据手册链接，见 input.part。input.librarySymbolPins 是库里符号的引脚编号和名称。请用你对这个型号的了解，为它写出器件知识；引脚只有库里符号上的这些，不要补充。',
+  '按 JSON Schema 输出：manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片、LED）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管；发光二极管归 load）、other；pins：librarySymbolPins 里的每个引脚恰好一条，number 和 name 照抄库里的，kind 为 power/ground/input/output/io/nc/other，function 一句话说明它的作用；拿不准的引脚 kind 填 other，并在 function 里写明“不确定”。supplyV：这个型号的工作供电电压范围；peakCurrentMA：没有把握填 null；outputCurrent：稳压器和 DC-DC 是它能向外提供的最大连续电流（mA），负载、连接器、电感、二极管或没有把握时整个填 null；interfaces：器件支持的通信接口；facts：对设计外围电路有用的事实（去耦、外围元件的取值、使能、上电时序、布局要求等），每条的 source 写“模型知识”。',
+  '这些内容出自你的记忆，没有数据手册可对：没有把握的数值填 null，不要编造。只输出 JSON。',
+].join('\n');
+
+/** What the model knows of a part, written around the pins its library symbol carries. */
+async function knowledgeFromSymbol({ part, symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api = process.env.OPENAI_API ?? 'responses', thinking = process.env.OPENAI_THINKING ?? null, instructions = SYMBOL_INSTRUCTIONS }) {
+  const parsed = await createResponsesParser({
+    apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking, schema: SYMBOL_SCHEMA, schemaName: 'device_knowledge_from_symbol', instructions,
+    input: () => JSON.stringify({ part, librarySymbolPins: (symbolPins ?? []).map(pin => ({ number: String(pin.pinNumber), name: pin.pinName })) }),
+  })(null);
+  return { knowledge: parsed.requirements, model: parsed.model };
+}
+
+/** Knowledge written around a library symbol carries each of its pins once, and no other. */
+function crossCheckSymbolPins(writtenPins, symbolPins) {
+  const written = (writtenPins ?? []).map(pin => String(pin.number));
+  const library = [...new Set((symbolPins ?? []).map(pin => String(pin.pinNumber)))];
+  return {
+    libraryPinCount: library.length,
+    writtenPinCount: written.length,
+    missing: library.filter(number => !written.includes(number)).sort(),
+    extra: [...new Set(written.filter(number => !library.includes(number)))].sort(),
+    repeated: [...new Set(written.filter((number, index) => written.indexOf(number) !== index))],
+    source: 'library-symbol',
+  };
+}
+const symbolPinsAgree = check => check.missing.length === 0 && check.extra.length === 0 && check.repeated.length === 0;
+// What is wrong with pins written around a symbol, in words.
+const symbolProblems = check => [
+  ...(check.missing.length ? [`库里有的引脚没有写：${check.missing.join('、')}`] : []),
+  ...(check.extra.length ? [`写了库里没有的引脚：${check.extra.join('、')}`] : []),
+  ...(check.repeated.length ? [`引脚编号重复：${check.repeated.join('、')}`] : []),
+].join('；');
+
 /** Ask once about exactly the pins missing from the first extraction (datasheets often describe the die pad apart from the pin table). */
 async function reconcilePins({ fileId, pdf, pins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api = process.env.OPENAI_API ?? 'responses', thinking = process.env.OPENAI_THINKING ?? null }) {
   const parsed = await createResponsesParser({
@@ -131,14 +172,20 @@ async function loadDatasheet(source, fetchImpl = fetch) {
     const response = await fetchImpl(target, { headers: BROWSER_HEADERS, redirect: 'follow', signal: AbortSignal.timeout(60000) });
     const bytes = Buffer.from(await response.arrayBuffer());
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    // A datasheet is a few megabytes. The body of whatever answers is read whole, to find the PDF it links to.
+    if (bytes.length > MAX_DATASHEET_BYTES) throw new Error(`文件有 ${Math.round(bytes.length / 1e6)} MB，不是数据手册`);
     return { response, bytes };
   };
-  let { bytes } = await get(source);
+  const page = await get(source);
+  let { bytes } = page;
   let url = source;
   if (!isPdf(bytes)) {
     const html = bytes.toString('utf8');
     const framed = html.match(/<iframe[^>]+src=["']([^"']+?)["']/i)?.[1]?.split('#')[0].replace(/&amp;/g, '&');
-    const links = [...new Set([framed, ...(html.match(PDF_LINK) ?? [])].filter(link => /\.pdf(\?|$)/i.test(link ?? '')))];
+    // Pages on the web link their PDF by a path of their own as often as by a full address.
+    const linked = [...html.matchAll(/(?:href|src)=["']([^"'#]+?\.pdf(?:\?[^"']*)?)["']/gi)].map(match => match[1].replace(/&amp;/g, '&'));
+    const absolute = link => { try { return new URL(link, page.response.url || source).href; } catch { return null; } };
+    const links = [...new Set([framed, ...linked].filter(Boolean).map(absolute).filter(Boolean))];
     for (const link of links.slice(0, 3)) {
       ({ bytes } = await get(link));
       url = link;
@@ -174,6 +221,21 @@ function chooseDevice(devices, { lcsc, query }) {
   if (exact.length === 1) return exact[0];
   const prefixed = devices.filter(device => normalizePart(device.manufacturerPart).startsWith(wanted));
   return prefixed.length === 1 ? prefixed[0] : null;
+}
+
+/** The part number the library knows a device by, without the catalogue number many a title carries (XL6009_C15831). */
+const partNumberOf = device => String(device.manufacturerPart ?? device.title ?? '').replace(/_C\d+\s*$/i, '').trim();
+
+/**
+ * Whether a document says it is the datasheet of this part: the part number it names or its title carries the part's
+ * own, or the part's own carries it (the library lists XL6009E1, the document is the XL6009 family's). Judged by the
+ * manufacturer's part number alone: many a library title is a kind of part ("CONNECTOR"), not a number.
+ */
+function describesPart(knowledge, device) {
+  const words = text => String(text ?? '').toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+  const wanted = words(device.manufacturerPart);
+  if (!wanted.length) return true;
+  return [knowledge?.manufacturerPart, knowledge?.documentTitle].some(text => words(text).some(word => word.length >= 4 && (wanted.includes(word) || wanted.some(number => number.includes(word)))));
 }
 
 // Die, center, exposed, and thermal pads are the same pad under different datasheet wording.
@@ -259,7 +321,7 @@ function createDeviceOnboarder({
   apiKey = process.env.OPENAI_API_KEY,
   model = process.env.OPENAI_MODEL,
   baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1',
-  timeoutMs = 180000,
+  timeoutMs = 300000,
   api = process.env.OPENAI_API ?? 'responses',
   thinking = process.env.OPENAI_THINKING ?? null,
   datasheetPause,
@@ -271,7 +333,7 @@ function createDeviceOnboarder({
   const contracts = ONBOARDING_CONTRACTS;
   const actions = createEdaActions({ sessionId, executable, invoke, contracts });
 
-  return async function onboard({ lcsc, query, datasheet } = {}) {
+  return async function onboard({ lcsc, query, datasheet, fromSymbol = false, datasheetOrigin = null } = {}) {
     const run = createEdaRun({
       contracts,
       actions,
@@ -282,7 +344,7 @@ function createDeviceOnboarder({
         runId,
         startedAt: now().toISOString(),
         source: { cli: 'lceda-pro', sessionId, entry: 'agent:device' },
-        request: { lcsc: lcsc ?? null, query: query ?? null, datasheet: datasheet ?? null },
+        request: { lcsc: lcsc ?? null, query: query ?? null, datasheet: datasheet ?? null, ...(fromSymbol ? { fromSymbol: true } : {}), ...(datasheetOrigin ? { datasheetOrigin } : {}) },
         actions: [],
         stages: [],
         writeAttempted: false,
@@ -309,6 +371,60 @@ function createDeviceOnboarder({
         });
       }
 
+      if (fromSymbol) {
+        // No datasheet at all: the pins are the library symbol's, and the model says what it knows of the part around them.
+        const symbolPins = device.symbolPins ?? [];
+        const entryPath = path.join(learnedDirectory, `${device.supplierPart}.json`);
+        const standing = readEntry(entryPath);
+        if (standing?.datasheet && standing?.crossCheck?.status === 'match') {
+          record.keptEntry = path.relative(REPO_ROOT, entryPath).replaceAll(path.sep, '/');
+          return finish('learned', { device: brief(device), datasheet: standing.datasheet, crossCheck: standing.crossCheck, entryPath: record.keptEntry, kept: '库里已有按数据手册学会的条目，原样保留', review: standing.review?.status ?? 'auto' });
+        }
+        if (!symbolPins.length || symbolPins.some(pin => !String(pin.pinName ?? '').trim() || String(pin.pinName).trim() === String(pin.pinNumber))) {
+          return finish('unsupported', { device: brief(device), reason: '器件库没有这个器件的数据手册，库里的符号也没有给引脚写名称，学不了。' });
+        }
+        const ask = instructions => knowledgeFromSymbol({ part: brief(device), symbolPins, apiKey, model, baseUrl, fetchImpl, timeoutMs, api, thinking, instructions });
+        let written;
+        let crossCheck;
+        try {
+          written = await ask();
+          crossCheck = crossCheckSymbolPins(written.knowledge?.pins, symbolPins);
+          // Asked again once when the pins written do not line up with the symbol, as a datasheet extraction is.
+          if (!symbolPinsAgree(crossCheck)) {
+            written = await ask(`${SYMBOL_INSTRUCTIONS}\n上一次输出没有通过确定性校验：${symbolProblems(crossCheck)}。number 必须是 librarySymbolPins 里的编号，每个恰好一条。请修正后重新输出，仍然只输出 JSON。`);
+            crossCheck = { ...crossCheckSymbolPins(written.knowledge?.pins, symbolPins), retried: true };
+          }
+        } catch (error) {
+          return finish('failed', { device: brief(device), reason: `按库里的符号写出器件知识失败：${error.message}` });
+        }
+        if (!symbolPinsAgree(crossCheck)) return finish('failed', { device: brief(device), reason: `写出的引脚与器件库符号对不上：${symbolProblems(crossCheck)}。` });
+        crossCheck = { ...crossCheck, status: 'match' };
+        const byNumber = new Map((written.knowledge.pins ?? []).map(pin => [String(pin.number), pin]));
+        const pins = symbolPins.map(pin => { const mine = byNumber.get(String(pin.pinNumber)); return { number: String(pin.pinNumber), name: pin.pinName, kind: mine.kind, function: mine.function }; });
+        const entry = {
+          schema: 'wish2pcb.device-knowledge',
+          version: 1,
+          supplierPart: device.supplierPart,
+          title: device.title,
+          manufacturer: device.manufacturer,
+          manufacturerPart: written.knowledge.manufacturerPart ?? device.manufacturerPart,
+          datasheet: null,
+          documentTitle: null,
+          knowledge: { ...written.knowledge, pins },
+          library: { datasheetUrl: null, symbolPins, footprintPads: device.footprintPads },
+          crossCheck,
+          provenance: { extractedAt: now().toISOString(), method: 'library-symbol-model-knowledge', model: written.model, runDirectory },
+          review: { status: 'needs_review', note: '器件库没有给这个器件数据手册链接。引脚编号和名称取自库里的符号；引脚作用、类别和参数来自模型的器件知识，未经数据手册核对，不能作为电气签核。' },
+          unverified: true,
+        };
+        fs.mkdirSync(learnedDirectory, { recursive: true });
+        fs.writeFileSync(entryPath, `${JSON.stringify(entry, null, 2)}\n`);
+        record.extraction = { method: 'library-symbol-model-knowledge', model: written.model, knowledge: entry.knowledge };
+        record.crossCheck = crossCheck;
+        record.entry = path.relative(REPO_ROOT, entryPath).replaceAll(path.sep, '/');
+        return finish('learned', { device: brief(device), unverified: true, note: entry.review.note, extraction: record.extraction, crossCheck, entryPath: record.entry, review: 'needs_review' });
+      }
+
       let document;
       const source = datasheet ?? device.datasheet;
       try {
@@ -325,7 +441,8 @@ function createDeviceOnboarder({
       }
       const pdfPath = path.join(runDirectory, 'datasheet.pdf');
       fs.writeFileSync(pdfPath, document.bytes);
-      record.datasheet = { url: document.url, bytes: document.bytes.length, sha256: document.sha256 };
+      // Where the datasheet came from other than the library (the web, the user) is kept with it, and said to the user.
+      record.datasheet = { url: document.url, bytes: document.bytes.length, sha256: document.sha256, ...(datasheetOrigin ? { origin: datasheetOrigin } : {}) };
       persistRecord();
 
       let extraction;
@@ -335,6 +452,14 @@ function createDeviceOnboarder({
         record.extractionError = error.message;
         persistRecord();
         return finish('failed', { device: brief(device), reason: `数据手册解析失败：${error.message}` });
+      }
+      // A document from anywhere but the library is this part's datasheet only when it says so itself: a search
+      // for one part number turns up its relatives and its eval board as readily.
+      if (datasheetOrigin && !describesPart(extraction.knowledge, device)) {
+        const said = extraction.knowledge.manufacturerPart ?? extraction.knowledge.documentTitle ?? '别的器件';
+        record.extractionError = `文档讲的是 ${said}，不是 ${partNumberOf(device)}`;
+        persistRecord();
+        return finish('failed', { device: brief(device), datasheet: record.datasheet, reason: `这份文档讲的是 ${said}，不是 ${partNumberOf(device)} 的数据手册。` });
       }
       record.extraction = { method: extraction.method, model: extraction.model, knowledge: extraction.knowledge };
       persistRecord();
@@ -410,11 +535,18 @@ function createDeviceOnboarder({
 async function onboardDevice(options, { askClarification, onboarder = createDeviceOnboarder({ sessionId: options.sessionId }) } = {}) {
   // Each clarification names what is missing; the answer to "device" is the C-number to learn.
   const answerTo = (answers, field) => answers.find(item => item.missing.includes(field))?.answer;
-  return withClarifications(answers => onboarder({
-    lcsc: answerTo(answers, 'device') ?? options.lcsc,
-    query: options.query,
-    datasheet: answerTo(answers, 'datasheet') ?? options.datasheet,
-  }), askClarification);
+  return withClarifications(answers => {
+    const datasheet = answerTo(answers, 'datasheet') ?? options.datasheet;
+    return onboarder({
+      lcsc: answerTo(answers, 'device') ?? options.lcsc,
+      query: options.query,
+      datasheet,
+      // A datasheet given on the command line or in an answer is the user's.
+      datasheetOrigin: datasheet ? 'user' : null,
+      // From the library symbol and the model's knowledge of the part, when the library holds no datasheet for it.
+      fromSymbol: options.fromSymbol === true,
+    });
+  }, askClarification);
 }
 
-module.exports = { crossCheckPins, createDeviceOnboarder, fetchDatasheet, onboardDevice };
+module.exports = { crossCheckPins, crossCheckSymbolPins, createDeviceOnboarder, describesPart, fetchDatasheet, onboardDevice };

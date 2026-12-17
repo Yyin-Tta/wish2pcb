@@ -53,6 +53,8 @@ const BASIC_RESISTORS = Object.freeze([100, 120, 150, 200, 220, 270, 300, 330, 3
   10000, 12000, 13000, 15000, 18000, 20000, 22000, 24000, 27000, 30000, 33000, 39000, 47000, 51000, 56000, 68000, 75000, 82000,
   100000, 120000, 150000, 200000, 220000, 300000, 330000, 470000, 510000, 1000000, 2000000]);
 const BASIC_CAPACITORS = Object.freeze([
+  // A crystal's load capacitors: asked for by name on 2026-12-13 (C1653 and C38523).
+  { package: '0603', pF: 12, volts: 50 }, { package: '0603', pF: 22, volts: 50 },
   { package: '0603', pF: 100, volts: 50 }, { package: '0603', pF: 1000, volts: 50 }, { package: '0603', pF: 2200, volts: 50 }, { package: '0603', pF: 4700, volts: 50 },
   { package: '0603', pF: 10000, volts: 50 }, { package: '0603', pF: 22000, volts: 50 }, { package: '0603', pF: 47000, volts: 50 }, { package: '0603', pF: 100000, volts: 50 },
   { package: '0603', pF: 1e6, volts: 50 }, { package: '0603', pF: 2.2e6, volts: 16 }, { package: '0603', pF: 4.7e6, volts: 16 }, { package: '0603', pF: 10e6, volts: 10 },
@@ -65,6 +67,15 @@ const SERIES_TOP_VOLTAGE = Object.freeze({ '0402': 50, '0603': 100, '0805': 100,
 // 100 V 0805 X7R parts of that family and nothing else. A search by value and voltage ("100nF 100V 0805") does not
 // work: it comes back with user-contributed entries that carry no attributes. The classes the family comes in.
 const FAMILY_VOLTAGES = Object.freeze([10, 16, 25, 50, 100]);
+
+// An aluminium electrolytic capacitor, SMD. The library finds them by series: Lelon's VEJ spells capacitance, then
+// tolerance, then voltage (VEJ471M1E… is 470 µF, ±20 %, 25 V) and Panasonic's FK the other way round (EEEFK1E471…).
+// Asked for the value and the voltage ("470uF 25V") it returns user-contributed entries and parts that merely contain
+// the numbers (asked on 2026-12-12). The letters are rated voltages; what comes back is still held to its own attributes.
+const POLARISED_SERIES = Object.freeze({ VEJ: (code, volts) => `VEJ${code}M${volts}`, EEEFK: (code, volts) => `EEEFK${volts}${code}` });
+const RATED_VOLTAGE_CODE = Object.freeze({ '0G': 4, '0J': 6.3, '1A': 10, '1C': 16, '1D': 20, '1E': 25, '1V': 35, '1H': 50, '1K': 80, '2A': 100 });
+// How the model names one: the package says the kind, and the Agent finds the size.
+const ELECTROLYTIC = /^electrolytic|电解|alumi?n?ium/i;
 
 const ohmsText = ohms => (ohms >= 1e6 ? `${Number((ohms / 1e6).toFixed(2))} MΩ` : ohms >= 1e3 ? `${Number((ohms / 1e3).toFixed(2))} kΩ` : `${ohms} Ω`);
 const faradsText = pF => (pF >= 1e6 ? `${Number((pF / 1e6).toFixed(2))} µF` : pF >= 1e3 ? `${Number((pF / 1e3).toFixed(2))} nF` : `${pF} pF`);
@@ -91,6 +102,14 @@ function familyQueries(spec) {
   if (spec.kind !== 'capacitor') return [];
   const code = capacitanceCode(spec.pF);
   if (!code) return [];
+  if (spec.polarised) {
+    // The code the series use counts in microfarads (471 is 470 µF); below 10 µF it cannot be spelled.
+    const [mantissa, exponent] = [code.slice(0, 2), Number(code[2])];
+    if (exponent < 6) return [];
+    const microfarads = `${mantissa}${exponent - 6}`;
+    const need = spec.minVoltageV ?? 0;
+    return Object.entries(RATED_VOLTAGE_CODE).filter(([, volts]) => volts >= need).flatMap(([letters]) => Object.values(POLARISED_SERIES).map(make => make(microfarads, letters)));
+  }
   // Every class up to 50 V, because a value sits in any of them: a real run was told 22 µF in 0805 was not to be
   // had, and it sits in the 25 V class, which asking only for the lowest two classes skipped.
   const need = spec.minVoltageV ?? 0;
@@ -110,6 +129,11 @@ function unavailableAdvice(spec) {
     return BASIC_RESISTORS.includes(spec.ohms)
       ? `器件库这次没有返回 ${wanted} 的基础库电阻（按 2026-12-11 的记录它应该在），可能是库搜索出了问题；最接近的其他可用值是 ${near.join(' 和 ')}。`
       : `器件库里没有找到 ${wanted} 的 ${spec.package} 电阻${near.length ? `；最接近的基础库阻值是 ${near.join(' 和 ')}` : ''}。请换一个阻值或封装，电阻的功率 Agent 没有核对。`;
+  }
+  if (spec.polarised) {
+    // The series count in microfarads; a value they cannot spell is not in the library at all.
+    if (!familyQueries({ ...spec, minVoltageV: 0 }).length) return `贴片铝电解电容请写 10 µF 到 1000 µF 之间的常见容值（10、22、47、100、220、470、1000 µF），库里没有 ${wanted} 这样的规格；更小的容值用陶瓷电容。`;
+    return `器件库里没有找到 ${wanted}、耐压不低于 ${voltage} V 的贴片铝电解电容。请换一个常见的容值（10、22、47、100、220、470、1000 µF），或者用几只耐压够的陶瓷电容并联。${voltage > 0 ? '这个电压是你自己定的就降低它；是用户说的就不能降，请在 questions 里告诉用户，请用户降低这个电压。' : ''}`;
   }
   const held = BASIC_CAPACITORS.filter(part => part.package === spec.package && part.pF === spec.pF);
   const list = parts => parts.map(part => `${faradsText(part.pF)}（${part.volts} V）`).join('、');
@@ -148,9 +172,14 @@ function resistanceCode(ohms) {
   return String(Math.round(Number(mantissa) * 100)) + (exponent >= 0 ? exponent : 'JKLM'[-exponent - 1]);
 }
 
-/** Capacitance code in pF: two mantissa digits plus the power of ten (100 nF -> 104, 10 µF -> 106). */
+/**
+ * Capacitance code in pF: two mantissa digits plus the power of ten (100 nF -> 104, 10 µF -> 106). From 10 to 99 pF
+ * the value is the two digits and the power is 0 (22 pF -> 220): the library holds CL10C220JB8NNNC and
+ * CL10C120JB8NNNC, and a real run that gave a controller its crystal was told it held no 22 pF at all.
+ */
 function capacitanceCode(pF) {
   const digits = String(pF);
+  if (/^\d{2}$/.test(digits)) return `${digits}0`;
   if (!/^\d+$/.test(digits) || digits.length < 3 || !/^\d{1,2}0*$/.test(digits)) return null;
   return digits.replace(/0+$/, '').padEnd(2, '0') + (digits.length - 2);
 }
@@ -212,12 +241,18 @@ function rejectionReasons(spec, candidate) {
     const volts = parseVolts(attributes['Voltage Rating']);
     if (volts === null) reasons.push('耐压未知');
     else if (volts < spec.minVoltageV) reasons.push(`耐压 ${attributes['Voltage Rating']} 低于 ${spec.minVoltageV} V`);
-    // Without a dielectric of its own a capacitor still has to be a stable one: an X-class MLCC, or C0G for the
-    // small values that only exist as basic parts in it; never Y5V or Z5U.
-    const dielectric = String(attributes['Temperature Coefficient'] ?? '').toUpperCase();
-    if (!(spec.dielectric ? dielectric.includes(spec.dielectric) : /^(X\d[A-Z]|C0G|NP0)$/.test(dielectric))) reasons.push(`介质 ${attributes['Temperature Coefficient'] ?? '未知'} 不是 ${spec.dielectric ?? 'X5R、X7R 一类'}`);
+    if (spec.polarised) {
+      // A part of these series says so itself; its footprint is the can's, which does not spell the kind.
+      const polarity = String(attributes['Polarity type'] ?? '');
+      if (polarity && !/有极性|polar/i.test(polarity)) reasons.push(`不是有极性的电容（${polarity}）`);
+    } else {
+      // Without a dielectric of its own a capacitor still has to be a stable one: an X-class MLCC, or C0G for the
+      // small values that only exist as basic parts in it; never Y5V or Z5U.
+      const dielectric = String(attributes['Temperature Coefficient'] ?? '').toUpperCase();
+      if (!(spec.dielectric ? dielectric.includes(spec.dielectric) : /^(X\d[A-Z]|C0G|NP0)$/.test(dielectric))) reasons.push(`介质 ${attributes['Temperature Coefficient'] ?? '未知'} 不是 ${spec.dielectric ?? 'X5R、X7R 一类'}`);
+    }
   }
-  if (!String(attributes['Supplier Footprint'] ?? '').includes(spec.package)) reasons.push(`封装 ${attributes['Supplier Footprint'] ?? '未知'} 不是 ${spec.package}`);
+  if (!spec.polarised && !String(attributes['Supplier Footprint'] ?? '').includes(spec.package)) reasons.push(`封装 ${attributes['Supplier Footprint'] ?? '未知'} 不是 ${spec.package}`);
   const pins = (candidate.symbolPins ?? []).map(pin => String(pin.pinNumber)).sort();
   const pads = [...new Set((candidate.footprintPads ?? []).map(pad => String(pad.padNumber)))].sort();
   if (JSON.stringify(pins) !== JSON.stringify(['1', '2']) || JSON.stringify(pads) !== JSON.stringify(['1', '2'])) reasons.push('符号引脚或封装焊盘不是两个编号为 1、2 的焊盘');
@@ -289,4 +324,4 @@ function selectPassivesFromLibrary(specs, { sessionId, executable = process.env.
   return { status: selection.every(part => part.status === 'selected') ? 'selected' : 'no_match', parts: selection, library: { parts } };
 }
 
-module.exports = { BASIC_CAPACITORS, BASIC_RESISTORS, CAPACITOR_SERIES, RESISTOR_SERIES, candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, nearestAvailable, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice, validBounds };
+module.exports = { BASIC_CAPACITORS, BASIC_RESISTORS, CAPACITOR_SERIES, ELECTROLYTIC, RESISTOR_SERIES, candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, nearestAvailable, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice, validBounds };

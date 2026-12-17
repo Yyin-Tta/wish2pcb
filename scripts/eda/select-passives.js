@@ -68,6 +68,8 @@ const describe = async device => {
       Tolerance: properties.Tolerance ?? null,
       'Voltage Rating': properties['Voltage Rating'] ?? null,
       'Temperature Coefficient': properties['Temperature Coefficient'] ?? null,
+      // An electrolytic capacitor says here that it has a polarity; a ceramic one says nothing.
+      'Polarity type': properties['Polarity type'] ?? null,
       'JLCPCB Part Class': properties['JLCPCB Part Class'] ?? null,
       'Supplier Footprint': properties['Supplier Footprint'] ?? null,
     },

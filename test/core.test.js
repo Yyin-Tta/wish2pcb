@@ -49,6 +49,11 @@ test('a missing voltage is not a question at parse time, and malformed structure
     // "能直接给 STC、STM32、ESP32 下载程序" is what the board works with, not three parts for it; "RXD（目标板串口）" is an explanation.
     [{ connections: [], functions: [{ type: 'firmware_download_interface', count: 3, device: 'STC、STM32、ESP32' }] }, /functions\[0\]\.device“STC、STM32、ESP32”列了不止一个名称/],
     [{ connections: [{ from: { device: 'CH340C', pin: 'TXD' }, to: { device: null, pin: 'RXD（目标板串口）' } }] }, /connections\[0\]\.to 里不要带括号里的说明/],
+    // "I2C 温度传感器" is a sensor that speaks I2C, not a wire called I2C: written down as "温度传感器 的 I2C 接到 ESP32-C3 的 I2C",
+    // it could be bound to no pin, and the designer asked the user which pins to use (2026-12-17).
+    [{ connections: [{ from: { device: '温度传感器', pin: 'I2C' }, to: { device: 'ESP32-C3', pin: 'I2C' } }] }, /connections\[0\]\.from\.pin“I2C”是接口（总线）的名称，不是引脚/],
+    // The same name on both sides with no part named says nothing about what is wired to what.
+    [{ connections: [{ from: { device: null, pin: 'SCL' }, to: { device: null, pin: 'SCL' } }] }, /connections\[0\] 的两端相同（“SCL”接到“SCL”）/],
     [{ power: { inputVoltageV: '5V', outputVoltageV: [] } }, /power\.inputVoltageV 必须是/],
     [{ power: { inputVoltageV: null, outputVoltageV: 3.3 } }, /power\.outputVoltageV 必须是数组/],
     [{ power: { inputVoltageV: null, outputVoltageV: [5, '3.3'] } }, /power\.outputVoltageV 必须是数组/],
@@ -60,6 +65,9 @@ test('a missing voltage is not a question at parse time, and malformed structure
     assert.equal(result.status, 'invalid', JSON.stringify(overrides));
     assert.match(result.errors.join('\n'), expected);
   }
+  // With the parts named, the same signal name on both sides is a request: the sensor's SCL to the module's SCL.
+  assert.equal(requirement({ connections: [{ from: { device: 'SHT30', pin: 'SCL' }, to: { device: 'ESP32-C3', pin: 'SCL' } }] }).status, 'ready');
+  assert.equal(requirement({ connections: [{ from: { device: null, pin: 'USB_D+' }, to: { device: null, pin: 'D+' } }] }).status, 'ready');
 });
 
 // The circuit and the readback of the same board: U1 is the module, U2 the sensor, R1 a pull-up the
@@ -103,6 +111,17 @@ test('"ALERT 接 GPIO" is checked pin by pin against the netlist, on the design 
     assert.equal(result.ok, false, JSON.stringify(override));
     assert.match(result.checks.filter(item => !item.ok).map(item => `${item.id} ${item.evidence}`).join('\n'), expected);
   }
+
+  // One pin bound to both ends of "SDA 接到 SDA" is on a net with itself. That passed as a connection on 2026-12-17
+  // ("U2.4 与 U2.4 同在网络 SCL"); it is none.
+  const sameSignal = { ...requirement().requirements, connections: [{ from: { device: null, pin: 'SDA' }, to: { device: null, pin: 'SDA' } }] };
+  const selfBound = checkRequirements(sameSignal, { ...CIRCUIT, bindings: { ...CIRCUIT.bindings, connections: [{ index: 0, from: 'U2.1', to: 'U2.1' }] } });
+  assert.equal(selfBound.checks[2].ok, false);
+  assert.match(selfBound.checks[2].evidence, /两端绑定到了同一个引脚 U2\.1，没有连接任何东西/);
+  // The sensor's SDA on the same net as another part's SDA is one.
+  const twoParts = { ...CIRCUIT, devices: { ...CIRCUIT.devices, R1: { ...CIRCUIT.devices.R1, pins: { '2': 'SDA' } } } };
+  const wired = checkRequirements(sameSignal, { ...twoParts, bindings: { ...CIRCUIT.bindings, connections: [{ index: 0, from: 'U2.1', to: 'R1.2' }] } });
+  assert.deepEqual([wired.checks[2].ok, wired.checks[2].evidence], [true, 'U2.1 与 R1.2 同在网络 SDA']);
 });
 
 // Case A stopped five times on "只有 0 个绑定器件的名称与“LED”相符": the library's red LED is KT-0603R, and
@@ -208,6 +227,13 @@ test('a current the user stated has to be covered by what a device on each outpu
   assert.deepEqual([tiedOnly.ok, tiedOnly.evidence], [false, '3V3：U3 有已知的额定输出电流，但它们的输出引脚没有接到这条电源轨上（直接接，或只经过电感、二极管；供电、使能、反馈这类引脚接在上面不算）']);
   const through = category => currentCheck(stated.requirements, { ...CIRCUIT.devices, U3: buck, L1: { category } }, CIRCUIT.rails, { ...switching, L1: { '1': 'SW', '2': '3V3' } });
   assert.deepEqual([through('inductor').ok, through('inductor').evidence, through('diode').ok], [true, '3V3：U3 的输出电流 500 mA', true]);
+  // The user gave a current and no output voltage: an adjustable output whose range nobody asked for (a real run of
+  // an LM2596 module, 2026-12-14, was refused on every round). The rails a regulator feeds are then the outputs.
+  const noVoltage = requirement({ power: { inputVoltageV: null, outputVoltageV: [], outputCurrentA: 0.2 }, connections: [] }).requirements;
+  const fedOnly = currentCheck(noVoltage, { ...CIRCUIT.devices, U3: buck, L1: { category: 'inductor' } }, CIRCUIT.rails, { ...switching, L1: { '1': 'SW', '2': '3V3' } });
+  assert.deepEqual([fedOnly.ok, fedOnly.evidence], [true, '3V3：U3 的输出电流 500 mA']);
+  const unfed = currentCheck(noVoltage, CIRCUIT.devices);
+  assert.deepEqual([unfed.ok, unfed.evidence], [false, '需求说了输出电流，设计里却没有可以作为输出的电源轨']);
   // Across a capacitor the rail is not fed.
   assert.equal(through('capacitor').ok, false);
 

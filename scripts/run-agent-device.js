@@ -3,7 +3,7 @@
 const { onboardDevice } = require('../src/device-onboarding');
 const { askOnTerminal } = require('../src/cli-clarify');
 
-const USAGE = '用法：npm run agent:device:env -- --session SESSION_ID (--lcsc C编号 | --query "器件型号") [--datasheet PDF链接或路径] [--clarify]';
+const USAGE = '用法：npm run agent:device:env -- --session SESSION_ID (--lcsc C编号 | --query "器件型号") [--datasheet PDF链接或路径 | --from-symbol] [--clarify]';
 const VALUE_OPTIONS = ['--session', '--lcsc', '--query', '--datasheet'];
 
 function parseArgs(argv) {
@@ -11,6 +11,8 @@ function parseArgs(argv) {
   for (let index = 0; index < argv.length; index += 1) {
     const item = argv[index];
     if (item === '--clarify') options.clarify = true;
+    // The library holds the part but no datasheet for it: learn it from its symbol and what the model knows of the part.
+    else if (item === '--from-symbol') options.fromSymbol = true;
     else if (VALUE_OPTIONS.includes(item)) {
       options[item.slice(2)] = argv[++index];
       if (!options[item.slice(2)]) throw new Error(`${item} requires a value.`);
@@ -24,7 +26,7 @@ function parseArgs(argv) {
 (async () => {
   const options = parseArgs(process.argv.slice(2));
   const result = await onboardDevice(
-    { sessionId: options.session, lcsc: options.lcsc, query: options.query, datasheet: options.datasheet },
+    { sessionId: options.session, lcsc: options.lcsc, query: options.query, datasheet: options.datasheet, fromSymbol: options.fromSymbol },
     { askClarification: options.clarify ? askOnTerminal : undefined },
   );
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

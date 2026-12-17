@@ -5,8 +5,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createDeviceOnboarder, crossCheckPins, onboardDevice } = require('../src/device-onboarding');
-const { SHT30_DIS, listKnownDevices, verifyLandPattern } = require('../src/device-knowledge');
+const { createDeviceOnboarder, crossCheckPins, describesPart, onboardDevice } = require('../src/device-onboarding');
+const { learnedCatalog } = require('../src/design-agent');
+const { SHT30_DIS, knownEntries, listKnownDevices, verifyLandPattern } = require('../src/device-knowledge');
 
 // Real library geometry recorded on 2026-12-09 (mil).
 const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'library-geometry-2026-12-09.json'), 'utf8')).geometry.devices;
@@ -85,6 +86,51 @@ test('Agent learns a device end to end: library lookup, datasheet download, extr
   assert.equal(entry.review.status, 'auto');
   assert.equal(entry.datasheet.sha256, result.datasheet.sha256);
   assert.equal(entry.knowledge.pins.length, 9);
+});
+
+// Where a datasheet came from other than the library is kept with the entry and said in the result. Such a document
+// is this part's only when it says so itself: a search for one part number turns up its relatives as readily.
+test('a datasheet found on the web or given by the user is recorded as where it came from, and is refused when it describes another part', async t => {
+  const world = fakeWorld();
+  const found = workspace(t, world);
+  const result = await found.onboard({ lcsc: 'C77361', datasheet: 'https://maker.example.test/datasheet/sht30/page.html', datasheetOrigin: 'web' });
+  assert.deepEqual([result.status, result.datasheet.origin, result.datasheet.url], ['learned', 'web', 'https://atta.example.test/sht30.pdf']);
+  const entry = JSON.parse(fs.readFileSync(path.join(found.learnedDirectory, 'C77361.json'), 'utf8'));
+  assert.deepEqual([entry.datasheet.origin, entry.datasheet.url, entry.library.datasheetUrl], ['web', 'https://atta.example.test/sht30.pdf', shtDevice.datasheet]);
+  const given = workspace(t, fakeWorld());
+  const uploaded = path.join(given.outputRoot, 'uploaded-by-user.pdf');
+  fs.writeFileSync(uploaded, pdf);
+  const handed = await given.onboard({ lcsc: 'C77361', datasheet: uploaded, datasheetOrigin: 'user' });
+  assert.deepEqual([handed.status, handed.datasheet.origin, path.normalize(handed.datasheet.url)], ['learned', 'user', path.normalize(uploaded)]);
+  // A page that links its PDF by a path of its own, as pages on the web do.
+  const linked = fakeWorld();
+  const base = linked.fetchImpl;
+  linked.fetchImpl = async (url, init = {}) => (String(url) === 'https://maker.example.test/sht30/index.html'
+    ? new Response('<html><a href="../files/sht30.pdf">Datasheet</a></html>', { status: 200, headers: { 'content-type': 'text/html' } })
+    : base(url, init));
+  const relative = await workspace(t, linked).onboard({ lcsc: 'C77361', datasheet: 'https://maker.example.test/sht30/index.html', datasheetOrigin: 'web' });
+  assert.deepEqual([relative.status, relative.datasheet.url], ['learned', 'https://maker.example.test/files/sht30.pdf']);
+  // Another part's datasheet, offered as this one's.
+  const other = fakeWorld();
+  const plain = other.fetchImpl;
+  other.fetchImpl = async (url, init = {}) => {
+    if (!String(url).endsWith('/responses')) return plain(url, init);
+    const value = { documentTitle: 'Datasheet SHT3x-DIS', manufacturerPart: 'SHT31-DIS', pins: [...pins8, { number: '9', name: 'EPAD', kind: 'ground', function: 'die pad' }], supplyV: null, peakCurrentMA: null, interfaces: [], facts: [] };
+    return new Response(JSON.stringify({ id: 'resp', model: 'planner-v1', output_text: JSON.stringify(value) }), { status: 200 });
+  };
+  const refused = await workspace(t, other).onboard({ lcsc: 'C77361', datasheet: 'https://maker.example.test/datasheet/sht30/page.html', datasheetOrigin: 'web' });
+  assert.deepEqual([refused.status, refused.reason], ['failed', '这份文档讲的是 SHT31-DIS，不是 SHT30-DIS-B2.5KS 的数据手册。']);
+  // The library's own link is not second-guessed, and a part number is matched with its family and its variants.
+  const trusted = workspace(t, other);
+  assert.equal((await trusted.onboard({ lcsc: 'C77361' })).status, 'learned');
+  const device = { manufacturerPart: 'XL6009E1', title: 'XL6009_C15831' };
+  assert.deepEqual([
+    describesPart({ manufacturerPart: 'XL6009', documentTitle: 'XL6009 400KHz 60V 4A Switching Current Boost' }, device),
+    describesPart({ manufacturerPart: null, documentTitle: 'XL6009 Boost Converter' }, device),
+    describesPart({ manufacturerPart: 'PW2163', documentTitle: 'PW2163/B SOT23-6' }, { manufacturerPart: 'PW2162', title: 'PW2162' }),
+    // A library device with no part number to speak of is not judged: its title is a kind of part.
+    describesPart({ manufacturerPart: 'TYPE-C-16P', documentTitle: null }, { manufacturerPart: null, title: 'CONNECTOR' }),
+  ], [true, true, false, true]);
 });
 
 // The GLM service has no /responses route and no working file upload: asked on 2026-12-11, it read a datasheet PDF
@@ -276,13 +322,98 @@ test('Footprint rule: the SHT30 library footprint covers the datasheet land patt
   assert.ok(result.failed.some(check => /intrude/.test(check.name)));
 });
 
-test('Known devices list audited entries first, then learned ones; a malformed learned file is skipped', t => {
+test('Known devices list audited entries first, then reviewed ones, then learned ones; a malformed learned file is skipped', t => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wish2pcb-learned-'));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   fs.writeFileSync(path.join(directory, 'C80862.json'), JSON.stringify({ supplierPart: 'C80862', manufacturerPart: 'SHT31-DIS-B2.5kS', review: { status: 'auto' } }));
   fs.writeFileSync(path.join(directory, 'C77361.json'), JSON.stringify({ supplierPart: 'C77361', review: { status: 'auto' } }));
+  // What the Agent makes at runtime of a part that ships reviewed does not stand next to the reviewed entry.
+  fs.writeFileSync(path.join(directory, 'C15831.json'), JSON.stringify({ supplierPart: 'C15831', unverified: true, crossCheck: { status: 'match' }, review: { status: 'needs_review' }, knowledge: { pins: [] } }));
   fs.writeFileSync(path.join(directory, 'C123.json'), '{');
   assert.deepEqual(listKnownDevices(directory).map(device => [device.supplierPart, device.review]), [
-    ['C41349510', 'audited'], ['C77361', 'audited'], ['C404027', 'audited'], ['C80862', 'auto'],
+    ['C41349510', 'audited'], ['C77361', 'audited'], ['C404027', 'audited'], ['C15831', 'reviewed'], ['C9900006107', 'reviewed'], ['C80862', 'auto'],
   ]);
+  const entries = knownEntries(directory);
+  assert.equal(entries.filter(entry => entry.supplierPart === 'C15831').length, 1);
+  assert.deepEqual([entries.map(entry => entry.supplierPart), entries.filter(entry => entry.supplierPart === 'C80862').map(entry => entry.review.status)], [['C15831', 'C9900006107', 'C77361', 'C80862'], ['auto']]);
+  const reviewed = learnedCatalog(entries).filter(device => ['C15831', 'C9900006107'].includes(device.supplierPart));
+  // XL6009 as the designer sees it: its six pins as the library symbol numbers them, 5–32 V, and no output current claimed.
+  const [xl6009] = reviewed.filter(device => device.supplierPart === 'C15831');
+  assert.deepEqual([xl6009.name, xl6009.unverified ?? false, xl6009.outputCurrentMA, xl6009.supplyV, xl6009.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`)], ['XL6009E1', false, null, { min: 5, max: 32 }, ['1:GND:ground', '2:EN:input', '3:SW:output', '4:VIN:power', '5:FB:input', '6:EP:output']]);
+  // PW2162 claims the 2 A its first page does, and its switch is the output pin a current is followed through the inductor from.
+  const [pw2162] = reviewed.filter(device => device.supplierPart === 'C9900006107');
+  assert.deepEqual([pw2162.name, pw2162.outputCurrentMA, pw2162.supplyV, pw2162.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`)], ['PW2162', 2000, { min: 4.5, max: 16 }, ['1:BS:other', '2:GND:ground', '3:FB:input', '4:EN:input', '5:VIN:power', '6:SW:output']]);
+});
+
+// The library lists XL6009 (C2961880, C15831) and gives no datasheet for it, while its symbol carries GND, EN, SW, VIN,
+// FB and EP. On 2026-12-17 six runs of a boost module asked for it were talked into MT3608. The onboarder now takes
+// the pins from the symbol and what the model knows of the part, and says that nothing was checked against a datasheet.
+const xl6009 = {
+  supplierPart: 'C15831', title: 'XL6009_C15831', manufacturer: null, manufacturerPart: 'XL6009', datasheet: '', libraryUuid: 'L', symbolUuid: 'S', footprintUuid: 'F',
+  symbolPins: [['1', 'GND'], ['2', 'EN'], ['3', 'SW'], ['4', 'VIN'], ['5', 'FB'], ['6', 'EP']].map(([pinNumber, pinName]) => ({ pinNumber, pinName })),
+  footprintPads: [['1', -195, 133.86], ['2', -195, 66.93], ['3', -195, 0], ['4', -195, -66.93], ['5', -195, -133.86], ['6', 195, 0]].map(([padNumber, x, y]) => ({ padNumber, x, y, width: 133.858, height: 43.307 })),
+};
+const xl6009Pins = (numbers = ['1', '2', '3', '4', '5', '6']) => [['1', 'GND', 'ground'], ['2', 'EN', 'input'], ['3', 'SW', 'output'], ['4', 'VIN', 'power'], ['5', 'FB', 'input'], ['6', 'EP', 'other']]
+  .filter(([number]) => numbers.includes(number)).map(([number, name, kind]) => ({ number, name, kind, function: `${name} of XL6009` }));
+/** The fake world with a model that answers the symbol schema from `written`, a list or a function of the ask count. */
+function symbolWorld(written, device = xl6009) {
+  const world = fakeWorld({ devices: [device] });
+  let asks = 0;
+  const fetchImpl = async (url, init = {}) => {
+    if (!String(url).endsWith('/chat/completions') || JSON.parse(init.body).response_format.json_schema.name !== 'device_knowledge_from_symbol') return world.fetchImpl(url, init);
+    asks += 1;
+    world.modelRequests.push({ url: String(url), body: JSON.parse(init.body) });
+    const pins = typeof written === 'function' ? written(asks) : written;
+    const knowledge = { manufacturerPart: 'XL6009', category: 'power_supply', pins, supplyV: { min: 5, max: 32 }, peakCurrentMA: null, outputCurrent: null, interfaces: [], facts: [{ topic: '外围', value: 'SW 经电感和二极管到输出', source: '模型知识' }] };
+    return new Response(JSON.stringify({ id: 'chatcmpl-1', model: 'planner-v1', choices: [{ message: { content: JSON.stringify(knowledge) }, finish_reason: 'stop' }] }), { status: 200 });
+  };
+  return { ...world, fetchImpl, asks: () => asks };
+}
+
+test('a part the library holds without a datasheet is learned from its symbol and what the model knows of it, marked unchecked', async t => {
+  const world = symbolWorld(xl6009Pins());
+  const { learnedDirectory, onboard } = workspace(t, world, { api: 'chat' });
+  const result = await onboard({ lcsc: 'C15831', fromSymbol: true });
+  assert.deepEqual([result.status, result.unverified, result.review, result.crossCheck.status, result.crossCheck.source, result.wroteToEda], ['learned', true, 'needs_review', 'match', 'library-symbol', false]);
+  // No datasheet was looked for anywhere.
+  assert.equal(world.net.some(url => String(url).includes('/datasheet/') || String(url).endsWith('.pdf')), false);
+  const entry = JSON.parse(fs.readFileSync(path.join(learnedDirectory, 'C15831.json'), 'utf8'));
+  assert.equal(entry.unverified, true);
+  assert.equal(entry.datasheet, null);
+  assert.equal(entry.provenance.method, 'library-symbol-model-knowledge');
+  // The numbers and names are the symbol's; what each pin does is the model's.
+  assert.deepEqual(entry.knowledge.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`), ['1:GND:ground', '2:EN:input', '3:SW:output', '4:VIN:power', '5:FB:input', '6:EP:other']);
+  assert.deepEqual([entry.knowledge.supplyV, entry.knowledge.facts[0].source], [{ min: 5, max: 32 }, '模型知识']);
+  // The model was given the symbol's pins and told where its knowledge may stop.
+  assert.deepEqual(JSON.parse(world.modelRequests[0].body.messages[1].content).librarySymbolPins, [{ number: '1', name: 'GND' }, { number: '2', name: 'EN' }, { number: '3', name: 'SW' }, { number: '4', name: 'VIN' }, { number: '5', name: 'FB' }, { number: '6', name: 'EP' }]);
+  assert.match(world.modelRequests[0].body.messages[0].content, /没有把握的数值填 null，不要编造/);
+
+  // Pins that do not line up with the symbol are asked about once more; a pin left out stays left out, and the part is refused.
+  const corrected = symbolWorld(asks => xl6009Pins(asks === 1 ? ['1', '2', '3', '4', '5'] : undefined));
+  const second = await workspace(t, corrected, { api: 'chat' }).onboard({ lcsc: 'C15831', fromSymbol: true });
+  assert.deepEqual([second.status, second.crossCheck.retried, corrected.asks()], ['learned', true, 2]);
+  assert.match(corrected.modelRequests[1].body.messages[0].content, /上一次输出没有通过确定性校验：库里有的引脚没有写：6。number 必须/);
+  const stubborn = symbolWorld(() => xl6009Pins(['1', '2', '3', '4', '5']));
+  const { learnedDirectory: refusedDirectory, onboard: refuse } = workspace(t, stubborn, { api: 'chat' });
+  const refused = await refuse({ lcsc: 'C15831', fromSymbol: true });
+  assert.deepEqual([refused.status, stubborn.asks(), fs.existsSync(path.join(refusedDirectory, 'C15831.json'))], ['failed', 2, false]);
+  assert.match(refused.reason, /^写出的引脚与器件库符号对不上：库里有的引脚没有写：6。$/);
+
+  // A symbol that names its pins by number alone gives the model nothing to work around.
+  const nameless = symbolWorld(xl6009Pins(), { ...xl6009, symbolPins: xl6009.symbolPins.map(pin => ({ ...pin, pinName: pin.pinNumber })) });
+  const blank = await workspace(t, nameless).onboard({ lcsc: 'C15831', fromSymbol: true });
+  assert.deepEqual([blank.status, nameless.asks()], ['unsupported', 0]);
+
+  // An entry learned from a datasheet is not pushed out by one that was not.
+  const { learnedDirectory: standing, onboard: keep } = workspace(t, symbolWorld(xl6009Pins()));
+  fs.mkdirSync(standing, { recursive: true });
+  fs.writeFileSync(path.join(standing, 'C15831.json'), JSON.stringify({ supplierPart: 'C15831', datasheet: { url: 'https://example.test/x.pdf' }, crossCheck: { status: 'match' }, knowledge: { pins: [] }, review: { status: 'auto' } }));
+  const kept = await keep({ lcsc: 'C15831', fromSymbol: true });
+  assert.deepEqual([kept.status, kept.unverified ?? null, kept.review, JSON.parse(fs.readFileSync(path.join(standing, 'C15831.json'), 'utf8')).datasheet.url], ['learned', null, 'auto', 'https://example.test/x.pdf']);
+
+  // The command line entry passes the request on.
+  const passed = await onboardDevice({ sessionId: 'test-session', lcsc: 'C15831', fromSymbol: true }, { onboarder: async options => options });
+  assert.deepEqual(passed, { lcsc: 'C15831', query: undefined, datasheet: undefined, datasheetOrigin: null, fromSymbol: true });
+  // A datasheet given on the command line is the user's, and is recorded as that.
+  assert.deepEqual(await onboardDevice({ sessionId: 'test-session', lcsc: 'C15831', datasheet: 'C:/docs/xl6009.pdf' }, { onboarder: async options => options }), { lcsc: 'C15831', query: undefined, datasheet: 'C:/docs/xl6009.pdf', datasheetOrigin: 'user', fromSymbol: false });
 });

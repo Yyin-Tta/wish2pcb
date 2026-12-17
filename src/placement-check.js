@@ -1,6 +1,10 @@
 'use strict';
 
 const MIL_PER_MM = 39.37;
+const SIDE = { left: '左', right: '右', bottom: '下', top: '上' };
+
+/** Said the same way before the EDA and after its DRC. */
+const outsideOutline = (issue, edgeMarginMil = 20) => `${issue.ref} 的焊盘 ${issue.pad} 离板框${SIDE[issue.side] ?? ''}边只有 ${issue.marginMil} mil，至少需要 ${edgeMarginMil} mil（负数表示伸出了板框）：请把它往板内挪，或加大板框。`;
 
 /** Pads of one footprint as axis-aligned rectangles (mil) around the component anchor, after rotation by 0/90/180/270. */
 function padRectangles(device, rotation = 0) {
@@ -50,8 +54,11 @@ function placementIssues(designIr, devices, { clearanceMil = 13, edgeMarginMil =
     const pads = padRectangles(device, placement.rotation).map(pad => ({ ...pad, x: pad.x + placement.x, y: pad.y + placement.y }));
     padsByRef.set(component.ref, pads);
     for (const pad of pads) {
-      const margins = { left: pad.x + pad.halfW - outline.left, right: outline.right - (pad.x - pad.halfW), bottom: pad.y + pad.halfH - outline.bottom, top: outline.top - (pad.y - pad.halfH) };
-      if (Object.values(margins).some(margin => margin < edgeMarginMil)) issues.push({ kind: 'pad_outside_outline', ref: component.ref, pad: pad.padNumber, marginMil: Number(Math.min(...Object.values(margins)).toFixed(1)) });
+      // From the pad's near edge on each side. Measured to its far edge until 2026-12-17, which let a connector set
+      // right on the edge through: the EDA's DRC then refused the routed board for copper on the board outline.
+      const margins = { left: pad.x - pad.halfW - outline.left, right: outline.right - (pad.x + pad.halfW), bottom: pad.y - pad.halfH - outline.bottom, top: outline.top - (pad.y + pad.halfH) };
+      const side = Object.keys(margins).reduce((nearest, name) => (margins[name] < margins[nearest] ? name : nearest), 'left');
+      if (margins[side] < edgeMarginMil) issues.push({ kind: 'pad_outside_outline', ref: component.ref, pad: pad.padNumber, side, marginMil: Number(margins[side].toFixed(1)) });
     }
   }
   const refs = [...padsByRef.keys()].sort();
@@ -70,4 +77,4 @@ function placementIssues(designIr, devices, { clearanceMil = 13, edgeMarginMil =
   return issues;
 }
 
-module.exports = { MIL_PER_MM, padRectangles, placementIssues, rectangleGap };
+module.exports = { MIL_PER_MM, padRectangles, placementIssues, rectangleGap, outsideOutline };

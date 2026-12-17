@@ -26,8 +26,12 @@ test('catalog maps explicit supply, interface, temperature and datasheet propert
       'Interface Type': 'I2C', 'Voltage - Supply': '2.15V ~ 5.5V',
       'Temperature Range': '-40℃ ~ +125℃', 'Temperature Tolerance': '±0.2℃',
       'Datasheet': 'https://example.invalid/datasheet.pdf', Manufacturer: 'Sensirion',
+      'LCSC Part Name': ' 温湿度传感器 ', 'Operating Temperature': '-40℃ ~ 125℃', '3D Model': '',
     },
   });
+  // What the catalog calls the part and the parameters it lists come through as they are; an empty one is left out.
+  assert.equal(candidate.partName, '温湿度传感器');
+  assert.deepEqual([candidate.attributes['Operating Temperature'], candidate.attributes['Interface Type'], '3D Model' in candidate.attributes], ['-40℃ ~ 125℃', 'I2C', false]);
   assert.deepEqual(candidate.interfaces, ['I2C']);
   assert.deepEqual(candidate.supplyVoltageV, { min: 2.15, max: 5.5 });
   assert.deepEqual(candidate.operatingTemperatureC, { min: -40, max: 125 });

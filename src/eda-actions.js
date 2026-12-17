@@ -266,8 +266,9 @@ const ACTION_CONTRACTS = Object.freeze({
     surface: 'editor',
     writesEda: true,
     script: path.join(REPO_ROOT, 'scripts', 'eda', 'route-pcb.js'),
-    timeoutMs: 180000,
-    invokeTimeoutMs: 165000,
+    // The script waits 150 seconds for the router, and up to an hour for one whose progress says it will finish in that time.
+    timeoutMs: 3660000,
+    invokeTimeoutMs: 3650000,
     preconditions: ['selectedSession.alive', 'pcbOutlineCreated'],
     validateInput(input) {
       validatePcbIdentity(input);

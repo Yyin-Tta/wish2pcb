@@ -23,6 +23,7 @@ function createDesignExecutor({
   outputRoot = path.join(REPO_ROOT, 'out', 'agent-runs'),
   invoke = spawnSync,
   now = () => new Date(),
+  pause = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
 } = {}) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) {
     throw new TypeError('sessionId is required; select an alive lceda-pro session explicitly.');
@@ -252,7 +253,12 @@ function createDesignExecutor({
         record.pcb.routing = {
           jobId: routing.jobId ?? null,
           terminalState: routing.terminalState,
+          progress: routing.progress ?? null,
           elapsedMs: routing.elapsedMs ?? null,
+          // Why the Agent stopped waiting, and how long the board looked like it would take at the rate it was going.
+          gaveUp: routing.gaveUp ?? null,
+          projectedMs: Number.isFinite(routing.projectedMs) ? routing.projectedMs : null,
+          limitMs: routing.limitMs ?? null,
           routingCompleted: routing.routingCompleted,
           trackCount: routing.trackCount ?? null,
           viaCount: routing.viaCount ?? null,
@@ -278,7 +284,19 @@ function createDesignExecutor({
         }
 
         activeStage = 'manufacturing_export';
-        const exported = runAction('exportManufacturing', { projectId: pcbIdentity.projectId, pcbUuid: pcbIdentity.pcbUuid, boardName: pcbIdentity.boardName }, 'manufacturing_export');
+        // The editor's export came back without a file once in about 150 runs (2026-12-14), after 23 minutes of
+        // routing on a board whose DRC was clean. The board was sound, so the export is simply asked again, twice at
+        // most, before the board is given up.
+        const exportBoard = () => runAction('exportManufacturing', { projectId: pcbIdentity.projectId, pcbUuid: pcbIdentity.pcbUuid, boardName: pcbIdentity.boardName }, 'manufacturing_export');
+        let exported;
+        for (let attempt = 1; ; attempt += 1) {
+          try { exported = await exportBoard(); break; }
+          catch (error) {
+            if (attempt >= 3 || !/returned no file/.test(error.message)) throw error;
+            record.exportRetries = attempt;
+            await pause(2500);
+          }
+        }
         record.manufacturing = saveManufacturingExports(run, exported);
         record.scope.manufacturingExports = true;
         persistRecord();

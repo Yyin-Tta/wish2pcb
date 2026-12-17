@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice } = require('../src/passive-selection');
-const { placementIssues, rectangleGap } = require('../src/placement-check');
+const { placementIssues, rectangleGap, outsideOutline } = require('../src/placement-check');
 const { routableNets, validateDesignIr } = require('../src/design-ir');
 
 // Library geometry recorded from the live EDA on 2026-12-09 (mil).
@@ -114,6 +114,13 @@ test('a real basic part whose library name ends in its LCSC number is selectable
   // 100 pF in 0603 is a basic part only in C0G, which is as stable as an X-class MLCC.
   const c0g = { supplierPart: 'C1653', name: 'CL10C101JB8NNNC', manufacturerPart: 'CL10C101JB8NNNC', manufacturer: 'SAMSUNG(三星)', attributes: { Value: '100pF', Tolerance: '±5%', 'Voltage Rating': '50V', 'Temperature Coefficient': 'C0G', 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': '0603' }, symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }] };
   assert.equal(selectPassives([{ ref: 'C8', kind: 'capacitor', pF: 100, package: '0603', minVoltageV: 6.6 }], [{ ref: 'C8', candidates: [c0g] }])[0].status, 'selected');
+
+  // 22 pF, a crystal's load capacitor. Until 2026-12-13 the Agent could not spell its name, and told the model the
+  // library held no such thing: the value is the two digits and the power is 0.
+  const load = { ...c0g, name: 'CL10C220JB8NNNC', manufacturerPart: 'CL10C220JB8NNNC', attributes: { ...c0g.attributes, Value: '22pF' } };
+  assert.deepEqual([22, 12, 5].map(capacitanceCode), ['220', '120', null]);
+  assert.ok(candidateNames({ kind: 'capacitor', pF: 22, package: '0603' }).includes('CL10C220JB8NNNC'));
+  assert.equal(selectPassives([{ ref: 'C9', kind: 'capacitor', pF: 22, package: '0603', minVoltageV: 6.6 }], [{ ref: 'C9', candidates: [load] }])[0].supplierPart, 'C1653');
 });
 
 // Each of these values cost a design round before: the model asked for it and only then learned that the basic
@@ -123,7 +130,7 @@ test('a real basic part whose library name ends in its LCSC number is selectable
 // back to the user.
 test('the model is told which passive values the basic library holds, and what to do when nothing in the library fits', () => {
   const hint = describeAvailable();
-  for (const value of ['15 kΩ', '47 kΩ', '22 nF（50 V）', '1 µF（50 V）', '10 µF（10 V）', '10 µF（25 V）']) assert.ok(hint.includes(value), value);
+  for (const value of ['15 kΩ', '47 kΩ', '12 pF（50 V）', '22 pF（50 V）', '22 nF（50 V）', '1 µF（50 V）', '10 µF（10 V）', '10 µF（25 V）']) assert.ok(hint.includes(value), value);
   for (const value of ['16 kΩ', '150 nF', '22 µF']) assert.ok(!hint.includes(value), value);
   const advice = spec => unavailableAdvice({ minVoltageV: 6.6, ...spec });
   assert.match(advice({ kind: 'resistor', ohms: 16000, package: '0603' }), /器件库里没有找到 16 kΩ 的 0603 电阻；最接近的基础库阻值是 15 kΩ 和 18 kΩ/);
@@ -155,7 +162,9 @@ test('a capacitor is searched for in that family when the series known cannot co
   // Every class up to 50 V: 22 µF in 0805 sits in the 25 V class, and a real run was told it was not to be had.
   assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 22e6, package: '0805', minVoltageV: 6.6 }), ['10', '16', '25', '50'].flatMap(volts => ['X7R', 'X5R'].map(dielectric => `CC0805${dielectric}${volts}V226`)));
   assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 1e7, package: '1210', minVoltageV: 6.6 }).slice(0, 2), ['CC1210X7R10V106', 'CC1210X5R10V106']);
-  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 15, package: '0603', minVoltageV: 6.6, dielectric: 'C0G' }), []); // no code spells 15 pF
+  // From 10 pF up the value is its own code (15 pF is 150); below that it cannot be spelled.
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 15, package: '0603', minVoltageV: 6.6, dielectric: 'C0G' }), ['CC0603C0G10V150', 'CC0603C0G16V150', 'CC0603C0G25V150', 'CC0603C0G50V150']);
+  assert.deepEqual(familyQueries({ kind: 'capacitor', pF: 7, package: '0603', minVoltageV: 6.6, dielectric: 'C0G' }), []);
   assert.deepEqual(familyQueries({ kind: 'resistor', ohms: 1100, package: '0603' }), []);
   assert.match(describeFamily(), /1210：25 V 到 47 µF、50 V 到 10 µF、100 V 到 2\.2 µF/);
 
@@ -189,6 +198,31 @@ test('a capacitor is searched for in that family when the series known cannot co
   assert.equal(selection.status, 'no_match');
 });
 
+// An aluminium electrolytic capacitor, SMD. Asked for the value and the voltage ("470uF 25V") the library returns
+// user-contributed entries and parts that merely contain the numbers (2026-12-12); by series it returns the parts with
+// their attributes. The series count in microfarads, and their letters are rated voltages.
+test('an aluminium electrolytic capacitor is looked for by the series that spell its capacitance and voltage, and held to its own attributes', () => {
+  const bulk = { ref: 'C1', kind: 'capacitor', pF: 470e6, package: 'electrolytic', polarised: true, minVoltageV: 24 };
+  assert.deepEqual(familyQueries(bulk), ['1E', '1V', '1H', '1K', '2A'].flatMap(letters => [`VEJ471M${letters}`, `EEEFK${letters}471`]));
+  assert.deepEqual(familyQueries({ ...bulk, pF: 10e6, minVoltageV: 0 }).slice(0, 2), ['VEJ100M0G', 'EEEFK0G100']);
+  assert.deepEqual(familyQueries({ ...bulk, pF: 4.7e6 }), []); // below 10 µF the code cannot be spelled
+  assert.deepEqual(candidateNames(bulk), []); // no series of size codes covers it
+
+  const part = (supplierPart, manufacturerPart, attributes) => ({ supplierPart, name: manufacturerPart, manufacturerPart, manufacturer: 'ACME', symbolPins: [{ pinNumber: '1' }, { pinNumber: '2' }], footprintPads: [{ padNumber: '1' }, { padNumber: '2' }], attributes });
+  const can = { 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': 'CAP-SMD_BD10.0-L10.3', 'Polarity type': '有极性' };
+  const good = part('C176672', 'VEJ471M1ETR-1010', { Value: '470uF', Tolerance: '±20%', 'Voltage Rating': '25V', ...can });
+  const panasonic = part('C248607', 'EEEFK1E471P', { Value: '470uF', 'Voltage Rating': '25V', ...can });
+  const tooLow = part('C401717', 'EEEFK1C471P', { Value: '470uF', 'Voltage Rating': '16V', ...can });
+  const ceramic = part('C24497', 'CL31B104KBCNNNC', { Value: '470uF', 'Voltage Rating': '50V', 'Temperature Coefficient': 'X7R', 'JLCPCB Part Class': 'Basic Part', 'Supplier Footprint': 'C1206', 'Polarity type': '无极性' });
+  const otherValue = part('C176673', 'VEJ221M1ETR-0808', { Value: '220uF', 'Voltage Rating': '25V', ...can });
+  const [chosen] = selectPassives([{ ...bulk, minVoltageV: 20 }], [{ ref: 'C1', candidates: [ceramic, tooLow, otherValue, good, panasonic] }]);
+  assert.deepEqual([chosen.status, chosen.supplierPart, chosen.partClass], ['selected', 'C176672', 'extended']);
+  assert.deepEqual(chosen.considered.map(item => item.reasons), [['不是有极性的电容（无极性）'], ['耐压 16V 低于 20 V'], ['容值 220uF 不等于规格'], [], []]);
+  // What the model is told when nothing came back, and when the value is not one the library can hold.
+  assert.match(unavailableAdvice(bulk), /^器件库里没有找到 470 µF、耐压不低于 24 V 的贴片铝电解电容。请换一个常见的容值/);
+  assert.match(unavailableAdvice({ ...bulk, pF: 4.7e6 }), /^贴片铝电解电容请写 10 µF 到 1000 µF 之间的常见容值/);
+});
+
 test('Placement pre-check compares real library footprints: spacing between components and pads inside the board', () => {
   const build = (x2, rotation = 0) => withPcb([resistorPart('R1', 'A', 'GND'), resistorPart('R2', 'A', 'GND')], { placements: { R1: { x: 200, y: 200, rotation: 0 }, R2: { x: x2, y: 200, rotation } } });
   assert.deepEqual(placementIssues(build(400), devices), []);
@@ -197,6 +231,13 @@ test('Placement pre-check compares real library footprints: spacing between comp
   assert.deepEqual(issue.refs, ['R1', 'R2']);
   assert.deepEqual(placementIssues(build(300, 90), devices), []); // turned across, the pads no longer face each other
   assert.ok(placementIssues(build(990), devices).some(item => item.kind === 'pad_outside_outline' && item.ref === 'R2'));
+  // R2's second pad reaches from 974 to 1006, 6 mil past the right edge; at 940 it stops 14 mil short of the edge, under
+  // the 20 mil asked. Measured to its far edge, both passed (2026-12-14): a run set a header's pads 6.5 mil inside the
+  // edge, and the EDA's DRC refused the routed board.
+  const [crossing] = placementIssues(build(960), devices);
+  assert.deepEqual([crossing.kind, crossing.ref, crossing.pad, crossing.side, crossing.marginMil], ['pad_outside_outline', 'R2', '2', 'right', -6]);
+  assert.match(outsideOutline(crossing), /R2 的焊盘 2 离板框右边只有 -6 mil/);
+  assert.equal(placementIssues(build(940), devices).length, 1);
   assert.equal(placementIssues(build(400), [resistor]).filter(item => item.kind === 'missing_footprint').length, 0);
   assert.equal(rectangleGap({ x: 0, y: 0, halfW: 10, halfH: 10 }, { x: 30, y: 0, halfW: 10, halfH: 10 }), 10);
   assert.equal(rectangleGap({ x: 0, y: 0, halfW: 10, halfH: 10 }, { x: 5, y: 5, halfW: 10, halfH: 10 }), 0);

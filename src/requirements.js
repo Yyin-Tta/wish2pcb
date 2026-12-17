@@ -3,6 +3,8 @@
 const SCHEMA_VERSION = 4;
 const SNAKE_CASE = /^[a-z][a-z0-9_]*$/;
 const OPTIONAL_TEXT = value => value === null || (typeof value === 'string' && value.trim() !== '');
+// Interfaces made of several signals, or ports: a name no single pin carries.
+const BUS_NAME = /^(?:i2c|iic|twi|spi|qspi|uart|usart|usb|can|jtag|rs-?232|rs-?485|rs-?422|串口|以太网)\d*$/i;
 
 /**
  * Structural validation of a model-produced requirement, before any design work. It does not decide whether a
@@ -67,7 +69,17 @@ function validateRequirements(input) {
         } else if (/[()（）]/.test(`${end.device ?? ''}${end.pin ?? ''}`)) {
           // "RXD（目标板串口）" is an explanation, not a name no pin on the board can match.
           errors.push(`connections[${index}].${side} 里不要带括号里的说明：device 和 pin 只写名称本身，按原文填；用户只是说明接到哪里时，不是接线要求。`);
+        } else if (end.pin != null && BUS_NAME.test(end.pin.trim())) {
+          // "I2C 温度传感器" was written down as "温度传感器 的 I2C 接到 ESP32-C3 的 I2C". No pin of either part is
+          // called I2C, and the designer, asked to bind one, asked the user which pins to use (2026-12-17).
+          errors.push(`connections[${index}].${side}.pin“${end.pin}”是接口（总线）的名称，不是引脚：用户只是说板子用到这个接口（如“I2C 温度传感器”）时，不是接线要求，不写进 connections；用户明确说了把哪个引脚接到哪个引脚时才写，pin 按原文写引脚名（如 SDA、SCL、TX、GPIO4）。`);
         }
+      }
+      // "SCL 接到 SCL" with no part on either side says nothing about what is wired to what. The designer met it by
+      // binding one pin to both ends, and the check passed on that (2026-12-17).
+      const [from, to] = [link?.from, link?.to];
+      if (from && to && typeof from === 'object' && typeof to === 'object' && from.pin != null && String(from.pin).trim() === String(to.pin ?? '').trim() && String(from.device ?? '').trim() === String(to.device ?? '').trim()) {
+        errors.push(`connections[${index}] 的两端相同（“${from.pin}”接到“${from.pin}”），没有说明把哪个器件的引脚接到哪个器件的引脚：用户明确要求接线时，写明两端的器件；用户只是提到信号或接口的名称时，不是接线要求，删掉这一条。`);
       }
     });
   }
@@ -185,6 +197,8 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
       if (end.device && !(device && mentions(end.device, device.name, device.description, device.facts))) problems.push(`${side} 绑定器件 ${ref} 的名称与“${end.device}”不符`);
       if (end.pin && device && !(device.pins && mentions(end.pin, device.pins[pin]))) problems.push(`${side} 绑定的引脚 ${ref}.${pin} 名称与“${end.pin}”不符`);
     }
+    // One pin bound to both ends is on a net with itself, and connects nothing.
+    if (!problems.length && sides[0].ref === sides[1].ref && sides[0].pin === sides[1].pin) problems.push(`两端绑定到了同一个引脚 ${sides[0].ref}.${sides[0].pin}，没有连接任何东西`);
     if (!problems.length && !(netlist[sides[0].ref][sides[0].pin] && netlist[sides[0].ref][sides[0].pin] === netlist[sides[1].ref][sides[1].pin])) {
       problems.push(`${sides[0].ref}.${sides[0].pin} 在网络 ${netlist[sides[0].ref][sides[0].pin] || '（未连接）'}，${sides[1].ref}.${sides[1].pin} 在网络 ${netlist[sides[1].ref][sides[1].pin] || '（未连接）'}，不在同一个网络`);
     }
@@ -271,7 +285,11 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
     }
     const on = net => Object.entries(netlist ?? {}).flatMap(([ref, pins]) => Object.entries(pins ?? {}).filter(([, name]) => name && root(name) === root(net)).map(([pin]) => ({ ref, pin })));
     const railsWanted = (rails ?? []).filter(rail => live(rail) && requirements.power.outputVoltageV.some(volts => railFor(volts) === rail));
-    const perRail = railsWanted.map(rail => {
+    // Where the user gave a current and no output voltage (an adjustable output whose range nobody asked for: a real
+    // run of an LM2596 module, 2026-12-14, was refused here on every round), the rails a regulator feeds through a pin
+    // that carries power out of it are the outputs.
+    const fedRails = (rails ?? []).filter(rail => live(rail) && on(rail.net).some(({ ref, pin }) => Number.isFinite(devices?.[ref]?.outputCurrentMA) && ['output', 'other'].includes(devices[ref].pinKinds?.[pin])));
+    const perRail = (railsWanted.length ? railsWanted : fedRails).map(rail => {
       const pins = on(rail.net);
       const rated = pins.filter(({ ref }) => Number.isFinite(devices?.[ref]?.outputCurrentMA));
       const feeding = [...new Set(rated.filter(({ ref, pin }) => ['output', 'other'].includes(devices[ref].pinKinds?.[pin])).map(({ ref }) => ref))];

@@ -47,6 +47,9 @@ function summarizeRun(result, { request, revision = null } = {}) {
     ...(execution?.design?.learned?.length || result.learned?.length ? { deviceLookups: (execution?.design?.learned ?? result.learned).map(outcome => ({
       need: outcome.need, status: outcome.status, queries: outcome.queries, supplierPart: outcome.choice?.supplierPart ?? null,
       candidates: outcome.candidates.map(candidate => `${candidate.supplierPart} ${candidate.title ?? ''}`.trim()), reason: outcome.reason,
+      // Where the datasheet was had from when the library links none: the user, or the web.
+      ...(outcome.onboarding?.datasheetOrigin ? { datasheetFrom: outcome.onboarding.datasheetOrigin, datasheet: outcome.onboarding.datasheet?.url ?? null } : {}),
+      ...(outcome.web ? { web: outcome.web } : {}),
     })) } : {}),
     scope: execution?.scope ?? null,
     feedback: execution?.feedback ?? null,
@@ -56,6 +59,18 @@ function summarizeRun(result, { request, revision = null } = {}) {
       '制造输出未经电气、热、机械和库存签核，不可直接投板。',
       // A device the Agent learned from a datasheet has its pins checked against the library symbol, nothing more.
       ...(execution?.design?.unaudited?.length ? [`用到了未经工程复核的器件条目（引脚只与器件库符号核对过）：${execution.design.unaudited.join('、')}。`] : []),
+      // A part the library holds without a datasheet was learned from its symbol and the model's knowledge of it.
+      ...(execution?.design?.unverified?.length ? [`这些器件在器件库里没有数据手册，是按库里的符号和模型的器件知识学会的，引脚作用和参数没有对照过数据手册：${execution.design.unverified.join('、')}。`] : []),
+      // A datasheet the library does not link: the user's own, or one the Agent found on the web. Said with where it came from.
+      ...(execution?.design?.learned ?? result.learned ?? []).filter(outcome => outcome.status === 'learned' && outcome.onboarding?.datasheetOrigin).map(outcome => {
+        const where = String(outcome.onboarding.datasheet?.url ?? '');
+        let shown = where;
+        try { if (/^https?:\/\//i.test(where)) shown = new URL(where).host; } catch { /* shown as written */ }
+        const part = `${outcome.choice?.supplierPart ?? ''}（${shown}）`;
+        return outcome.onboarding.datasheetOrigin === 'user' ? `这个器件是按用户给出的数据手册学会的：${part}。` : `这个器件的数据手册是 Agent 从网上找来的，不是立创器件库给的，来源请核对：${part}。`;
+      }),
+      // What has to sit next to what, and the layout that was taken does not: let through once the model had had its rounds.
+      ...(execution?.design?.unmetProximity?.length ? [`摆放里有 ${execution.design.unmetProximity.length} 组远近关系没有做到，布局没有因此重做：${execution.design.unmetProximity.map(text => text.replace(/[。.\s]+$/, '')).join('；')}。`] : []),
       // Passives from outside the basic library. The user put their loading fee and stock last (2026-12-11), so they are reported, not avoided.
       ...(execution?.design?.passives?.some(part => part.partClass === 'extended') ? [(() => { const extended = execution.design.passives.filter(part => part.partClass === 'extended'); return `无源器件里有 ${extended.length} 个来自扩展库（${extended.map(part => part.ref).join('、')}）：贴片时可能有上料费，也可能缺货，投板前请核对。`; })()] : []),
     ],

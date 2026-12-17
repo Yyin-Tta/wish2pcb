@@ -69,6 +69,7 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
   let designPlan = null;
   let designInfo = null;
   let planValidation = null;
+  let planRequirement = null;
   if (typeof validateDesignPlan === 'function') {
     let planned = parsed.designPlan ? { status: 'planned', designPlan: parsed.designPlan } : null;
     if (typeof planDesign === 'function') {
@@ -113,28 +114,32 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
     }
     designPlan = planned.designPlan;
     designInfo = planned.design ?? null;
+    planRequirement = planned.requirement ?? null;
   }
+  // A planner that followed the user's answers to a slightly different requirement (a named device the user agreed
+  // to replace) reports it; the design is held to that one from here, and so is the EDA's readback.
+  const requirements = designPlan ? (planRequirement ?? validation.requirements) : validation.requirements;
   if (typeof executeRequirements !== 'function') {
     return {
       status: 'validated',
-      requirements: validation.requirements,
+      requirements,
       model,
       execution: 'not_configured',
     };
   }
 
-  const execution = await executeRequirements(validation.requirements, { ...context, designPlan, planValidation, design: designInfo });
+  const execution = await executeRequirements(requirements, { ...context, designPlan, planValidation, design: designInfo });
   const executionStatus = execution && typeof execution === 'object' ? execution.status : undefined;
   // A design loop that only got stuck because the model needs something from the user asks here.
   if (executionStatus === 'needs_clarification' && execution.missing?.length) {
-    return { status: 'needs_clarification', model, requirements: validation.requirements, designPlan, missing: execution.missing, questions: execution.questions ?? [], execution };
+    return { status: 'needs_clarification', model, requirements, designPlan, missing: execution.missing, questions: execution.questions ?? [], execution };
   }
   if (TERMINAL_EXECUTION_STATUSES.has(executionStatus)) {
-    return { status: executionStatus, requirements: validation.requirements, model, execution };
+    return { status: executionStatus, requirements, model, execution };
   }
   return {
     status: 'failed',
-    requirements: validation.requirements,
+    requirements,
     model,
     execution: execution ?? null,
     executionContractError: '执行器必须返回受支持的终态 status；未确认的执行结果不能标记为成功。',

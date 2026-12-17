@@ -58,6 +58,10 @@ function mapEasyEdaDevice(device) {
   return {
     partNumber: attrs['Supplier Part'] ?? null,
     description: title || null,
+    // What the catalog calls the part, and every parameter it lists for it: a title is often the number alone
+    // (SC56-11GWA), while the parameters say it is a one-digit, 0.56 inch, common cathode display.
+    partName: typeof attrs['LCSC Part Name'] === 'string' && attrs['LCSC Part Name'].trim() ? attrs['LCSC Part Name'].trim() : null,
+    attributes: Object.fromEntries(Object.entries(attrs).filter(([, value]) => value != null && String(value).trim() !== '').map(([key, value]) => [key, String(value).trim()])),
     pinCount: counts.length >= 2 && distinct.length === 1 ? distinct[0] : null,
     footprint: footprint || null,
     manufacturer: manufacturer ?? null,

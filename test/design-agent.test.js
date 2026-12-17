@@ -35,6 +35,11 @@ test('audited device knowledge carries the pin tables the circuit rules rely on'
   const learned = extra => designer.learnedCatalog([{ supplierPart: 'C1', title: 'part', crossCheck: { status: 'match' }, knowledge: { pins: [], ...extra } }]);
   assert.deepEqual(learned({ outputCurrent: { milliamps: 3000, topic: '输出电流', source: '§1' } }).map(device => [device.outputCurrentMA, device.outputCurrentTopic]), [[3000, '输出电流']]);
   assert.deepEqual(learned({ outputCurrent: null }).map(device => device.outputCurrentMA), [null]);
+  // Learned with no datasheet to check against (the library's symbol and the model's knowledge of the part): said so,
+  // and what it claims to deliver is not taken for a current the user asked for.
+  const unchecked = designer.learnedCatalog([{ supplierPart: 'C15831', title: 'XL6009_C15831', unverified: true, crossCheck: { status: 'match', source: 'library-symbol' }, knowledge: { category: 'power_supply', pins: [], supplyV: { min: 5, max: 32 }, outputCurrent: { milliamps: 2000, topic: '输出电流', source: '模型知识' } } }])[0];
+  assert.deepEqual([unchecked.unverified, unchecked.outputCurrentMA, unchecked.supplyV], [true, null, { min: 5, max: 32 }]);
+  assert.match(unchecked.description, /未经数据手册核对/);
   assert.deepEqual(learned({ outputCurrent: { milliamps: null, topic: '未给出', source: '§1' } }).map(device => device.outputCurrentMA), [null]);
 });
 
@@ -115,8 +120,9 @@ test('circuit rules accept a sound design and name what is wrong in an unsound o
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createDesigner } = require('../src/design-agent');
+const { createDesigner, straightenPlacement } = require('../src/design-agent');
 const { validateDesignIr } = require('../src/design-ir');
+const { padRectangles, rectangleGap } = require('../src/placement-check');
 
 const LIBRARY = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'library-geometry-2026-12-09.json'), 'utf8')).geometry.devices;
 const PASSIVE_PADS = [{ padNumber: '1', x: -30, y: 0, width: 32, height: 34 }, { padNumber: '2', x: 30, y: 0, width: 32, height: 34 }];
@@ -160,7 +166,8 @@ function fakeModel() {
       const name = body.text.format.name;
       inputs.push({ name, context: JSON.parse(body.input), instructions: body.instructions });
       const output = next[name].shift();
-      if (!output) throw new Error(`the model was asked for ${name} with nothing queued`);
+      // Said with what the validators sent back, so that a refused answer can be read from the failure.
+      if (!output) throw new Error(`the model was asked for ${name} with nothing queued; feedback: ${JSON.parse(body.input).feedback?.join(' | ') ?? 'none'}`);
       // What a service sends when the model spent itself before writing any text.
       if (output === NO_TEXT) return new Response(JSON.stringify({ model: 'test-model', status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output: [{ type: 'reasoning', summary: [] }] }), { status: 200 });
       return new Response(JSON.stringify({ model: 'test-model', output_text: JSON.stringify(output) }), { status: 200 });
@@ -176,7 +183,7 @@ const REQUIREMENT = {
 };
 const ESP = auditedCatalog().find(device => device.supplierPart === 'C41349510');
 const MODULE = { ref: 'U1', part: { supplierPart: 'C41349510', kind: null, value: null, package: null }, connections: ESP.pins.map(pin => ({
-  pin: pin.number, net: pin.name === 'GND' ? 'GND' : pin.name === '3V3' || pin.name === 'EN' ? '3V3' : pin.name === 'GPIO0' ? 'ALERT' : null,
+  pin: pin.number, net: pin.name === 'GND' ? 'GND' : pin.name === '3V3' || pin.name === 'EN' ? '3V3' : pin.name === 'GPIO0' ? 'ALERT' : pin.name === 'GPIO1' ? 'SDA' : pin.name === 'GPIO3' ? 'SCL' : null,
 })) };
 const SENSOR = { ref: 'U2', part: { supplierPart: 'C77361', kind: null, value: null, package: null }, connections: [
   { pin: '1', net: 'SDA' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'ALERT' }, { pin: '4', net: 'SCL' }, { pin: '5', net: '3V3' }, { pin: '6', net: null }, { pin: '7', net: 'GND' }, { pin: '8', net: 'GND' }, { pin: '9', net: 'GND' },
@@ -192,11 +199,49 @@ const board = () => ({
 const layout = withError => ({
   outline: { left: 0, right: 2000, bottom: 0, top: 1400 },
   keepouts: [{ name: 'antenna', left: 740, right: 1260, bottom: 914, top: 1400 }],
+  // The sensor keeps 400 mil from the module, each has a capacitor of its own next to it, and nothing else is near.
   placements: [
-    { ref: 'U1', x: 1000, y: 700, rotation: 0 }, { ref: 'U2', x: 400, y: 400, rotation: 0 },
+    { ref: 'U1', x: 1000, y: 700, rotation: 0 }, { ref: 'U2', x: 300, y: 400, rotation: 0 },
     { ref: 'R1', x: withError ? 500 : 300, y: 1000, rotation: 0 }, { ref: 'R2', x: 500, y: 1000, rotation: 0 },
-    { ref: 'C1', x: 300, y: 1150, rotation: 0 }, { ref: 'C2', x: 600, y: 1150, rotation: 0 }, { ref: 'C3', x: 800, y: 400, rotation: 0 },
+    { ref: 'C1', x: 300, y: 250, rotation: 0 }, { ref: 'C2', x: 600, y: 1150, rotation: 0 }, { ref: 'C3', x: 800, y: 400, rotation: 0 },
   ],
+});
+
+// An aluminium electrolytic capacitor is looked up by its series and rated for twice its rail like any capacitor. Its
+// pin 1 is the positive one in the library's symbols, so it may not sit on the lower of the two rails it touches.
+test('an aluminium electrolytic capacitor is chosen from the library, and is sent back when its positive pin is on the lower rail', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const electrolytic = { supplierPart: 'C176672', name: 'VEJ471M1ETR-1010', manufacturerPart: 'VEJ471M1ETR-1010', manufacturer: 'Lelon', attributes: { Value: '470uF', Tolerance: '±20%', 'Voltage Rating': '25V', 'Polarity type': '有极性', 'JLCPCB Part Class': 'Extended Part', 'Supplier Footprint': 'CAP-SMD_BD10.0-L10.3' }, ...TWO_PINS };
+  const invoke = (executable, args) => {
+    const input = JSON.parse(args[args.indexOf('--args') + 1]);
+    if (eda.scriptOf(args) !== 'select-passives.js') return eda.invoke(executable, args);
+    eda.calls.push(args);
+    // The series the Agent asks for by name: the library answers with the part such a name spells.
+    const value = { readOnly: true, parts: input.parts.map(part => ({ ref: part.ref, candidates: [...(part.candidates ?? []).filter(name => PARTS[name]).map(name => libraryCandidate(name)), ...((part.queries ?? []).includes('VEJ471M1E') ? [electrolytic] : [])] })) };
+    return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value, logs: [], durationMs: 1 })) };
+  };
+  const withBulk = (plus, minus) => {
+    const design = board();
+    design.components.push({ ref: 'C4', part: { supplierPart: null, kind: 'capacitor', value: '470uF', package: 'electrolytic' }, connections: [{ pin: '1', net: plus }, { pin: '2', net: minus }] });
+    return design;
+  };
+  // To the right of the module's antenna reach, which is kept clear above it, and near enough to decouple it.
+  const placed = { ...layout(false), placements: [...layout(false).placements, { ref: 'C4', x: 1400, y: 1000, rotation: 0 }] };
+  model.enqueue({ wish2pcb_circuit: [withBulk('GND', '3V3'), withBulk('3V3', 'GND')], wish2pcb_layout: [placed] });
+
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke })(REQUIREMENT, { requestText: REQUEST });
+
+  assert.equal(result.status, 'planned');
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 0], ['layout', 1, 0]]);
+  assert.match(result.design.history[0].errors[0], /^C4: 极性电容接反了。它的 1 脚是正极，现在接在 0 V 的 GND 上，2 脚接在 3\.3 V 的 3V3 上；把两只引脚对调。$/);
+  // Nothing was asked of the library while the capacitor was the wrong way round; then it was asked by its series.
+  const asks = eda.calls.filter(args => eda.scriptOf(args) === 'select-passives.js');
+  assert.equal(asks.length, 1);
+  const bulk = JSON.parse(asks[0][asks[0].indexOf('--args') + 1]).parts.find(part => part.ref === 'C4');
+  assert.deepEqual([bulk.candidates, bulk.queries.includes('VEJ471M1E'), bulk.queries.length], [[], true, 16]);
+  assert.equal(result.designPlan.components.find(component => component.ref === 'C4').supplierPart, 'C176672');
+  assert.match(model.inputs[0].context.passives, /package 填 electrolytic/);
 });
 
 test('the model designs, the validators send back what is wrong, and the result binds every requirement to pins', async () => {
@@ -213,18 +258,17 @@ test('the model designs, the validators send back what is wrong, and the result 
   const result = await design(REQUIREMENT, { requestText: REQUEST });
 
   assert.equal(result.status, 'planned');
-  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 1], ['circuit', 3, 0], ['layout', 1, 1], ['layout', 2, 0]]);
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.attempt, round.errors.length]), [['circuit', 1, 1], ['circuit', 2, 1], ['circuit', 3, 0], ['layout', 1, 0]]);
   assert.match(result.design.history[0].errors[0], /U2: 缺少引脚 6（nRESET）/);
   assert.match(result.design.history[1].errors[0], /需求“连接 0：ALERT 接到 GPIO”没有满足：设计没有为这条连接要求恰好给出一条绑定/);
   // A revision sees what it wrote last time and what was wrong with it.
   assert.match(model.inputs[1].context.feedback.join('\n'), /缺少引脚 6/);
   assert.equal(model.inputs[1].context.previous.components[1].connections.length, 8);
-  // The layout that follows sees the geometry error and the placements it had proposed.
-  assert.match(model.inputs[4].context.feedback.join('\n'), /R1 与 R2 的焊盘只相隔/);
-  assert.equal(model.inputs[4].context.previous.placements[2].x, 500);
+  // The second resistor was set down on the first: the Agent sets it apart itself, and the layout costs no round.
+  assert.notEqual(result.designPlan.pcb.placements.R2.x, 500);
   assert.equal(model.inputs[3].context.components.find(item => item.ref === 'U1').antenna.startsWith('焊盘 36'), true);
   assert.equal(model.inputs[0].context.requirement.lines.join('; '), '功能 0：mcu_esp32c3（ESP32-C3） × 1; 功能 1：i2c_temperature_humidity_sensor（SHT30） × 1; 连接 0：ALERT 接到 GPIO');
-  assert.equal(rounds.length, 5);
+  assert.equal(rounds.length, 4);
 
   // The passives are real library parts; the 10 µF the module needs is one of them.
   const byRef = Object.fromEntries(result.designPlan.components.map(component => [component.ref, component.supplierPart]));
@@ -242,8 +286,11 @@ test('the model designs, the validators send back what is wrong, and the result 
   // every pin end stays well inside the sheet that was measured against the DRC (about 1170 x 800 mil).
   const drawn = Object.fromEntries(result.designPlan.components.map(component => [component.ref, component.placement]));
   assert.ok(drawn.U1.y - 130 >= 60 && drawn.U1.y + 130 <= 700, `U1 at ${JSON.stringify(drawn.U1)}`);
+  // The other symbols are two-terminal parts or the sensor, 40 mil across with their pins: they stand in shelves
+  // beside the module, each by its own reach.
   for (const [ref, { x, y }] of Object.entries(drawn)) {
-    assert.ok(x - 100 >= 40 && x + 100 <= 1120 && y - 130 >= 40 && y + 130 <= 770, `${ref} at ${JSON.stringify(drawn[ref])}`);
+    const half = ref === 'U1' ? 130 : 20;
+    assert.ok(x - 100 >= 40 && x + 100 <= 1120 && y - half - 30 >= 40 && y + half + 30 <= 770, `${ref} at ${JSON.stringify(drawn[ref])}`);
   }
   // No lead wire of one symbol reaches a neighbour's.
   const anchors = Object.values(drawn);
@@ -252,14 +299,232 @@ test('the model designs, the validators send back what is wrong, and the result 
   }
 });
 
+// Beside a symbol that stands much taller than all the others, the shorter ones go in shelves one over the other. A
+// controller board of 33 symbols did not fit on the sheet twice in thirteen runs (2026-12-13): six to a row, seven rows.
+test('short symbols go in shelves beside a tall one: nothing overlaps, and a board that needed seven rows fits', () => {
+  const geometry = [...LIBRARY, { partNumber: 'C-RES', symbolPins: PASSIVE_PINS, footprintPads: PASSIVE_PADS }];
+  const board = count => [{ ref: 'U1', part: { supplierPart: 'C41349510' } }, ...Array.from({ length: count }, (_value, index) => ({ ref: `R${index + 1}`, part: { supplierPart: 'C-RES' } }))];
+  // Each symbol's reach from its anchor, lead wires included, by the layout's own measures.
+  const reach = component => {
+    const pins = geometry.find(device => device.partNumber === component.part.supplierPart).symbolPins;
+    const side = name => pins.filter(pin => pin.side === name);
+    return { left: Math.max(20, ...side('left').map(pin => Math.abs(pin.x))) + 30, right: Math.max(20, ...pins.filter(pin => pin.side !== 'left').map(pin => Math.abs(pin.x))) + 30,
+      below: Math.max(20, ...pins.map(pin => Math.abs(pin.y)), ...side('bottom').map(pin => Math.abs(pin.y) + 30)), above: Math.max(20, ...pins.map(pin => Math.abs(pin.y)), ...side('top').map(pin => Math.abs(pin.y) + 30)) };
+  };
+  const check = components => {
+    const placement = schematicLayout(components, geometry, new Map(), {});
+    const placed = components.map(component => ({ ref: component.ref, ...reach(component), ...placement[component.ref] }));
+    for (const { ref, left, right, below, above, x, y } of placed) assert.ok(x - left >= 40 && x + right <= 1120 && y - below >= 40 && y + above <= 770, `${ref} leaves the sheet`);
+    // Anchors sit on a 5 mil grid, so a clearance may lose 5 mil; it never disappears.
+    for (const [index, a] of placed.entries()) for (const b of placed.slice(index + 1)) {
+      assert.ok(a.x + a.right + 55 <= b.x - b.left || b.x + b.right + 55 <= a.x - a.left || a.y + a.above + 35 <= b.y - b.below || b.y + b.above + 35 <= a.y - b.below || b.y + b.above + 35 <= a.y - a.below, `${a.ref} and ${b.ref} are too close`);
+    }
+    return placed;
+  };
+  const placed = check(board(24));
+  // Six resistors stand beside the module, in three shelves either side of it, inside its row.
+  const module = placed[0];
+  assert.equal(placed.slice(1).filter(item => item.y - item.below >= module.y - module.below - 5 && item.y + item.above <= module.y + module.above + 5).length, 6);
+  assert.throws(() => check(board(30)), /放不进一张图纸/);
+});
+
+// Pads too close are set apart by the Agent, as pins are set on the grid: a model that puts two-terminal parts at a
+// pitch of its own leaves 29.6 mil where 30 are asked for, and one answering without thinking set capacitors down on
+// the chip they decouple (2026-12-14). What the board's edge stops is the model's to move, and the error says how far.
+test('pads too close are set apart by the Agent; what the board\'s edge stops is left to the model and said with the distance', async () => {
+  const attempt = async (firstX, secondX, outline = { left: 0, right: 2000, bottom: 0, top: 1400 }) => {
+    const model = fakeModel();
+    const base = layout(false);
+    const placed = { ...base, outline, placements: base.placements.map(item => (item.ref === 'R1' ? { ...item, x: firstX } : item.ref === 'R2' ? { ...item, x: secondX } : item)) };
+    model.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [placed, layout(false)] });
+    const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke })(REQUIREMENT, { requestText: REQUEST });
+    return { result, model };
+  };
+  const planned = history => history.map(round => [round.stage, round.errors.length]);
+  // 28 mil where 30 are asked for: the Agent moves R2 ten mil further from R1, and no round is spent on it.
+  const hair = await attempt(300, 420);
+  assert.deepEqual([hair.result.status, planned(hair.result.design.history)], ['planned', [['circuit', 0], ['layout', 0]]]);
+  assert.deepEqual(['R1', 'R2'].map(ref => hair.result.designPlan.pcb.placements[ref].x), [300, 430]);
+  // One part set down on another is set apart the same way.
+  const overlapped = await attempt(300, 350);
+  assert.deepEqual([overlapped.result.status, planned(overlapped.result.design.history), overlapped.result.designPlan.pcb.placements.R2.x], ['planned', [['circuit', 0], ['layout', 0]], 430]);
+  // With the board's edge leaving no room either way, the model is told which way, and how far.
+  const edge = await attempt(1930, 1930, { left: 1860, right: 2000, bottom: 100, top: 300 });
+  assert.match(edge.model.inputs[2].context.feedback.join('\n'), /R1 与 R2 的焊盘只相隔 0 mil（[^）]*），至少需要 30 mil：请把 R2 沿 x 方向远离 R1 挪至少 70 mil。/);
+  // A part hemmed in by two others has no room where it was set: moved off one, it lands on the other. Told to move
+  // up and then down, a model without thinking spent its rounds that way (2026-12-17). Whoever frees the pair by
+  // the least move goes to the nearest free spot, here the lower resistor 25 mil down, and no round is spent.
+  // C3 is set last, so it is the one asked to give way each time, as the resistor of that run was. The cluster sits
+  // under the module, where the two capacitors stay within reach of what they decouple.
+  const hemmed = fakeModel();
+  const squeezed = { ...layout(false), placements: layout(false).placements.map(item => ({ ...item, ...(item.ref === 'R1' ? { x: 700, y: 250 } : item.ref === 'C3' ? { x: 700, y: 290 } : item.ref === 'C2' ? { x: 720, y: 360 } : {}) })) };
+  hemmed.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [squeezed] });
+  const freed = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: hemmed.fetchImpl, invoke: fakeEda().invoke })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([freed.status, planned(freed.design.history)], ['planned', [['circuit', 0], ['layout', 0]]]);
+  assert.deepEqual(['R1', 'C3', 'C2'].map(ref => [freed.designPlan.pcb.placements[ref].x, freed.designPlan.pcb.placements[ref].y]), [[700, 225], [700, 290], [720, 360]]);
+  // A part set down on another is moved once: its pads, its placement and the model's list end in the same place.
+  // The list and the placement were the same object, and adding to both reported what was left from a place the
+  // part never went to: "挪至少 -5 mil" for a layout that was already sound (2026-12-17).
+  const device = { partNumber: 'C-RES', footprintPads: PASSIVE_PADS };
+  const placements = [{ ref: 'R1', x: 300, y: 200, rotation: 0 }, { ref: 'R2', x: 350, y: 200, rotation: 0 }];
+  const padsOf = new Map(placements.map(placement => [placement.ref, { placement, pads: padRectangles(device, 0).map(pad => ({ ...pad, x: pad.x + placement.x, y: pad.y + placement.y })) }]));
+  assert.equal(straightenPlacement(padsOf, placements, { left: 0, right: 2000, bottom: 0, top: 1400 }, []), true);
+  assert.deepEqual([padsOf.get('R2').placement.x, placements[1].x, padsOf.get('R2').pads[0].x], [430, 430, 400]);
+  assert.equal(rectangleGap(padsOf.get('R1').pads[1], padsOf.get('R2').pads[0]) >= 30, true);
+  // What keep refuses is not moved at all: with the resistor kept where it is, the capacitor above it is the one that goes.
+  const pinned = new Map(Object.entries({ R1: [700, 250], C2: [720, 360], C3: [700, 290] }).map(([ref, [x, y]]) => {
+    const placement = { ref, x, y, rotation: 0 };
+    return [ref, { placement, pads: padRectangles(device, 0).map(pad => ({ ...pad, x: pad.x + x, y: pad.y + y })) }];
+  }));
+  assert.equal(straightenPlacement(pinned, [...pinned.values()].map(entry => entry.placement), { left: 0, right: 2000, bottom: 0, top: 1400 }, [], { keep: ref => ref !== 'R1' }), true);
+  assert.deepEqual(['R1', 'C3'].map(ref => [pinned.get(ref).placement.x, pinned.get(ref).placement.y]), [[700, 250], [700, 185]]);
+});
+
+// ---- What has to sit next to what -----------------------------------------------------------------------------------
+// Until 2026-12-17 "a decoupling capacitor goes next to its device" was advice in the instructions that nothing
+// checked, and the Agent's own moves paid it no mind. The relations are read from the circuit, told to the model
+// before it places a part, and checked against real footprints afterwards.
+const passivesOf = circuit => new Map(circuit.components.filter(component => component.part.kind).map(component => [component.ref, { kind: component.part.kind }]));
+const proximityOf = circuit => designer.proximityOf(circuit, CATALOG, passivesOf(circuit));
+const said = relation => `${relation.relation} ${relation.refs.join(',')} ${relation.distance}`;
+
+test('what has to sit next to what is read from the circuit: a decoupling capacitor goes to what its rail feeds, a part that reaches one device goes to it, a sensor keeps away from heat, and a connector hosts nothing', () => {
+  // Three capacitors on 3V3, which feeds the module and the sensor: each goes to one of them, and with one to spare
+  // each of the two is given one. The pull-ups reach the module and the sensor both: they are next to nobody in particular.
+  assert.deepEqual(proximityOf(board()).map(said), ['near C1,U1,U2 300', 'near C2,U1,U2 300', 'near C3,U1,U2 300', 'near U1,C1,C2,C3 300', 'near U2,C1,C2,C3 300', 'apart U2,U1 400']);
+  // Fewer capacitors than the devices the rail feeds: no device is promised one, for a layout cannot add a capacitor.
+  const one = board();
+  for (const ref of ['C2', 'C3']) one.components.splice(one.components.findIndex(component => component.ref === ref), 1);
+  assert.deepEqual(proximityOf(one).map(said), ['near C1,U1,U2 300', 'apart U2,U1 400']);
+  // A fuller board: the socket is no host, so its CC resistors reach no device; the enable and strap parts and the
+  // enable capacitor reach the module alone; the sensor keeps away from the module and from the regulator.
+  const wide = designer.proximityOf(fullBoard(), [...CATALOG, { supplierPart: 'C55111723', category: 'connector', pins: [] }], passivesOf(fullBoard()));
+  assert.deepEqual(wide.map(said), [
+    'near C1,U1,U2,U3 300', 'near C2,U1,U2,U3 300', 'near C3,U1,U2,U3 300', 'near C5,U1,U2,U3 300',
+    'near C6,U3 300', 'near C7,U3 300',
+    'near U1,C1,C2,C3,C5 300', 'near U2,C1,C2,C3,C5 300', 'near U3,C1,C2,C3,C5 300',
+    'near R5,U1 300', 'near R6,U1 300', 'near R7,U1 300', 'near C4,U1 300',
+    'apart U2,U1 400', 'apart U2,U3 400',
+  ]);
+  // What heats up is said of the audited regulator and module, and of a learned regulator or charger, of nothing else.
+  assert.deepEqual(CATALOG.map(device => [device.name, device.heats ?? false, device.sensesTemperature ?? false]), [['ESP32-C3-MINI-1-H4X', true, false], ['SHT30-DIS-B2.5KS', false, true], ['TLV75533PDBVR', true, false]]);
+  const heats = category => designer.learnedCatalog([{ supplierPart: 'C9', title: 'part', crossCheck: { status: 'match' }, knowledge: { category, pins: [] } }])[0].heats;
+  assert.deepEqual(['power_supply', 'charger', 'load', 'connector', 'other'].map(heats), [true, true, undefined, undefined, undefined]);
+});
+
+test('a layout is held to what has to sit next to what: the model is told first, a breach is sent back with the distance, the Agent keeps it when it sets pads apart, and the model may add pairs of its own', async () => {
+  const design = model => createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke })(REQUIREMENT, { requestText: REQUEST });
+  const at = (base, ...moves) => ({ ...base, placements: base.placements.map(item => ({ ...item, ...Object.fromEntries(moves.filter(([ref]) => ref === item.ref).flatMap(([, x, y]) => [['x', x], ['y', y]])) })) });
+  const own = (spacing, base = layout(false)) => ({ ...base, spacing });
+  // Two capacitors were set down in a far corner. The Agent brings them next to the module itself, to the nearest free
+  // spot within reach, and the layout costs no round.
+  const stray = fakeModel();
+  stray.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [at(layout(false), ['C2', 300, 250], ['C1', 1700, 300], ['C3', 1700, 500])] });
+  const gathered = await design(stray);
+  assert.deepEqual([gathered.status, gathered.design.history.map(round => [round.stage, round.errors.length])], ['planned', [['circuit', 0], ['layout', 0]]]);
+  // Told before it placed a part.
+  assert.deepEqual(stray.inputs[1].context.proximity.map(said), ['near C1,U1,U2 300', 'near C2,U1,U2 300', 'near C3,U1,U2 300', 'near U1,C1,C2,C3 300', 'near U2,C1,C2,C3 300', 'apart U2,U1 400']);
+  const placed = gathered.designPlan.pcb.placements;
+  const pads = (ref, footprintPads) => padRectangles({ footprintPads }, placed[ref].rotation).map(pad => ({ ...pad, x: pad.x + placed[ref].x, y: pad.y + placed[ref].y }));
+  const modulePads = pads('U1', LIBRARY.find(device => device.partNumber === 'C41349510').footprintPads);
+  assert.deepEqual(['C1', 'C3'].map(ref => [placed[ref].x < 1700, Math.min(...pads(ref, PASSIVE_PADS).map(a => Math.min(...modulePads.map(b => rectangleGap(a, b))))) <= 300]), [[true, true], [true, true]]);
+  // What the Agent does not move is the model's, and is sent back with the distance: the sensor set down beside what
+  // heats it. The sensor moved next to the module is left without a capacitor, since both others went to the module:
+  // the Agent gives it the one that is spare, the module keeping two.
+  const beside = fakeModel();
+  const rounds = [];
+  beside.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [at(layout(false), ['C1', 1700, 300], ['C3', 1700, 500], ['U2', 560, 400]), layout(false)] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: beside.fetchImpl, invoke: fakeEda().invoke, record: round => rounds.push(round) })(REQUIREMENT, { requestText: REQUEST });
+  assert.equal(result.status, 'planned');
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 0], ['layout', 1], ['layout', 0]]);
+  const feedback = beside.inputs[2].context.feedback;
+  assert.deepEqual(feedback.length, 1);
+  assert.match(feedback[0], /^U2 要远离 U1（U2 是温湿度传感器，U1 发热）：现在只相隔 \d+ mil，至少要隔开 400 mil。$/);
+  const first = rounds.find(round => round.stage === 'layout').output.placements;
+  const padsFirst = (ref, footprintPads) => padRectangles({ footprintPads }, first.find(item => item.ref === ref).rotation).map(pad => ({ ...pad, x: pad.x + first.find(item => item.ref === ref).x, y: pad.y + first.find(item => item.ref === ref).y }));
+  const sensorPads = padsFirst('U2', LIBRARY.find(device => device.partNumber === 'C77361').footprintPads);
+  const toSensor = ref => Math.min(...padsFirst(ref, PASSIVE_PADS).map(a => Math.min(...sensorPads.map(b => rectangleGap(a, b)))));
+  // None of the three was within reach of the sensor as the model set them down; one is now, and it is the one that was spare.
+  assert.deepEqual([['C1', 'C2', 'C3'].filter(ref => toSensor(ref) <= 300), first.find(item => item.ref === 'C2').y !== 1150], [['C2'], true]);
+  // Neither the Agent's relations nor the model's own word is worth a board once the model has had its rounds: a pair
+  // the model declared itself is let through unmet from the third round on, any relation in the last round. What was
+  // not met is in the result.
+  const stubborn = fakeModel();
+  stubborn.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: Array.from({ length: 5 }, () => own([{ refs: ['R1', 'R2'], relation: 'apart', reason: '麦克风和功放' }])) });
+  const excused = await design(stubborn);
+  assert.deepEqual([excused.status, excused.design.history.map(round => [round.stage, round.errors.length]), excused.design.unmetProximity], ['planned', [['circuit', 0], ['layout', 1], ['layout', 1], ['layout', 0]], ['R1 要远离 R2（麦克风和功放）：现在只相隔 108 mil，至少要隔开 400 mil。']]);
+  const late = fakeModel();
+  late.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: Array.from({ length: 5 }, () => at(layout(false), ['U2', 560, 400])) });
+  const excusedLate = await design(late);
+  assert.deepEqual([excusedLate.status, excusedLate.design.history.filter(round => round.stage === 'layout').map(round => round.errors.length), excusedLate.design.unmetProximity.length], ['planned', [1, 1, 1, 1, 0], 1]);
+  assert.match(excusedLate.design.unmetProximity[0], /^U2 要远离 U1（U2 是温湿度传感器，U1 发热）：现在只相隔 \d+ mil，至少要隔开 400 mil。$/);
+  // A resistor set down on a decoupling capacitor that sits at the edge of the module's reach. The capacitor gives
+  // way first, but off the resistor it would leave that reach: it stays, and the resistor is the one set apart, at no round.
+  const pressed = fakeModel();
+  pressed.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [at(layout(false), ['C3', 470, 1080], ['R2', 490, 1080])] });
+  const kept = await design(pressed);
+  assert.deepEqual([kept.status, kept.design.history.map(round => [round.stage, round.errors.length])], ['planned', [['circuit', 0], ['layout', 0]]]);
+  assert.deepEqual(['C3', 'R2'].map(ref => [kept.designPlan.pcb.placements[ref].x, kept.designPlan.pcb.placements[ref].y]), [[470, 1080], [600, 1080]]);
+  // Pairs the model asked for itself are held the same way, each with its reason; one that is not two components of the circuit is refused as written.
+  const pairs = fakeModel();
+  pairs.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [own([{ refs: ['R1', 'R2'], relation: 'apart', reason: '麦克风和功放' }]), own([{ refs: ['R1', 'X9'], relation: 'apart', reason: 'x' }]), own([{ refs: ['C1', 'U2'], relation: 'near', reason: '去耦' }, { refs: ['C2', 'U2'], relation: 'apart', reason: '' }])] });
+  const paired = await design(pairs);
+  assert.equal(paired.status, 'planned');
+  assert.deepEqual(paired.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 0], ['layout', 1], ['layout', 1], ['layout', 0]]);
+  assert.equal(paired.design.history[1].errors[0], 'R1 要远离 R2（麦克风和功放）：现在只相隔 108 mil，至少要隔开 400 mil。');
+  assert.equal(paired.design.history[2].errors[0], 'spacing 的每一条要是 {refs:[位号1,位号2], relation:"near" 或 "apart", reason}，refs 是电路中两个不同的位号。');
+});
+
+// A named device the Agent could not get and asked about: when the user agrees to another, the requirement lets go of
+// the name after one pointed question. Twice in two days the parser kept the name, and each run was lost after the
+// user had already agreed (2026-12-12, 2026-12-14).
+test('a named device the user agreed to replace is let go of the requirement after one pointed question', async () => {
+  const named = { ...REQUIREMENT, functions: [{ type: 'boost_converter', count: 1, device: 'XL6009' }, REQUIREMENT.functions[1]] };
+  const question = 'XL6009 在器件库里没有数据手册，Agent 学不了它。能否换成 MT3608？';
+  const run = async (dialogue, verdicts) => {
+    const model = fakeModel();
+    const rounds = [];
+    model.enqueue({ device_replacement: verdicts, wish2pcb_circuit: [board()], wish2pcb_layout: [layout(false)] });
+    const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke, maxRounds: 1, record: round => rounds.push(round) })(named, { requestText: REQUEST, dialogue });
+    // What the designer was shown as the requirement to meet.
+    const shown = model.inputs.find(input => input.name === 'wish2pcb_circuit').context.requirement;
+    return { result, model, shown, rounds };
+  };
+  const agreed = await run([{ questions: [question], answer: '可以换，能升压就行，你帮我选。' }], [{ agreed: true, device: null }]);
+  assert.deepEqual([agreed.result.status, agreed.shown.functions[0].device, agreed.shown.lines[0]], ['planned', null, '功能 0：boost_converter × 1']);
+  // The run reports the requirement it designed for, so that the EDA's readback is held to the same one, and its record says why the name was let go.
+  assert.deepEqual([agreed.result.requirement.functions[0].device, agreed.result.requirement !== named], [null, true]);
+  assert.deepEqual(agreed.rounds.filter(round => round.stage === 'named_device').map(round => [round.device, round.letGo, round.verdict]), [['XL6009', true, { agreed: true, device: null }]]);
+  // What the user is said to have agreed to counts as a name only when it is a short one unlike the device: a
+  // description is no name to bind a part to, and the same name back is no agreement.
+  const described = await run([{ questions: [question], answer: '听你的。' }], [{ agreed: true, device: '3P 排针（5V、DIN、GND，外接 XL6009 灯带）' }]);
+  assert.deepEqual([described.shown.functions[0].device, described.rounds.filter(round => round.stage === 'named_device').map(round => round.letGo)], [null, [true]]);
+  const itself = await run([{ questions: [question], answer: '听你的。' }], [{ agreed: true, device: 'XL6009' }]);
+  assert.deepEqual([itself.shown.functions[0].device, itself.rounds.filter(round => round.stage === 'named_device').map(round => round.letGo)], ['XL6009', [false]]);
+  // A name the user is said to have chosen is kept as the name to meet.
+  const chosen = await run([{ questions: [question], answer: '听你的。' }], [{ agreed: true, device: 'MT3608' }]);
+  assert.deepEqual([chosen.shown.functions[0].device, chosen.result.status], ['MT3608', 'design_failed']);
+  // The pointed question carries the Agent's question and the user's answer, and nothing else of the run.
+  assert.deepEqual(agreed.model.inputs.find(input => input.name === 'device_replacement').context, { device: 'XL6009', question, answer: '可以换，能升压就行，你帮我选。' });
+  // A refusal keeps the name, and the board designed around another device is refused for it.
+  const refused = await run([{ questions: [question], answer: '不行，我就要 XL6009。' }], [{ agreed: false, device: null }]);
+  assert.deepEqual([refused.result.status, refused.shown.functions[0].device], ['design_failed', 'XL6009']);
+  assert.match(refused.result.errors.join('\n'), /只有 0 个绑定器件的名称与“XL6009”相符，需要 1 个/);
+  // Where the Agent never asked about the device, nobody is asked again.
+  const unasked = await run([{ questions: ['输出电压是多少？'], answer: '12 V' }], []);
+  assert.deepEqual([unasked.model.inputs.some(input => input.name === 'device_replacement'), unasked.shown.functions[0].device], [false, 'XL6009']);
+});
+
 test('a circuit whose symbols do not fit on one sheet is refused before anything is written', async () => {
   const model = fakeModel();
   const eda = fakeEda();
   const crowded = board();
-  for (let index = 7; index < 70; index += 1) crowded.components.push(passive(`C${index}`, 'capacitor', '100nF', '3V3', 'GND'));
+  // Pull-downs on a net the module and the sensor share are next to nobody in particular, so they take any room.
+  for (let index = 8; index < 70; index += 1) crowded.components.push(passive(`R${index}`, 'resistor', '4.7kΩ', 'SDA', 'GND'));
   const grid = { outline: { left: 0, right: 8000, bottom: 0, top: 8000 }, keepouts: [], placements: crowded.components.map((component, index) => ({ ref: component.ref, x: 300 + (index % 12) * 600, y: 300 + Math.floor(index / 12) * 600, rotation: 0 })) };
-  grid.placements[0] = { ref: 'U1', x: 300, y: 7000, rotation: 0 };
   grid.keepouts = [{ name: 'antenna', left: 0, right: 8000, bottom: 7220, top: 8000 }];
+  // The module goes to a far corner, each capacitor next to what it decouples.
+  for (const [ref, x, y] of [['U1', 300, 7000], ['C1', 1200, 300], ['C2', 700, 7000], ['C3', 700, 6800]]) Object.assign(grid.placements.find(item => item.ref === ref), { x, y });
   model.enqueue({ wish2pcb_circuit: [crowded], wish2pcb_layout: [grid] });
   const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke })(REQUIREMENT, { requestText: REQUEST });
   assert.equal(result.status, 'design_failed');
@@ -285,7 +550,7 @@ const fullBoard = () => {
   circuit.power = [{ net: 'VBUS', voltageV: 5 }, ...circuit.power];
   circuit.nets = [...circuit.nets, 'VBUS', 'CC1', 'CC2', 'EN', 'GPIO8', 'GPIO9'];
   // The module's enable pin gets its own RC, and two strap pins their pull-ups, as the datasheet asks.
-  circuit.components[0].connections = ESP.pins.map(pin => ({ pin: pin.number, net: pin.name === 'GND' ? 'GND' : pin.name === '3V3' ? '3V3' : ['EN', 'GPIO8', 'GPIO9'].includes(pin.name) ? pin.name : pin.name === 'GPIO0' ? 'ALERT' : null }));
+  circuit.components[0].connections = ESP.pins.map(pin => ({ pin: pin.number, net: pin.name === 'GND' ? 'GND' : pin.name === '3V3' ? '3V3' : ['EN', 'GPIO8', 'GPIO9'].includes(pin.name) ? pin.name : pin.name === 'GPIO0' ? 'ALERT' : pin.name === 'GPIO1' ? 'SDA' : pin.name === 'GPIO3' ? 'SCL' : null }));
   circuit.components.push(
     { ref: 'J1', part: { supplierPart: 'C55111723', kind: null, value: null, package: null, need: null }, connections: [
       { pin: 'L0', net: 'GND' }, { pin: 'L1', net: 'VBUS' }, { pin: 'L2', net: 'CC1' }, { pin: 'R0', net: 'GND' }, { pin: 'R1', net: 'VBUS' }, { pin: 'R2', net: 'CC2' },
@@ -303,17 +568,18 @@ const fullBoard = () => {
   return circuit;
 };
 const fullLayout = () => ({ outline: { left: 0, right: 2000, bottom: 0, top: 1400 }, keepouts: [{ name: 'antenna', left: 740, right: 1260, bottom: 914, top: 1400 }], placements: [
-  { ref: 'U1', x: 1000, y: 700, rotation: 0 }, { ref: 'U2', x: 400, y: 400, rotation: 0 }, { ref: 'J1', x: 1500, y: 900, rotation: 0 }, { ref: 'U3', x: 1600, y: 400, rotation: 0 },
-  { ref: 'R1', x: 300, y: 1000, rotation: 0 }, { ref: 'R2', x: 500, y: 1000, rotation: 0 }, { ref: 'C1', x: 300, y: 1150, rotation: 0 }, { ref: 'C2', x: 600, y: 1150, rotation: 0 }, { ref: 'C3', x: 800, y: 400, rotation: 0 },
-  ...['C4', 'C5', 'C6', 'C7'].map((ref, index) => ({ ref, x: 1400 + index * 150, y: 600, rotation: 0 })),
-  ...['R3', 'R4', 'R5', 'R6'].map((ref, index) => ({ ref, x: 1400 + index * 150, y: 1250, rotation: 0 })),
-  { ref: 'R7', x: 1400, y: 700, rotation: 0 },
+  { ref: 'U1', x: 1000, y: 700, rotation: 0 }, { ref: 'U2', x: 300, y: 400, rotation: 0 }, { ref: 'J1', x: 1500, y: 900, rotation: 0 }, { ref: 'U3', x: 1600, y: 400, rotation: 0 },
+  { ref: 'R1', x: 300, y: 1000, rotation: 0 }, { ref: 'R2', x: 500, y: 1000, rotation: 0 }, { ref: 'C1', x: 300, y: 250, rotation: 0 }, { ref: 'C2', x: 600, y: 1150, rotation: 0 }, { ref: 'C3', x: 800, y: 400, rotation: 0 },
+  // The enable and strap parts and the output capacitor of the LDO: each next to the one device they reach.
+  { ref: 'C4', x: 1350, y: 450, rotation: 0 }, { ref: 'R7', x: 1350, y: 650, rotation: 0 }, { ref: 'R5', x: 1350, y: 740, rotation: 0 }, { ref: 'R6', x: 1350, y: 1050, rotation: 0 },
+  { ref: 'C5', x: 1500, y: 600, rotation: 0 }, { ref: 'C6', x: 1650, y: 600, rotation: 0 }, { ref: 'C7', x: 1800, y: 600, rotation: 0 },
+  ...['R3', 'R4'].map((ref, index) => ({ ref, x: 1500 + index * 150, y: 1200, rotation: 0 })),
 ] });
 
 test('eighteen symbols fit on one sheet: a row of two-terminal parts is only as tall as the parts in it', async () => {
   const model = fakeModel();
   const eda = fakeEda([{ partNumber: 'C55111723', symbolPins: TYPE_C_PINS, footprintPads: TYPE_C_PADS }]);
-  const typeC = { supplierPart: 'C55111723', title: 'Type-C 16P', manufacturerPart: 'TYPE-C-TEST', crossCheck: { status: 'match' }, knowledge: { supplyV: null, pins: TYPE_C_PINS.map(pin => ({ number: pin.pinNumber, name: pin.pinName, kind: pin.pinName === 'EH' ? 'ground' : 'io' })), facts: [] } };
+  const typeC = { supplierPart: 'C55111723', title: 'Type-C 16P', manufacturerPart: 'TYPE-C-TEST', crossCheck: { status: 'match' }, knowledge: { category: 'connector', supplyV: null, pins: TYPE_C_PINS.map(pin => ({ number: pin.pinNumber, name: pin.pinName, kind: pin.pinName === 'EH' ? 'ground' : 'io' })), facts: [] } };
   model.enqueue({ wish2pcb_circuit: [fullBoard()], wish2pcb_layout: [fullLayout()] });
   const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, learnedDevices: () => [typeC] })(REQUIREMENT, { requestText: REQUEST });
 
@@ -339,7 +605,7 @@ test('a design says its net names the way the editor keeps them, and names that 
   mixed.nets.push('nRESET');
   mixed.components[1].connections.find(connection => connection.pin === '6').net = 'nRESET';
   mixed.components.push(passive('R3', 'resistor', '4.7kΩ', 'nRESET', '3V3'));
-  model.enqueue({ wish2pcb_circuit: [mixed], wish2pcb_layout: [{ ...layout(false), placements: [...layout(false).placements, { ref: 'R3', x: 300, y: 1300, rotation: 0 }] }] });
+  model.enqueue({ wish2pcb_circuit: [mixed], wish2pcb_layout: [{ ...layout(false), placements: [...layout(false).placements, { ref: 'R3', x: 300, y: 560, rotation: 0 }] }] });
   const rounds = [];
   const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, record: round => rounds.push(round) })(REQUIREMENT, { requestText: REQUEST });
 
@@ -454,7 +720,7 @@ const withSwitch = loadSwitch => {
   circuit.components.push(loadSwitch, passive('C4', 'capacitor', '100nF', '5V', 'GND'));
   return circuit;
 };
-const switchLayout = () => ({ ...layout(false), placements: [...layout(false).placements, { ref: 'U3', x: 1500, y: 400, rotation: 0 }, { ref: 'C4', x: 1000, y: 400, rotation: 0 }] });
+const switchLayout = () => ({ ...layout(false), placements: [...layout(false).placements, { ref: 'U3', x: 1500, y: 400, rotation: 0 }, { ref: 'C4', x: 1350, y: 400, rotation: 0 }] });
 
 test('a device the catalog lacks is looked for and learned, and the model finishes the circuit with its real pins', async () => {
   const model = fakeModel();
@@ -491,6 +757,36 @@ test('a device the catalog lacks is looked for and learned, and the model finish
   assert.deepEqual(result.design.unaudited, ['C382319']);
   assert.equal(result.designPlan.components.find(component => component.ref === 'U3').supplierPart, 'C382319');
   assert.equal(validateDesignIr(result.designPlan).status, 'ready');
+});
+
+// A user who brings a datasheet of their own accord (with the request, or in an answer) has it used for the devices
+// the Agent has to learn. Users are never asked for one; what does not point at a PDF that is there is not taken.
+test('a datasheet the user gives with the request or in an answer is handed to the lookup, and the circuit model is told', async t => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wish2pcb-datasheet-'));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const uploaded = path.join(directory, 'switch datasheet.pdf').replaceAll(path.sep, '/');
+  fs.writeFileSync(uploaded, '%PDF-1.4');
+  const linked = 'https://docs.example.test/a/switch-datasheet.pdf';
+  const looked = [];
+  const model = fakeModel();
+  model.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(wiredSwitch())], wish2pcb_layout: [switchLayout()] });
+  const result = await createDesigner({
+    sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => [LEARNED_ENTRY],
+    learn: async (needs, options) => {
+      looked.push([needs, options]);
+      return needs.map(need => ({ need, queries: ['…'], candidates: [], choice: SWITCH_CANDIDATES[0], onboarding: { status: 'learned', crossCheck: { status: 'match' }, entryPath: 'never-written/C382319.json' }, status: 'learned', reason: null }));
+    },
+  })(REQUIREMENT, { requestText: `5 V 负载开关板。手册在 ${uploaded}，还有一个在 ${linked}；下面两个不算：C:/nowhere/x.pdf、https://docs.example.test/a/page.html`, dialogue: [{ questions: ['能换个开关吗？'], answer: `不行，手册在这里 ${linked}。` }] });
+  assert.equal(result.status, 'planned');
+  // Each datasheet once, in the order written; the circuit model knows the user brought them.
+  assert.deepEqual(looked[0][1], { datasheets: [uploaded, linked] });
+  assert.deepEqual([model.inputs[0].context.datasheets, /用户随需求给了数据手册（见 input\.datasheets）/.test(model.inputs[0].instructions)], [[uploaded, linked], true]);
+  // Without a datasheet from the user the lookup is asked as it always was, and nothing is said about one.
+  const plain = fakeModel();
+  plain.enqueue({ wish2pcb_circuit: [withSwitch(describedSwitch()), withSwitch(wiredSwitch())], wish2pcb_layout: [switchLayout()] });
+  const bare = [];
+  await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: plain.fetchImpl, invoke: fakeEda().invoke, maxRounds: 1, learn: async (needs, options) => { bare.push(options); return needs.map(need => ({ need, queries: [], candidates: [], choice: null, onboarding: null, status: 'not_found', reason: '没有' })); } })(REQUIREMENT, { requestText: '5 V 负载开关板' });
+  assert.deepEqual([bare, 'datasheets' in plain.inputs[0].context, /用户随需求给了数据手册/.test(plain.inputs[0].instructions)], [[{ datasheets: [] }], false, false]);
 });
 
 // A real run was told 55 V in. No basic capacitor takes that with the margin the Agent keeps, so the model wrote the
@@ -657,7 +953,7 @@ const INDUCTOR_ENTRY = { supplierPart: 'C780210', title: 'SRN6045-4R7Y', manufac
 const CONNECTOR_ENTRY = { supplierPart: 'C20504437', title: 'JST PH CONNECTOR', manufacturerPart: 'B2B-PH-K-S', crossCheck: { status: 'match' }, knowledge: {
   supplyV: null, category: 'connector', pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [],
 } };
-const powerLayout = () => ({ outline: { left: 0, right: 1200, bottom: 0, top: 900 }, keepouts: [], placements: [{ ref: 'U1', x: 300, y: 450, rotation: 0 }, { ref: 'C1', x: 600, y: 450, rotation: 0 }, { ref: 'C2', x: 900, y: 450, rotation: 0 }, { ref: 'L1', x: 1000, y: 700, rotation: 0 }, { ref: 'J2', x: 300, y: 750, rotation: 0 }] });
+const powerLayout = () => ({ outline: { left: 0, right: 1200, bottom: 0, top: 900 }, keepouts: [], placements: [{ ref: 'U1', x: 300, y: 450, rotation: 0 }, { ref: 'C1', x: 600, y: 450, rotation: 0 }, { ref: 'C2', x: 450, y: 250, rotation: 0 }, { ref: 'L1', x: 450, y: 650, rotation: 0 }, { ref: 'J2', x: 300, y: 750, rotation: 0 }] });
 
 test('a current the user asked for sends a too-small regulator back, and the device learned in its place is checked against it', async () => {
   const model = fakeModel();
@@ -705,7 +1001,7 @@ const adjustableBoard = capacitor => ({
   ],
   bindings: { functions: [{ index: 0, refs: ['U1', 'RV1', 'C1', 'J1'] }], connections: [] },
 });
-const adjustableLayout = () => ({ outline: { left: 0, right: 1400, bottom: 0, top: 1000 }, keepouts: [], placements: [{ ref: 'U1', x: 200, y: 400, rotation: 0 }, { ref: 'RV1', x: 600, y: 400, rotation: 0 }, { ref: 'C1', x: 1000, y: 400, rotation: 0 }, { ref: 'J1', x: 200, y: 800, rotation: 0 }] });
+const adjustableLayout = () => ({ outline: { left: 0, right: 1400, bottom: 0, top: 1000 }, keepouts: [], placements: [{ ref: 'U1', x: 200, y: 400, rotation: 0 }, { ref: 'RV1', x: 600, y: 400, rotation: 0 }, { ref: 'C1', x: 200, y: 200, rotation: 0 }, { ref: 'J1', x: 200, y: 800, rotation: 0 }] });
 
 test('an adjustable output is one rail: both of its ends are checked on it, it needs an adjusting part, and its capacitors take the top of the range', async () => {
   const model = fakeModel();

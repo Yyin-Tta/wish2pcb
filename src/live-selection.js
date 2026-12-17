@@ -6,11 +6,12 @@ const { parseCliEnvelope } = require('./lceda-cli');
 const { mapEasyEdaDevice } = require('./easyeda-catalog');
 const { selectDevice } = require('./devices');
 
-function searchAndSelect({ sessionId, query, requirement, limit = 5, executable = process.env.LCEDA_PRO_BIN || 'lceda-pro', invoke = spawnSync }) {
+function searchAndSelect({ sessionId, query, requirement, limit = 5, offset = 0, executable = process.env.LCEDA_PRO_BIN || 'lceda-pro', invoke = spawnSync }) {
   if (typeof sessionId !== 'string' || !sessionId.trim()) throw new TypeError('sessionId is required');
   if (typeof query !== 'string' || !query.trim()) throw new TypeError('query is required');
+  if (!Number.isInteger(offset) || offset < 0) throw new TypeError('offset must be a non-negative integer');
   const script = path.resolve(__dirname, '..', 'scripts', 'eda', 'search-devices.js');
-  const args = JSON.stringify({ query: query.trim(), limit });
+  const args = JSON.stringify({ query: query.trim(), limit, ...(offset ? { offset } : {}) });
   const child = invoke(executable, [
     'invoke', '--session', sessionId, '--code-file', script, '--args', args, '--timeout', '60000',
   ], { encoding: null, timeout: 75000, windowsHide: true });

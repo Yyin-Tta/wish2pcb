@@ -2,6 +2,7 @@
 
 const MAX_ERRORS = 60;
 const STAGE_NAMES = { placement_precheck: '写入前摆放检查', verify: '原理图回读和 DRC 检查', pcb_placement: 'PCB 摆放', pcb_outline: '板框和净空区检查', pcb_route: '布线和 PCB DRC 检查' };
+const { outsideOutline } = require('./placement-check');
 const round = value => Number(value.toFixed(2));
 
 const DRC_TYPES = { Track: '走线', Via: '过孔', Device: '器件', 'Prohibited Region': '净空区', 'SMD Pad': '贴片焊盘', Pad: '焊盘' };
@@ -82,11 +83,23 @@ function executionFeedback(result) {
   if (result.placementPrecheck?.length) {
     for (const issue of result.placementPrecheck.slice(0, MAX_ERRORS)) {
       errors.push(issue.kind === 'pad_clearance' ? `${issue.refs.join(' 与 ')} 的焊盘只相隔 ${issue.gapMil} mil（${issue.pads}）；不同器件的焊盘之间要留更大的间距。`
-        : issue.kind === 'pad_outside_outline' ? `${issue.ref} 的焊盘 ${issue.pad} 超出板框或离板边太近（${issue.marginMil} mil）。` : `${issue.ref}: 器件库里读不到 ${issue.supplierPart} 的封装数据。`);
+        : issue.kind === 'pad_outside_outline' ? outsideOutline(issue) : `${issue.ref}: 器件库里读不到 ${issue.supplierPart} 的封装数据。`);
     }
   } else if (result.pcb?.routing) {
     const routing = result.pcb.routing;
-    if (!routing.routingCompleted) errors.push(`自动布线没有完成（状态 ${routing.terminalState}）。可以加大板框、拉开器件，或调整摆放让网络更容易布通。`);
+    if (!routing.routingCompleted) {
+      // How long a board takes to route is a matter of its layout, and the model is the only one who can change that:
+      // a controller board was at 3 percent after 150 seconds on one layout and at 10 on another (2026-12-13). So it is
+      // told how slow its layout was, and what would have been waited for.
+      const percent = Number(routing.progress);
+      if (routing.gaveUp === 'too slow' && percent > 0 && routing.projectedMs > 0) {
+        errors.push(`自动布线太慢，已取消：${Math.round(routing.elapsedMs / 1000)} 秒布完 ${percent}%，按这个速度整块板要 ${Math.round(routing.projectedMs / 60000)} 分钟，超过 Agent 最多等待的 ${Math.round(routing.limitMs / 60000)} 分钟。请调整摆放让布线更快：加大板框，把器件拉开。`);
+      } else if (routing.gaveUp === 'stalled') {
+        errors.push(`自动布线停住了，已取消：进度停在 ${percent}%，5 分钟没有前进。可以加大板框、拉开器件，或调整摆放让网络更容易布通。`);
+      } else {
+        errors.push(`自动布线没有完成（状态 ${routing.terminalState}）。可以加大板框、拉开器件，或调整摆放让网络更容易布通。`);
+      }
+    }
     errors.push(...describePcbDrc(routing.postDrc ?? routing.preDrc, result.pcb));
     errors.push(...describeKeepoutViolations(result.pcb.keepoutViolations));
   } else if (result.status === 'verification_failed') {

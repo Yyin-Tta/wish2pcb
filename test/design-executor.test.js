@@ -34,7 +34,7 @@ const pullUp = (placements = { U1: { x: 600, y: 600, rotation: 0 }, R1: { x: 120
 const exportFile = name => ({ name, type: 'application/octet-stream', base64: Buffer.from(`${name}\n`).toString('base64') });
 
 /** A stand-in for lceda-pro: records every call and answers from the script or command named in it. */
-function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDelete = false, sheetDrc = false, copperInKeepout = false, loseOnReopen = false } = {}) {
+function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDelete = false, sheetDrc = false, copperInKeepout = false, loseOnReopen = false, exportsWithoutFile = 0 } = {}) {
   const calls = [];
   const identity = { projectId: PROJECT, pcbUuid: 'pcb1', boardName: 'BOARD' };
   const answer = args => {
@@ -67,15 +67,23 @@ function fakeEda(sessionId, { failingSchematicPins = 0, unrouted = false, canDel
       default: throw new Error(`the executor ran an unexpected script: ${script}`);
     }
   };
-  return { calls, invoke: (executable, args) => { calls.push(args); return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value: answer(args), logs: [], durationMs: 1 })) }; } };
+  return { calls, invoke: (executable, args) => {
+    calls.push(args);
+    // The editor's export coming back without a file: the script exits 1 and says so.
+    if (path.basename(args[args.indexOf('--code-file') + 1]) === 'export-manufacturing.js' && exportsWithoutFile > 0) {
+      exportsWithoutFile -= 1;
+      return { status: 1, stdout: Buffer.from(''), stderr: Buffer.from('EXECUTION_ERROR: manufacturing export returned no file') };
+    }
+    return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value: answer(args), logs: [], durationMs: 1 })) };
+  } };
 }
 
 const scriptOf = args => path.basename(args[args.indexOf('--code-file') + 1]);
 const editorScripts = calls => calls.filter(args => args.includes('--code-file')).map(scriptOf);
 const inputOf = (calls, script) => { const args = calls.find(item => scriptOf(item) === script); return JSON.parse(args[args.indexOf('--args') + 1]); };
-async function runWith(fake, context = {}, design = pullUp()) {
+async function runWith(fake, context = {}, design = pullUp(), pause) {
   const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'wish2pcb-run-'));
-  const result = await createDesignExecutor({ sessionId: 'session-1', invoke: fake.invoke, outputRoot })(design, { designPlan: design, requestText: 'test', ...context });
+  const result = await createDesignExecutor({ sessionId: 'session-1', invoke: fake.invoke, outputRoot, ...(pause ? { pause } : {}) })(design, { designPlan: design, requestText: 'test', ...context });
   return { result, outputRoot };
 }
 const removed = { projectUuid: PROJECT, friendlyName: 'wish2pcb test mxh000000', emptied: true, deleteAttempted: true, deleted: false };
@@ -231,6 +239,32 @@ test('an attempt the design loop will follow up reuses the scratch project and o
   // On a client that can delete projects the run reports the project as gone.
   const gone = await runWith(fakeEda('session-1', { failingSchematicPins: 1, canDelete: true }));
   try { assert.equal(gone.result.cleanup.deleted, true); } finally { fs.rmSync(gone.outputRoot, { recursive: true, force: true }); }
+});
+
+// The editor's export came back without a file once in about 150 runs (2026-12-14), after 23 minutes of routing on a
+// board whose DRC was clean: it is asked again before the board is given up.
+test('an export that comes back without a file is asked again, twice at most, before the board is handed back', async () => {
+  const exportCount = calls => calls.filter(args => scriptOf(args) === 'export-manufacturing.js').length;
+  const pauses = [];
+  const flaky = fakeEda('session-1', { exportsWithoutFile: 2 });
+  const first = await runWith(flaky, {}, pullUp(), async milliseconds => { pauses.push(milliseconds); });
+  try {
+    assert.equal(first.result.status, 'manufacturing_exported');
+    assert.equal(first.result.cleanup, undefined);
+    assert.equal(exportCount(flaky.calls), 3);
+    // The run's record says how often the export had to be asked again.
+    assert.equal(JSON.parse(fs.readFileSync(path.join(first.outputRoot, first.result.runId, 'run.json'), 'utf8')).exportRetries, 2);
+  } finally { fs.rmSync(first.outputRoot, { recursive: true, force: true }); }
+  assert.deepEqual(pauses, [2500, 2500]);
+  const stubborn = fakeEda('session-1', { exportsWithoutFile: 9 });
+  const last = await runWith(stubborn, {}, pullUp(), async () => {});
+  try {
+    assert.equal(last.result.status, 'failed_partial_write');
+    assert.equal(last.result.fault, 'agent');
+    assert.match(last.result.error, /manufacturing export returned no file/);
+    assert.equal(last.result.cleanup.emptied, true);
+  } finally { fs.rmSync(last.outputRoot, { recursive: true, force: true }); }
+  assert.equal(exportCount(stubborn.calls), 3);
 });
 
 test('a placement the library footprints cannot take fails before any project exists, and a tool failure is not blamed on the design', async () => {

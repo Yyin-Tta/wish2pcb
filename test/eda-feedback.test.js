@@ -57,6 +57,14 @@ test('a routing failure comes back as layout feedback that names the pads and th
   ]);
   assert.equal(line, '净空区 antenna 里有 27 条走线、1 个过孔（网络：GND×26、3V3×2）；净空区内不能有铜。请调整摆放，让这些网络的走线不必经过这个区域，例如把相关器件移到板子的另一侧，或者加大板框。');
   assert.match(executionFeedback({ ...result, pcb: { ...result.pcb, routing: { routingCompleted: false, terminalState: 'failed', preDrc: { violations: [] } } } }).errors[0], /自动布线没有完成（状态 failed）/);
+
+  // The Agent stops waiting for a router that will take longer than it waits, or that has stopped moving. How long a
+  // board takes is a matter of its layout, and the model is the only one who can change that: a controller board was at
+  // 3 percent after 150 seconds on one layout and at 10 on another (2026-12-13). So it is told how slow its layout was.
+  const stopped = { ...result, pcb: { ...result.pcb, keepoutViolations: [], routing: { routingCompleted: false, terminalState: 'running', cancelled: true, preDrc: { violations: [] } } } };
+  const tooSlow = executionFeedback({ ...stopped, pcb: { ...stopped.pcb, routing: { ...stopped.pcb.routing, gaveUp: 'too slow', progress: 3, elapsedMs: 151000, projectedMs: 5033000, limitMs: 3600000 } } });
+  assert.equal(tooSlow.errors[0], '自动布线太慢，已取消：151 秒布完 3%，按这个速度整块板要 84 分钟，超过 Agent 最多等待的 60 分钟。请调整摆放让布线更快：加大板框，把器件拉开。');
+  assert.match(executionFeedback({ ...stopped, pcb: { ...stopped.pcb, routing: { ...stopped.pcb.routing, gaveUp: 'stalled', progress: 60, elapsedMs: 510000, projectedMs: 850000, limitMs: 3600000 } } }).errors[0], /^自动布线停住了，已取消：进度停在 60%，5 分钟没有前进。/);
 });
 
 test('a schematic that does not read back comes back as circuit feedback with every mismatch and DRC item', () => {
@@ -83,8 +91,8 @@ test('failures that are not about the design give the model nothing to redo, and
     { stage: 'layout', errors: ['EDA 的板框和净空区检查没有通过：components outside the requested outline: U1, C2。'] });
   assert.deepEqual(executionFeedback({ status: 'verification_failed', fault: 'design', failedStage: 'verify', verification: null }),
     { stage: 'schematic', errors: ['EDA 的原理图回读和 DRC 检查没有通过，但没有可读的明细。'] });
-  const precheck = executionFeedback({ status: 'failed', fault: 'design', failedStage: 'placement_precheck', placementPrecheck: [{ kind: 'pad_clearance', refs: ['C1', 'U1'], gapMil: 8, pads: 'C1.1 / U1.3' }, { kind: 'pad_outside_outline', ref: 'U1', pad: '36', marginMil: 4 }] });
+  const precheck = executionFeedback({ status: 'failed', fault: 'design', failedStage: 'placement_precheck', placementPrecheck: [{ kind: 'pad_clearance', refs: ['C1', 'U1'], gapMil: 8, pads: 'C1.1 / U1.3' }, { kind: 'pad_outside_outline', ref: 'U1', pad: '36', side: 'top', marginMil: 4 }] });
   assert.equal(precheck.stage, 'layout');
   assert.match(precheck.errors[0], /C1 与 U1 的焊盘只相隔 8 mil（C1\.1 \/ U1\.3）/);
-  assert.match(precheck.errors[1], /U1 的焊盘 36 超出板框或离板边太近（4 mil）/);
+  assert.match(precheck.errors[1], /U1 的焊盘 36 离板框上边只有 4 mil，至少需要 20 mil/);
 });
