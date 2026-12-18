@@ -1,7 +1,11 @@
 'use strict';
 
 const SCHEMA_VERSION = 4;
-const SNAKE_CASE = /^[a-z][a-z0-9_]*$/;
+// The type of a function is an ID the requirement is read by, not something a user sees: however the model writes it is
+// made into one ID here. It used to be sent back for not being snake_case, and a key-and-LED board of 2026-12-18 ended
+// "invalid" over the writing of one ID, three times running, after its designer had got the circuit right.
+const typeId = value => String(value).trim().toLowerCase().replace(/[\s\-./:,，、;；()（）]+/g, '_').replace(/[^a-z0-9_一-鿿]+/g, '').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
+const TYPE_ID = /^[a-z0-9一-鿿][a-z0-9_一-鿿]*$/;
 const OPTIONAL_TEXT = value => value === null || (typeof value === 'string' && value.trim() !== '');
 // Interfaces made of several signals, or ports: a name no single pin carries.
 const BUS_NAME = /^(?:i2c|iic|twi|spi|qspi|uart|usart|usb|can|jtag|rs-?232|rs-?485|rs-?422|串口|以太网)\d*$/i;
@@ -38,13 +42,17 @@ const HOUSING = /排针|排母|针座|母座|公座|接线端子|螺钉端子|�
  * Hold what the parser wrote to the rules, with the user's own words beside it (`requestText` and the answers given
  * to the Agent's questions): some of what was written can only be judged against them.
  */
-function validateRequirements(input, { requestText = '', answers = [] } = {}) {
+function validateRequirements(input, { requestText = '', answers = [], originalRequest = null } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { status: 'invalid', errors: ['需求必须是 JSON 对象。'] };
   }
 
   const errors = [];
-  const sizedByPins = Array.isArray(answers) ? pinCounts(`${requestText ?? ''}\n${answers.join('\n')}`) : [];
+  const said = Array.isArray(answers) ? `${requestText ?? ''}\n${answers.join('\n')}` : '';
+  const sizedByPins = pinCounts(said);
+  // Everything the user wrote: the request, the request a revision is a revision of, and the answers. A name in a
+  // wiring requirement that is nowhere in it was not asked for. With no words to read, nothing is claimed.
+  const words = squash([originalRequest ?? '', said].join('\n')).trim();
   if (input.schemaVersion !== SCHEMA_VERSION) errors.push(`schemaVersion 必须为 ${SCHEMA_VERSION}。`);
   if (typeof input.description !== 'string' || input.description.trim() === '') {
     errors.push('description 必须是非空字符串。');
@@ -73,7 +81,8 @@ function validateRequirements(input, { requestText = '', answers = [] } = {}) {
     errors.push('functions 必须是非空数组。');
   } else {
     input.functions.forEach((fn, index) => {
-      if (typeof fn?.type !== 'string' || !SNAKE_CASE.test(fn.type)) errors.push(`functions[${index}].type 必须是 snake_case 功能 ID。`);
+      if (typeof fn?.type !== 'string' || fn.type.trim() === '' || !TYPE_ID.test(typeId(fn.type))) errors.push(`functions[${index}].type 必须是非空的功能 ID（如 indicator_led、mcu_esp32c3）。`);
+      else fn.type = typeId(fn.type);
       if (!Number.isInteger(fn?.count) || fn.count < 1) errors.push(`functions[${index}].count 必须是正整数。`);
       else if (fn.count > 1) {
         // The function this number was written for: the one naming the noun that follows it, or with no device named,
@@ -115,6 +124,13 @@ function validateRequirements(input, { requestText = '', answers = [] } = {}) {
           // "I2C 温度传感器" was written down as "温度传感器 的 I2C 接到 ESP32-C3 的 I2C". No pin of either part is
           // called I2C, and the designer, asked to bind one, asked the user which pins to use (2026-12-17).
           errors.push(`connections[${index}].${side}.pin“${end.pin}”是接口（总线）的名称，不是引脚：用户只是说板子用到这个接口（如“I2C 温度传感器”）时，不是接线要求，不写进 connections；用户明确说了把哪个引脚接到哪个引脚时才写，pin 按原文写引脚名（如 SDA、SCL、TX、GPIO4）。`);
+        } else if (words && [end.device, end.pin].some(name => name != null && !words.includes(squash(keyOf(name))))) {
+          // A wiring requirement is the user's own. Asked for a board with a key and two lights, on 2026-12-18, the
+          // parser read "红色 LED 做电源指示" and "按住按键时 LED 点亮" as three connections, one of them to a pin
+          // called GPIO that the user never wrote: the designer was held to them for three rounds, and then asked the
+          // user whether pin names had to match literally.
+          const unsaid = [end.device, end.pin].filter(name => name != null && !words.includes(squash(keyOf(name))));
+          errors.push(`connections[${index}].${side} 里的“${unsaid.join('”“')}”在用户原话里没有出现：接线要求只记用户明确说出的接法，device、pin 按原文写；用户只是描述一个器件起什么作用、什么时候动作时，那是功能，不是接线要求，删掉这一条。`);
         }
       }
       // "SCL 接到 SCL" with no part on either side says nothing about what is wired to what. The designer met it by
@@ -158,7 +174,7 @@ function validateRequirements(input, { requestText = '', answers = [] } = {}) {
         inputVoltageV: input.power.inputVoltageV ?? null, outputVoltageV: [...input.power.outputVoltageV], outputCurrentA: input.power.outputCurrentA ?? null,
         adjustableOutputV: input.power.adjustableOutputV ? { min: input.power.adjustableOutputV.min, max: input.power.adjustableOutputV.max } : null,
       },
-      functions: input.functions.map(({ type, count, device }) => ({ type: type.trim(), count, device: text(device) })),
+      functions: input.functions.map(({ type, count, device }) => ({ type: typeId(type), count, device: text(device) })),
       connections: input.connections.map(({ from, to }) => ({
         from: { device: text(from.device), pin: text(from.pin) },
         to: { device: text(to.device), pin: text(to.pin) },

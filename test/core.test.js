@@ -80,7 +80,7 @@ test('a missing voltage is not a question at parse time, and malformed structure
   const broken = [
     [{ schemaVersion: 3 }, /schemaVersion 必须为 4/],
     [{ functions: [] }, /functions 必须是非空数组/],
-    [{ functions: [{ type: 'LED', count: 1, device: null }] }, /functions\[0\]\.type 必须是 snake_case/],
+    [{ functions: [{ type: ' ', count: 1, device: null }] }, /functions\[0\]\.type 必须是非空的功能 ID/],
     [{ functions: [{ type: 'led', count: 0, device: null }] }, /count 必须是正整数/],
     [{ connections: [{ from: { device: null, pin: null }, to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
     [{ connections: [{ from: 'SHT30.ALERT', to: { device: null, pin: 'GPIO' } }] }, /connections\[0\]\.from 必须是/],
@@ -108,6 +108,35 @@ test('a missing voltage is not a question at parse time, and malformed structure
   // With the parts named, the same signal name on both sides is a request: the sensor's SCL to the module's SCL.
   assert.equal(requirement({ connections: [{ from: { device: 'SHT30', pin: 'SCL' }, to: { device: 'ESP32-C3', pin: 'SCL' } }] }).status, 'ready');
   assert.equal(requirement({ connections: [{ from: { device: null, pin: 'USB_D+' }, to: { device: null, pin: 'D+' } }] }).status, 'ready');
+});
+
+// However the model writes a function's type, it is made into one ID instead of being sent back: a key-and-LED board of
+// 2026-12-18 ended "invalid" over the writing of one ID, three times running, after its designer had got the circuit right.
+test('a function type is normalised into an ID, whatever way the model wrote it', () => {
+  const written = requirement({ functions: [{ type: 'Blue LED (点亮)', count: 1, device: null }, { type: '电源指示', count: 1, device: null }, { type: 'USB-C 供电', count: 1, device: null }] });
+  assert.equal(written.status, 'ready');
+  assert.deepEqual(written.requirements.functions.map(fn => fn.type), ['blue_led_点亮', '电源指示', 'usb_c_供电']);
+});
+
+// A wiring requirement is the user's own: a name in it that the user never wrote was read into the request. Asked for a
+// board with a key and two lights, the parser wrote three connections, one of them to a pin called GPIO that nobody had
+// mentioned, and the designer was held to them for three rounds.
+test('a wiring requirement may only name what the user wrote, in the request, in a revision of it, or in an answer', () => {
+  const keyAndLeds = '用 STC8G1K08 做一块小板：一个按键，一颗红色 LED 做电源指示，按住按键时另一颗蓝色 LED 点亮；5 V 供电，用一个 2.54 mm 的 2 针排针接电源。';
+  const read = (connections, context = {}) => validateRequirements({
+    schemaVersion: 4, description: '一块带按键和灯的板', power: { inputVoltageV: null, outputVoltageV: [] },
+    functions: [{ type: 'indicator_led', count: 1, device: null }], connections, constraints: {},
+  }, context);
+  const invented = [{ from: { device: '按键', pin: null }, to: { device: null, pin: 'GPIO' } }];
+  assert.match(read(invented, { requestText: keyAndLeds }).errors.join('\n'), /^connections\[0\]\.to 里的“GPIO”在用户原话里没有出现：接线要求只记用户明确说出的接法，device、pin 按原文写；用户只是描述一个器件起什么作用、什么时候动作时，那是功能，不是接线要求，删掉这一条。$/);
+  // What the user did write is a request, whether in the first sentence, in a revision of it, or in an answer.
+  const asked = [{ from: { device: 'SHT30', pin: 'ALERT' }, to: { device: 'ESP32-C3', pin: 'GPIO' } }];
+  assert.equal(read(asked, { requestText: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO' }).status, 'ready');
+  assert.equal(read(asked, { requestText: '把 LED 换成两个', originalRequest: 'ESP32-C3 + SHT30 温湿度板，ALERT 接 GPIO' }).status, 'ready');
+  assert.equal(read(asked, { requestText: 'ESP32-C3 + SHT30 温湿度板', answers: ['ALERT 接 GPIO，其余你定'] }).status, 'ready');
+  assert.match(read(asked, { requestText: 'ESP32-C3 + SHT30 温湿度板', answers: ['ALERT 接 P3.2'] }).errors.join('\n'), /connections\[0\]\.to 里的“GPIO”在用户原话里没有出现/);
+  // With no words to read, nothing is claimed.
+  assert.equal(read(invented).status, 'ready');
 });
 
 // The circuit and the readback of the same board: U1 is the module, U2 the sensor, R1 a pull-up the

@@ -120,6 +120,9 @@ const PASSIVE_NEED = /(?<![敏调])电阻|(?<![oO])resistor|电容|(?<![oOrR])ca
 const ASKING_FOR_DATASHEET = {
   test: question => /数据手册|手册|datasheet|PDF/i.test(question) && /提供|发给|发给我|发我|发个|发一份|上传|给我|链接|路径/.test(question),
 };
+// A question that speaks of the Agent's own workings. On 2026-12-18 a designer held to connections nobody had asked for
+// asked the user whether pin names had to match "按字面", and listed which names did not.
+const AGENT_TALK = /校验器|按字面|字面匹配|绑定|名称与.{0,12}不符|schema|JSON/;
 // The lookbehind above guards the word where it stands. A photoresistor's need gives its light and dark resistance
 // too ("亮电阻 8-20kΩ"), and that second "电阻" caught it: on 2026-12-17 the need was refused as a resistor five
 // rounds long, and a light sensor board failed on it. So the kind is looked for anywhere in the need.
@@ -1146,6 +1149,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
           // the model asked for a link all the same, taking after the onboarder's own question, which it had been shown
           // as the reason a controller could not be learned.
           else if (circuit.questions.some(question => ASKING_FOR_DATASHEET.test(question))) errors.unshift('这些问题在向用户要数据手册。Agent 不向用户要数据手册，用户自己给了才用：去掉这类问题。器件学不了时，只问用户能不能换成别的器件，并给出可行的替代。');
+          // A question is about what only the user can decide, in words a user understands. Asked to meet connections
+          // nobody had asked for, the designer of a key-and-LED board (2026-12-18) asked the user whether pin names had
+          // to match "literally".
+          else if (circuit.questions.some(question => AGENT_TALK.test(question))) errors.unshift('这些问题在说 Agent 内部的事（校验器、绑定、按字面匹配、JSON）。提问只用用户看得懂的话，只问用户才能定的事：某个引脚接到哪里由你自己决定，不要问用户；需求没有要求的接法不用去满足。');
           else {
             record({ stage: 'circuit', attempt, output: circuit, errors: [] });
             // Questions are the model's text shown to a user: keep them few and short.

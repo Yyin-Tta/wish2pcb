@@ -257,7 +257,7 @@ function createRequirementParser({ maxAttempts = 3, ...parserOptions } = {}) {
         ? `${parserOptions.instructions ?? PARSE_INSTRUCTIONS}\n上一次输出没有通过确定性校验：${feedback.join(' ')}请修正后重新输出，仍然只输出 JSON。`
         : parserOptions.instructions;
       const parsed = await createResponsesParser({ ...parserOptions, instructions })(text, context);
-      const validation = validateRequirements(parsed.requirements, { requestText: text, answers: context.answers ?? [] });
+      const validation = validateRequirements(parsed.requirements, { requestText: text, answers: context.answers ?? [], ...(context.originalRequest ? { originalRequest: context.originalRequest } : {}) });
       if (validation.status !== 'invalid' || attempt >= maxAttempts) return parsed;
       feedback = validation.errors;
     }

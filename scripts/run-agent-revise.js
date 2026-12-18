@@ -35,8 +35,9 @@ const USAGE = '用法：npm run agent:revise:env -- --session SESSION_ID --of �
     instructions: REVISION_INSTRUCTIONS,
     input: (text, { answers = [] } = {}) => JSON.stringify({ originalRequest: delivered.request, previousRequirement: delivered.requirements, revision: text, answers }),
   });
+  // The request the board was designed for goes with the revision: the requirement keeps what that request asked for.
   const parseRequest = async (text, context) => ({
-    ...await parse(text, context),
+    ...await parse(text, { ...context, originalRequest: delivered.request }),
     revision: { text, design: delivered, previousLines: describeRequirements(delivered.requirements) },
   });
 

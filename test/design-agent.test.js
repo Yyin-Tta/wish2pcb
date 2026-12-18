@@ -890,6 +890,20 @@ test('a question that asks the user for a datasheet is handed back, and is not p
   assert.equal(ASKING_FOR_DATASHEET.test('能把 XL6009 的手册发给我吗？'), true);
 });
 
+// A question put to a user is about what only the user can decide, in a user's words. Held to wiring nobody had asked
+// for, the designer of a key-and-LED board (2026-12-18) asked whether pin names had to match "按字面", and listed which
+// names did not. Such a question is handed back.
+test('a question that speaks of the Agent\'s own workings is handed back, and is not put to the user', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const talking = () => ({ ...board(), summary: '', components: [], bindings: { functions: [], connections: [] }, questions: ['需求要求引脚名按字面写成 GPIO，而 STC8G1K08 的引脚名是 P3.0～P3.3。是否接受用 P3.2 接按键，当作需求的 GPIO 使用？'] });
+  const deciding = () => ({ ...talking(), questions: ['这块板用 5 V 还是 3.3 V 供电？'] });
+  model.enqueue({ wish2pcb_circuit: [talking(), deciding()] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([result.status, result.questions], ['needs_clarification', ['这块板用 5 V 还是 3.3 V 供电？']]);
+  assert.match(result.history[0].errors[0], /^这些问题在说 Agent 内部的事（校验器、绑定、按字面匹配、JSON）。提问只用用户看得懂的话，只问用户才能定的事：某个引脚接到哪里由你自己决定，不要问用户；需求没有要求的接法不用去满足。$/);
+});
+
 test('a question from the model goes to the user before anything is designed or written', async () => {
   const model = fakeModel();
   const eda = fakeEda();
