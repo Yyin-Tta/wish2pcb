@@ -61,14 +61,17 @@ async function searchTheWeb(query, { apiKey, fetchImpl, timeoutMs = 60000 } = {}
 }
 
 /**
- * The names a part's datasheet goes by: its own number, then its family's. A run of short groups after a hyphen is an
- * ordering code (WS2812B-B-T is described in the WS2812B datasheet), and so is a package or version tacked onto a
- * number that has no hyphen (XL6009E1 is in the XL6009 one). Asked of Tavily on 2026-12-17, "HT7333-A datasheet pdf"
- * turned up no PDF at all and "TP4056-MS datasheet pdf" pages only: their datasheets are found as HT7333 and TP4056.
+ * The names a part's datasheet goes by: its own number, then its family's. What comes before the first hyphen is the
+ * family, when it still says what the part is: WS2812B-B-T is described in the WS2812B datasheet and
+ * STC8G1K08-36I-SOP16 in the STC8G1K08 one. A package or version tacked onto a number that has no hyphen comes off
+ * too, a package letter with its number (XL6009E1 is in the XL6009 one, STM32F103C8T6 in the STM32F103C8 one). A
+ * version letter after a digit stays where it is: MT3608B and TP4056X are parts of their own. Asked of Tavily on
+ * 2026-12-17, "HT7333-A datasheet pdf" turned up no PDF at all and "TP4056-MS datasheet pdf" pages only: their
+ * datasheets are found as HT7333 and TP4056.
  */
 const datasheetNames = part => {
-  const dashed = part.replace(/(?:-[A-Z0-9]{1,4})+$/i, '');
-  const family = dashed !== part ? dashed : part.replace(/(?:[A-Z]\d+|\d[A-Z]{1,2})$/i, '');
+  const stem = part.split(/[-/]/)[0];
+  const family = stem !== part && stem.length >= 4 && /\d/.test(stem) ? stem : part.replace(/[A-Z]\d+$/i, '');
   const names = [part, family].filter(name => name.length >= 4 && /\d/.test(name));
   return names.length ? [...new Set(names)] : [part];
 };
@@ -96,8 +99,11 @@ async function datasheetsOnTheWeb(candidate, searchWeb) {
     for (const query of [`${part} datasheet pdf`, family ? `${family} datasheet pdf` : `${part} 数据手册`]) {
       found.queries.push(query);
       for (const hit of await searchWeb(query)) if (!found.hits.some(item => item.url === hit.url)) found.hits.push(hit);
-      // One query is enough when it turned up a datasheet of the part or of its family.
-      if (found.hits.some(hit => rank(hit) < 2)) break;
+      // One query is enough when it turned up a PDF that names the part itself. A PDF that names only its family may
+      // be anyone's copy of it: so the family is asked for as well, and the maker's own document is usually in that
+      // answer (asked of Tavily on 2026-12-17, "STC8G1K08-36I-SOP8 datasheet pdf" turned up a distributor's copy and
+      // no more; the maker's two PDFs came for "STC8G1K08 datasheet pdf").
+      if (found.hits.some(hit => rank(hit) === 0)) break;
     }
   } catch (error) {
     return { ...found, hits: [], note: `网上搜索没有成功：${error.message}` };
@@ -204,7 +210,10 @@ function createDeviceLearner({
         const attempt = async (candidate, way) => {
           outcome.choice = candidate;
           const learned = await onboard({ lcsc: candidate.supplierPart, ...way });
-          const why = learned?.reason ?? learned?.questions?.[0] ?? (learned?.crossCheck ? `数据手册提取的引脚与器件库符号没有对上（${learned.status}）。` : `入库没有成功（${learned?.status ?? '没有结果'}）。`);
+          // What the onboarder would ask a person standing at its own entry, the reply for a datasheet, is left out: in
+          // a design the Agent never asks for one, and the model took to putting that very request to the user.
+          const withoutAsking = text => String(text ?? '').replace(/[。；]?\s*请回复数据手册 PDF 的链接或本地路径。?/g, '').replace(/[；;]\s*$/, '').trim() || '没能拿到数据手册';
+          const why = withoutAsking(learned?.reason ?? learned?.questions?.[0] ?? (learned?.crossCheck ? `数据手册提取的引脚与器件库符号没有对上（${learned.status}）。` : `入库没有成功（${learned?.status ?? '没有结果'}）。`));
           const ok = learned?.status === 'learned';
           tried.push({ supplierPart: candidate.supplierPart, status: learned?.status ?? 'failed', ...way, reason: ok ? null : why });
           outcome.onboarding = { status: learned?.status ?? 'failed', reason: learned?.reason ?? null, crossCheck: learned?.crossCheck ?? null, entryPath: learned?.entryPath ?? null, runId: learned?.runId ?? null, ...(way.fromSymbol ? { fromSymbol: true } : {}), ...(way.datasheetOrigin ? { datasheetOrigin: way.datasheetOrigin } : {}), ...(learned?.datasheet ? { datasheet: learned.datasheet } : {}), ...(learned?.unverified ? { unverified: true } : {}), ...(learned?.kept ? { kept: learned.kept } : {}) };
@@ -240,6 +249,35 @@ function createDeviceLearner({
           outcome.status = 'not_learned';
           outcome.reason = last.why;
         }
+        // Looks for the part's datasheet on the web and learns the part from the first link that works. Says what came
+        // of it: why nothing was found, or why the last link tried was refused. Nothing is said of a run kept offline.
+        const fromTheWeb = async candidate => {
+          const web = await datasheetsOnTheWeb(candidate, searchWeb);
+          outcome.web = { part: web.part, queries: web.queries, links: web.hits.map(hit => hit.url), note: web.note };
+          let last = { ok: false, why: '没有试过' };
+          for (const hit of web.hits) { last = await attempt(candidate, { datasheet: hit.url, datasheetOrigin: 'web' }); if (last.ok) break; }
+          return { ...last, note: web.queries.length ? web.note ?? last.why : null };
+        };
+        // The library links a datasheet for the very part and that one cannot be read: the library's file for STC8G1K08
+        // is the maker's 45 MB book, which is no datasheet, and seven lookups of a strip controller's wish failed on
+        // it on 2026-12-17 while the maker's own 3.7 MB manual sits on its site. So the datasheet is looked for on the
+        // web, as it is for a part the library links none for, and what is found is checked like any other.
+        if (outcome.status !== 'learned') {
+          // Only a part that could not be read is tried again elsewhere; one whose pins did not line up with the library
+          // symbol was read.
+          const unread = tried.filter(item => item.status !== 'learned_needs_review' && item.reason);
+          const unreadable = learnable.filter(candidate => unread.some(item => item.supplierPart === candidate.supplierPart));
+          if (unreadable.length) {
+            const picked = await ask(CHOICE_SCHEMA, 'device_choice', GIVEN_INSTRUCTIONS, { need, candidates: unreadable });
+            const veryPart = unreadable.find(candidate => candidate.supplierPart === picked?.supplierPart) ?? null;
+            if (veryPart) {
+              const last = await fromTheWeb(veryPart);
+              if (last.ok) { outcome.choice = veryPart; results.push(outcome); continue; }
+              // Nothing is added for a run kept offline: the library's own reason says it all.
+              if (last.note) outcome.reason = [outcome.reason, `库里的数据手册读不了（${[...new Set(unread.map(item => item.reason))].map(text => String(text).replace(/[。.\s]+$/, '')).join('；')}），到网上找：${last.note}`].filter(Boolean).map(text => String(text).replace(/[。.\s]+$/, '')).join('；');
+            }
+          }
+        }
         // The library lists the very part by name and gives no datasheet for it: the datasheet is looked for on the
         // web, and what is found is checked like any other. What is not found is learned from the symbol, with what the
         // model knows of the part around it. Six runs of a boost module asked for XL6009 were talked into MT3608
@@ -251,13 +289,10 @@ function createDeviceLearner({
           outcome.choice = veryPart;
           if (!veryPart) outcome.reason = [datasheetReason, picked?.reason?.trim()].filter(Boolean).map(text => text.replace(/[。.\s]+$/, '')).join('；') || null;
           else {
-            const web = await datasheetsOnTheWeb(veryPart, searchWeb);
-            outcome.web = { part: web.part, queries: web.queries, links: web.hits.map(hit => hit.url), note: web.note };
-            let last = { ok: false, why: '没有试过' };
-            for (const hit of web.hits) { last = await attempt(veryPart, { datasheet: hit.url, datasheetOrigin: 'web' }); if (last.ok) break; }
-            if (!last.ok) last = await attempt(veryPart, { fromSymbol: true });
+            const webbed = await fromTheWeb(veryPart);
+            const last = webbed.ok ? webbed : await attempt(veryPart, { fromSymbol: true });
             outcome.status = last.ok ? 'learned' : 'not_learned';
-            outcome.reason = last.ok ? null : `${datasheetReason ? `${datasheetReason.replace(/[。.\s]+$/, '')}；` : ''}库里有 ${veryPart.supplierPart} ${veryPart.title ?? ''}，但没有它的数据手册${web.note ? `，${web.note.replace(/[。.\s]+$/, '')}` : ''}，按库里的符号学没有成功：${last.why}`;
+            outcome.reason = last.ok ? null : `${datasheetReason ? `${datasheetReason.replace(/[。.\s]+$/, '')}；` : ''}库里有 ${veryPart.supplierPart} ${veryPart.title ?? ''}，但没有它的数据手册${webbed.note ? `，${webbed.note.replace(/[。.\s]+$/, '')}` : ''}，按库里的符号学没有成功：${last.why}`;
           }
         }
         // What each candidate came to is kept when more than one was tried.

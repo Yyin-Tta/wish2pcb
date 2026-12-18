@@ -13,6 +13,11 @@ const isLcsc = value => typeof value === 'string' && /^C\d+$/.test(value);
 const isPdf = bytes => bytes.length > 5 && bytes.subarray(0, 5).toString('latin1') === '%PDF-';
 const MAX_DATASHEET_BYTES = 40 * 1024 * 1024;
 const BROWSER_HEADERS = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36' };
+// What a shop's page links besides the datasheet: its ISO certificate, a test report, a declaration. None is a
+// datasheet, and reading one costs a call to the model before the check on the document's own words refuses it
+// (on 2026-12-17 a controller's lookup read a shop's ISO certificate as its datasheet).
+const NOT_A_DATASHEET = /certificat|iso[-_]?\d|rohs|compliance|declaration|test[-_]?report|[-_]report/i;
+const fileOf = link => { try { return decodeURIComponent(String(link).split('/').pop() ?? ''); } catch { return String(link); } };
 
 const ONBOARDING_CONTRACTS = Object.freeze({
   doctor: ACTION_CONTRACTS.doctor,
@@ -185,7 +190,7 @@ async function loadDatasheet(source, fetchImpl = fetch) {
     // Pages on the web link their PDF by a path of their own as often as by a full address.
     const linked = [...html.matchAll(/(?:href|src)=["']([^"'#]+?\.pdf(?:\?[^"']*)?)["']/gi)].map(match => match[1].replace(/&amp;/g, '&'));
     const absolute = link => { try { return new URL(link, page.response.url || source).href; } catch { return null; } };
-    const links = [...new Set([framed, ...linked].filter(Boolean).map(absolute).filter(Boolean))];
+    const links = [...new Set([framed, ...linked].filter(Boolean).map(absolute).filter(Boolean))].filter(link => !NOT_A_DATASHEET.test(fileOf(link)));
     for (const link of links.slice(0, 3)) {
       ({ bytes } = await get(link));
       url = link;
@@ -252,10 +257,22 @@ function similarity(a, b) {
   }
   return 1 - previous[b.length] / Math.max(a.length, b.length, 1);
 }
+// The functions a pin has, as a library or a datasheet lists them: "SDA_/P5.5", "P3.2/SCLK/SCL".
+const functionsOf = name => [...new Set(String(name ?? '').split(/[\/,，、;；|\s]+/).map(normalizePinName).filter(Boolean))];
 const samePinName = (left, right) => {
   const a = normalizePinName(left);
   const b = normalizePinName(right);
-  return a === b || a.includes(b) || b.includes(a) || similarity(a, b) >= 0.75;
+  if (a === b || a.includes(b) || b.includes(a) || similarity(a, b) >= 0.75) return true;
+  // A pin with several functions is named by some of them in the library's symbol and by others, or by more of them,
+  // in the datasheet: the third pin of an STC8G1K08 is "SDA_/P5.5" there and "SDA_2/SS/TxD_3/T0CLKO/T1/INT3/P5.5" in
+  // its maker's datasheet. On 2026-12-17 the pin numbers all lined up and the names were held apart, so a controller
+  // the Agent had just read from the maker's own document could not be used. So the shorter list is looked for among
+  // the longer one's functions, and where neither list covers the other, for one function named alike in both; a
+  // bare "IO" is no such thing.
+  const [one, two] = [functionsOf(left), functionsOf(right)];
+  const [short, long] = one.length <= two.length ? [one, two] : [two, one];
+  if (short.length > 1 && long.length > short.length && short.every(token => long.some(other => token === other || similarity(token, other) >= 0.75))) return true;
+  return short.some(token => token.length >= 3 && long.includes(token));
 };
 
 /** The datasheet pins must line up with the library symbol: same numbers and recognisably the same names. */

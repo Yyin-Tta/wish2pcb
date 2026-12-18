@@ -110,6 +110,16 @@ test('a datasheet found on the web or given by the user is recorded as where it 
     : base(url, init));
   const relative = await workspace(t, linked).onboard({ lcsc: 'C77361', datasheet: 'https://maker.example.test/sht30/index.html', datasheetOrigin: 'web' });
   assert.deepEqual([relative.status, relative.datasheet.url], ['learned', 'https://maker.example.test/files/sht30.pdf']);
+  // A shop's page links its ISO certificate before the part's datasheet: the certificate is left alone. On
+  // 2026-12-17 the Agent read one as the datasheet of a controller, and only the check on the document's own words
+  // refused it, after a call to a model that was being rate-limited.
+  const shop = fakeWorld();
+  shop.fetchImpl = async (url, init = {}) => (String(url) === 'https://shop.example.test/item/758104.html'
+    ? new Response('<html><a href="https://assets.example.test/szlcsc/iso-certificate.pdf">ISO</a><a href="https://assets.example.test/szlcsc/sht30.pdf">Datasheet</a></html>', { status: 200, headers: { 'content-type': 'text/html' } })
+    : base(url, init));
+  const sold = await workspace(t, shop).onboard({ lcsc: 'C77361', datasheet: 'https://shop.example.test/item/758104.html', datasheetOrigin: 'web' });
+  // The certificate was never asked for.
+  assert.deepEqual([sold.status, sold.datasheet.url, shop.net.filter(url => /certificate/.test(url)).length], ['learned', 'https://assets.example.test/szlcsc/sht30.pdf', 0]);
   // Another part's datasheet, offered as this one's.
   const other = fakeWorld();
   const plain = other.fetchImpl;
@@ -273,6 +283,23 @@ test('A symbol pin named only by its number is not a name mismatch: the datashee
   assert.deepEqual([check.status, check.unnamedInLibrary, check.nameMismatches], ['match', ['9'], []]);
   // Where the symbol does give a name, a different name is still a mismatch.
   assert.equal(crossCheckPins(pins, symbol.map(pin => (pin.pinNumber === '9' ? { ...pin, pinName: 'NC' } : pin))).status, 'partial');
+});
+
+// A pin with several functions is named by some of them in the library's symbol and by others, or by more of them, in
+// the datasheet. The third pin of an STC8G1K08 is "SDA_/P5.5" in the symbol, "SDA_2/SS/TxD_3/T0CLKO/T1/INT3/P5.5" in
+// the maker's summary of the part and "P5.5/SCL_2" in its manual. On 2026-12-17 eight pin numbers lined up and three
+// names were held apart, so a controller the Agent had just read from the maker's own document could not be used.
+test('a pin named by more of its functions in the datasheet than in the symbol is the same pin', () => {
+  const symbol = [{ pinNumber: '3', pinName: 'SDA_/P5.5' }, { pinNumber: '7', pinName: 'P3.2/SCLK/SCL' }, { pinNumber: '8', pinName: 'P3.3/MISO/SDA' }, { pinNumber: '6', pinName: 'P3.1/TxD' }];
+  const summary = [{ number: '3', name: 'SDA_2/SS/TxD_3/T0CLKO/T1/INT3/P5.5' }, { number: '7', name: 'P3.2/RxD_2/INT0/SCLK/SCL' }, { number: '8', name: 'P3.3/RxD_3/INT1/MISO/SDA' }, { number: '6', name: 'P3.1/TxD' }];
+  const manual = [{ number: '3', name: 'P5.5/SCL_2' }, { number: '7', name: 'P3.2/ADC10/INT0/SCLK_4/I2CSCL_4' }, { number: '8', name: 'P3.3/ADC11/INT1/MISO_4/I2CSDA_4' }, { number: '6', name: 'P3.1/ADC9/TxD' }];
+  assert.deepEqual([crossCheckPins(summary, symbol).status, crossCheckPins(manual, symbol).status], ['match', 'match']);
+  // Another pin is still another pin: the port pin next to it, or other functions on the same number.
+  const withSixth = name => [...summary.filter(pin => pin.number !== '6'), { number: '6', name }];
+  assert.equal(crossCheckPins(withSixth('P3.0/ADC8/RxD/INT4'), symbol).status, 'partial');
+  assert.equal(crossCheckPins(withSixth('GPIO4/SDA'), symbol).status, 'partial');
+  // A bare "IO" says nothing: every port pin has it.
+  assert.equal(crossCheckPins(withSixth('P1.2/IO'), symbol).status, 'partial');
 });
 
 // The Type-C receptacle the Agent had already learned was learned a second time, to add the category it lacked.

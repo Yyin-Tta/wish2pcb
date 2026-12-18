@@ -124,10 +124,11 @@ test('a part that is not among the candidates can never be chosen, and a choice 
   assert.match(second.reason, /引脚与器件库符号没有对上/);
   assert.match(notFoundMessage(second), /没有找到可用的“充电 IC”：数据手册提取的引脚与器件库符号没有对上（learned_needs_review）。考虑过的候选：C382319 TP4056。这些候选 Agent 都没有学会，不能把它们的编号直接填进 supplierPart/);
 
-  // What the onboarder would have asked a person for is the reason the circuit model gets.
+  // What the onboarder would have asked a person for is the reason the circuit model gets, but without the request
+  // for a datasheet: in a design the Agent never asks for one, and the model once put that very request to the user.
   const unlearnable = learnerWith({ queries: { queries: ['TP4054'] }, choice: { supplierPart: 'C5137090', reason: 'ok' }, search: async () => [candidate('C5137090', 'TP4054')], onboard: async () => ({ status: 'needs_clarification', missing: ['datasheet'], questions: ['没能自动拿到 TP4054 的数据手册（已尝试 …：器件库没有提供数据手册链接）。请回复数据手册 PDF 的链接或本地路径。'] }) });
   const [third] = await unlearnable.run(['充电 IC']);
-  assert.deepEqual([third.status, third.reason], ['not_learned', '没能自动拿到 TP4054 的数据手册（已尝试 …：器件库没有提供数据手册链接）。请回复数据手册 PDF 的链接或本地路径。']);
+  assert.deepEqual([third.status, third.reason], ['not_learned', '没能自动拿到 TP4054 的数据手册（已尝试 …：器件库没有提供数据手册链接）']);  assert.doesNotMatch(third.reason, /请回复/);
 });
 
 test('when nothing satisfies the need, what was considered comes back for the model and the report', async () => {
@@ -329,6 +330,50 @@ test('with no key configured the learner asks Tavily keyless, whatever the model
   assert.deepEqual([ashore.status, ashore.web.queries, ashore.web.note], ['learned', [], '这次运行没有联网搜索，网上没有找。']);
 });
 
+// The library links a datasheet for the very part and that one cannot be read: its file for STC8G1K08 is the maker's
+// 45 MB book, which is no datasheet. Seven lookups of a strip controller's wish failed on it on 2026-12-17 while the
+// maker's own manual sits on its site. So the datasheet is looked for on the web, as it is for a part the library links
+// none for, and what is found is checked like any other.
+test('a part whose library datasheet cannot be read is looked for on the web, for the very part only', async () => {
+  const manual = 'https://www.stcmicro.com/datasheet/stc8g1k08.pdf';
+  const build = (choices, searchWeb, onboard) => {
+    const onboarded = [];
+    const asked = [];
+    const run = createDeviceLearner({
+      sessionId: 'session-1', apiKey: 'k', model: 'm', searchWeb,
+      search: async () => [candidate('C2937290', 'STC8G1K08'), candidate('C84681', 'CH340C'), candidate('C915662', 'STC8G1K08-36I-DFN8', 'STC8G1K08', { datasheet: null })],
+      onboard: async options => { onboarded.push(options); return onboard(options); },
+      fetchImpl: async (_url, init) => { const body = JSON.parse(init.body); if (body.text.format.name === 'device_search_queries') return answer({ queries: ['STC8G1K08'] })(); asked.push(JSON.parse(body.input)); return answer(choices.shift() ?? { supplierPart: null, reason: 'none left' })(); },
+    });
+    return { run, onboarded, asked };
+  };
+  const unreadable = options => (options.datasheetOrigin === 'web' ? { status: 'learned', datasheet: { url: manual, origin: 'web' }, crossCheck: { status: 'match' } } : { status: 'failed', reason: '文件有 45 MB，不是数据手册' });
+  // After the first refusal the other candidates the library has a datasheet for are offered in turn (CH340C here), then
+  // the ones that were refused are asked about again, for the very part.
+  const first = { supplierPart: 'C2937290', reason: '正是 STC8G1K08' };
+  const noOther = { supplierPart: null, reason: '候选里没有 STC8G1K08' };
+  const unsure = { supplierPart: null, reason: '拿不准' };
+  // Found on the web: learned from it, with where it came from.
+  const found = build([first, noOther, first], async query => (query.includes('datasheet pdf') ? [{ title: 'STC8G1K08', url: manual }] : []), unreadable);
+  const [outcome] = await found.run(['STC8G1K08 单片机，SOP-8']);
+  assert.deepEqual([outcome.status, outcome.choice.supplierPart, outcome.onboarding.datasheetOrigin, outcome.onboarding.datasheet.url, outcome.web.queries, outcome.web.links, outcome.web.note], ['learned', 'C2937290', 'web', manual, ['STC8G1K08 datasheet pdf'], [manual], null]);
+  assert.deepEqual(found.onboarded, [{ lcsc: 'C2937290' }, { lcsc: 'C2937290', datasheet: manual, datasheetOrigin: 'web' }]);
+  // The last question was put over the candidates that had been refused, and only the one that is the very part is taken.
+  assert.deepEqual(found.asked.map(context => context.candidates.map(item => item.supplierPart)), [['C2937290', 'C84681'], ['C84681'], ['C2937290']]);
+  // The chooser will not vouch that it is the very part: the web is not asked, and the library's reason stands.
+  const notVouched = build([first, noOther, noOther, unsure], async () => { throw new Error('the web is not asked for a part that is not the very part'); }, unreadable);
+  const [stranger] = await notVouched.run(['STC8G1K08 单片机，SOP-8']);
+  assert.deepEqual([stranger.status, stranger.web, stranger.reason], ['not_learned', undefined, '候选里没有 STC8G1K08；拿不准']);
+  // A part whose pins did not line up with the library symbol was read: it is not looked for again.
+  const misaligned = build([first, noOther, unsure], async () => { throw new Error('the web is not asked for a part that was read'); }, async () => ({ status: 'learned_needs_review', crossCheck: { status: 'mismatch' } }));
+  const [misread] = await misaligned.run(['STC8G1K08 单片机，SOP-8']);
+  assert.deepEqual([misread.status, misread.onboarding.status, misread.reason], ['not_learned', 'learned_needs_review', '候选里没有 STC8G1K08；拿不准']);
+  // The web has nothing either: what it came to is added after the library's reason.
+  const dry = build([first, noOther, first, unsure], async () => [], unreadable);
+  const [nothing] = await dry.run(['STC8G1K08 单片机，SOP-8']);
+  assert.deepEqual([nothing.status, nothing.web.note, nothing.reason], ['not_learned', '网上没有搜到它的数据手册。', '候选里没有 STC8G1K08；库里的数据手册读不了（文件有 45 MB，不是数据手册），到网上找：网上没有搜到它的数据手册；拿不准']);
+});
+
 test('the web search is Tavily\'s, asked with its own key or keyless, and what it refuses is said', async () => {
   const calls = [];
   const replies = [
@@ -364,13 +409,20 @@ test('the web search is Tavily\'s, asked with its own key or keyless, and what i
       : [{ title: 'XL6009', url: 'https://a.test/datasheet/XL6009.pdf' }, { title: 'XL6009E1 datasheet', url: 'https://a.test/xl6009e1.pdf' }, { title: 'XL6019 datasheet', url: 'https://a.test/xl6019.pdf' }];
   });
   assert.deepEqual([variant.queries, variant.hits.map(hit => hit.url), variant.note], [['XL6009E1 datasheet pdf', 'XL6009 datasheet pdf'], ['https://a.test/xl6009e1.pdf', 'https://a.test/datasheet/XL6009.pdf'], null]);
-  // An ordering code after the number is not part of the name; what it leaves (WS2812B) is not shortened further.
-  const ordered = await datasheetsOnTheWeb({ manufacturerPart: 'WS2812B-B-T' }, async () => [{ title: 'WS2812B', url: 'https://a.test/WS2812B.pdf' }, { title: 'WS2812', url: 'https://a.test/WS2812.pdf' }, { title: 'WS2812B datasheet', url: 'https://a.test/ws2812b-datasheet' }]);
-  assert.deepEqual([ordered.queries, ordered.hits.map(hit => hit.url)], [['WS2812B-B-T datasheet pdf'], ['https://a.test/WS2812B.pdf', 'https://a.test/ws2812b-datasheet']]);
+  // An ordering code after the number is not part of the name; what it leaves (WS2812B) is not shortened further. A
+  // PDF that names only the family is no reason to stop: the maker's own datasheet is asked for by the family's name.
+  const ordered = await datasheetsOnTheWeb({ manufacturerPart: 'WS2812B-B-T' }, async query => (query.startsWith('WS2812B-B-T')
+    ? [{ title: 'WS2812B', url: 'https://a.test/WS2812B.pdf' }, { title: 'WS2812', url: 'https://a.test/WS2812.pdf' }, { title: 'WS2812B datasheet', url: 'https://a.test/ws2812b-datasheet' }]
+    : [{ title: 'WS2812B', url: 'https://www.maker.example.test/ws2812b.pdf' }]));
+  assert.deepEqual([ordered.queries, ordered.hits.map(hit => hit.url)], [['WS2812B-B-T datasheet pdf', 'WS2812B datasheet pdf'], ['https://a.test/WS2812B.pdf', 'https://www.maker.example.test/ws2812b.pdf', 'https://a.test/ws2812b-datasheet']]);
   // A page alone is no datasheet: asked for HT7333-A on 2026-12-17 Tavily returned pages only, and the family's PDFs
   // to the family's name.
   const suffixed = await datasheetsOnTheWeb({ manufacturerPart: 'HT7333-A' }, async query => (query === 'HT7333-A datasheet pdf' ? [{ title: 'HT7333-A datasheet', url: 'https://a.test/ht7333-a-datasheet' }] : [{ title: 'HT7333', url: 'https://a.test/holtek/ht7333/datasheet.pdf' }]));
   assert.deepEqual([suffixed.queries, suffixed.hits.map(hit => hit.url)], [['HT7333-A datasheet pdf', 'HT7333 datasheet pdf'], ['https://a.test/holtek/ht7333/datasheet.pdf', 'https://a.test/ht7333-a-datasheet']]);
+  // An ordering code whose last group is a package name (SOP16 is more than the short groups a code usually ends in):
+  // its datasheet is found under the bare number.
+  const coded = await datasheetsOnTheWeb({ manufacturerPart: 'STC8G1K08-36I-SOP16' }, async query => (query.startsWith('STC8G1K08-36I-SOP16') ? [{ title: 'STC8G1K08-36I-SOP16', url: 'https://a.test/item.szlcsc.com/758104.html' }] : [{ title: 'STC8G1K08', url: 'https://www.stcmicro.com/datasheet/STC8G1K08_Features.pdf' }]));
+  assert.deepEqual([coded.queries, coded.hits.map(hit => hit.url)], [['STC8G1K08-36I-SOP16 datasheet pdf', 'STC8G1K08 datasheet pdf'], ['https://www.stcmicro.com/datasheet/STC8G1K08_Features.pdf', 'https://a.test/item.szlcsc.com/758104.html']]);
 });
 
 // The library search the learner uses when nothing is injected, against a fake lceda-pro. The first real run of
