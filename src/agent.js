@@ -61,7 +61,7 @@ async function attemptRequest({ requestText, answers = [], parseRequest, planDes
     return { status: 'invalid', errors: ['模型结果必须记录 provider、name 和 version。'] };
   }
 
-  const validation = validateRequirements(parsed.requirements);
+  const validation = validateRequirements(parsed.requirements, { requestText, answers: answers.map(({ answer }) => answer) });
   if (validation.status !== 'ready') return { ...validation, model };
 
   // The dialogue is handed on as questions and answers: what the user was asked is what a designer may rely on.

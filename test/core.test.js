@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { checkRequirements, describeRequirements, validateRequirements } = require('../src/requirements');
+const { checkRequirements, describeRequirements, pinCounts, validateRequirements } = require('../src/requirements');
 const { selectDevice } = require('../src/devices');
 
 const requirement = overrides => validateRequirements({
@@ -28,6 +28,46 @@ test('a requirement validates as a whole: functions, wiring requests, and voltag
   assert.deepEqual(describeRequirements(stated.requirements).slice(-2), ['输入电压 5 V', '输出电压 3.3 V']);
   const twoRails = requirement({ power: { inputVoltageV: null, outputVoltageV: [5, 3.3] }, connections: [] });
   assert.deepEqual(describeRequirements(twoRails.requirements).slice(-1), ['输出电压 5 V、3.3 V']);
+});
+
+// "8 针排针引出" is one header of eight pins and "4 位拨码开关输入" one switch of four positions. Read as numbers of
+// parts on 2026-12-17, a six-axis sensor board was refused for binding two headers where eight were wanted, and the
+// designer then stood eight two-pin sockets in for one header; a light sensor board went the same way over "4 针排针".
+// A connector is no end of a wiring request either: a motor driver board's "控制信号用 2.54 mm 排针输入" was written
+// down as "控制信号 接到 2.54mm 排针", and no pin of any part could be bound to either end.
+test('pins of a header and positions of a switch are not numbers of parts, and a connector is no end of a wiring request', () => {
+  const sensor = (functions, connections = []) => ({ schemaVersion: 4, description: '六轴传感器模块', power: { inputVoltageV: null, outputVoltageV: [] }, functions: [{ type: 'imu_6axis_sensor', count: 1, device: 'MPU6050' }, ...functions], connections, constraints: {} });
+  const said = '用 MPU6050 做一个六轴传感器模块，I2C 接口，8 针排针引出，5 V 供电。';
+  const [line] = validateRequirements(sensor([{ type: 'pin_header_interface', count: 8, device: null }]), { requestText: said }).errors;
+  assert.match(line, /^functions\[1\]\.count：原文里的“8 针排针引出”数的是针脚，不是器件的个数。这样的器件只有一个：count 记 1/);
+  // Without the user's words beside it nothing can be told, and the count stands as it always did.
+  assert.equal(validateRequirements(sensor([{ type: 'pin_header_interface', count: 8, device: null }])).status, 'ready');
+  // A device the function names, pins said in an answer instead of the request, and a switch's positions.
+  assert.match(validateRequirements(sensor([{ type: 'pin_header', count: 4, device: '排针' }]), { requestText: '做一个光照检测模块。', answers: ['4 针排针引出，阈值用电位器调。'] }).errors.join('\n'), /原文里的“4 针排针引出”数的是针脚/);
+  assert.match(validateRequirements(sensor([{ type: 'dip_switch_input', count: 4, device: '拨码开关' }]), { requestText: '用 CD4511 做一个数码管显示电路，4 位拨码开关输入。' }).errors.join('\n'), /原文里的“4 位拨码开关输入”数的是拨位，不是器件的个数/);
+  // Digits of a display are met with displays, as they always were; another number of the same size belongs to its own
+  // function; and a pitch is no count.
+  assert.equal(validateRequirements(sensor([{ type: 'seven_segment_display', count: 8, device: '数码管' }]), { requestText: '做一个 8 位数码管显示模块。' }).status, 'ready');
+  assert.equal(validateRequirements(sensor([{ type: 'push_buttons', count: 8, device: null }]), { requestText: '…8 针排针引出，8 个按键。' }).status, 'ready');
+  const [cores] = validateRequirements(sensor([{ type: 'connector_4pin', count: 4, device: null }]), { requestText: '用 BMP280 做一个测大气压强和温度的传感器模块，I2C 接口，4 芯连接器引出。' }).errors;
+  assert.match(cores, /^functions\[1\]\.count：原文里的“4 芯连接器引出”数的是芯数，不是器件的个数。这样的器件只有一个：count 记 1/);
+  assert.deepEqual(pinCounts('2.54 mm 排针，32.768 kHz 晶振，250 颗灯珠'), []);
+  // Cores of a connector are pins too: "4 芯连接器引出" became four connectors on a sensor board. A cable's cores and
+  // a chip are not.
+  assert.deepEqual(pinCounts('I2C 接口，4 芯连接器引出。').map(({ number, phrase }) => [number, phrase]), [[4, '4 芯连接器引出']]);
+  assert.deepEqual(pinCounts('用 4 芯屏蔽线引出，单芯片方案'), []);
+  assert.deepEqual(pinCounts('四针排针和八位数码管').map(({ number, noun }) => [number, noun]), [[4, '排针']]);
+  // A connector is how wires are brought out, not which pin goes to which.
+  const motor = validateRequirements({ schemaVersion: 4, description: '四路电机驱动板', power: { inputVoltageV: null, outputVoltageV: [] }, functions: [{ type: 'dc_motor_driver', count: 1, device: 'RZ7899' }], connections: [{ from: { device: null, pin: '控制信号' }, to: { device: null, pin: '2.54mm 排针' } }, { from: { device: null, pin: '每路电机' }, to: { device: null, pin: '5.0mm 2P 接线端子' } }], constraints: {} }, { requestText: '电源和每路电机都用 5.0 mm 的 2P 接线端子接，控制信号用 2.54 mm 排针输入。' });
+  assert.deepEqual(motor.errors.map(error => /connections\[\d\]\.to\.pin“[^”]+”/.exec(error)[0]), ['connections[0].to.pin“2.54mm 排针”', 'connections[1].to.pin“5.0mm 2P 接线端子”']);
+  assert.match(motor.errors[0], /不是接线要求，删掉这一条；用什么连接器引出是功能，写进 functions/);
+  // Digits are a number of digits. "用 MAX7219 做一个 8 位数码管显示模块" was read as eight MAX7219 on 2026-12-18: the
+  // designer was told to put eight of them on the board, and the sheet could not hold them. Eight displays or one
+  // 8-digit display are both right, and so is eight of a chip the user asked eight of.
+  const shown = '用 MAX7219 做一个 8 位数码管显示模块，6 针排针引出。';
+  const read = (functions, requestText) => validateRequirements(sensor(functions), { requestText });
+  assert.match(read([{ type: 'seven_segment_display', count: 8, device: 'MAX7219' }], shown).errors.join('\n'), /^functions\[1\]：原文里的“8 位数码管”数的是显示的位数，不是器件的个数；MAX7219 是用来做它的芯片，不是要装在板上的 8 个器件。count 记这个数时 device 只能是被数的东西（如“数码管”）；或者记成一条功能（type 写明 8 位，count 记 1，device 填 null）。MAX7219 另记一条功能，count 记 1。$/);
+  assert.deepEqual([read([{ type: 'seven_segment_display', count: 8, device: '数码管' }], shown).status, read([{ type: 'eight_digit_seven_segment_display', count: 1, device: null }], shown).status, read([{ type: 'led_driver', count: 8, device: '74HC595' }], '用 8 片 74HC595 驱动 64 个灯。').status], ['ready', 'ready', 'ready']);
 });
 
 // A board whose devices fix their own supply voltage used to be stopped here with a question about it.

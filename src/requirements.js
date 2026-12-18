@@ -11,12 +11,40 @@ const BUS_NAME = /^(?:i2c|iic|twi|spi|qspi|uart|usart|usb|can|jtag|rs-?232|rs-?4
  * missing voltage matters: a board whose devices fix their own supply voltage needs no question, so that call
  * is left to the designer, which asks the user only when it cannot settle the design itself.
  */
-function validateRequirements(input) {
+// How one header and one switch are sized: by its pins, by its cores, and by its positions. Read as numbers of parts on
+// 2026-12-17, "8 针排针引出" had a design refused for binding two headers where eight were wanted, and the designer
+// then stood eight two-pin sockets in for one header; "4 针排针引出", "4 位拨码开关输入" and "4 芯连接器引出" went
+// the same way. Digits of a display are left alone: eight digit positions are met with eight displays, which is
+// what was asked for, and so are cores of a cable.
+const PIN_COUNT = /(?<![\d.])(\d+|[一二两三四五六七八九十])\s*(针|芯|位)([一-龥]{0,8})/g;
+const CHINESE_NUMBER = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+/** The numbers the user's words give as pins of a header or connector, or positions of a switch, each with the noun that follows. */
+const pinCounts = (text = '') => [...String(text).matchAll(PIN_COUNT)]
+  // Pins of anything, cores of anything but a cable or a chip, and the positions of a switch; digits of a display are
+  // left to be counted as displays.
+  .filter(match => match[2] === '针' || (match[2] === '芯' && !/线|^片/.test(match[3])) || /^(?:拨码)?开关/.test(match[3]) && !/^数码/.test(match[3]))
+  // "四针排针和八位数码管": the noun ends where the next thing is listed.
+  .map(match => { const noun = match[3].split(/和|与|及|或/)[0]; const number = CHINESE_NUMBER[match[1]] ?? Number(match[1]); return { number, noun, phrase: `${number} ${match[2]}${noun}` }; });
+// How many digits a display shows: "8 位数码管". Read on 2026-12-18 as eight of the chip the display is made with:
+// "用 MAX7219 做一个 8 位数码管显示模块" became seven_segment_display（MAX7219）× 8, the designer was told to put
+// eight MAX7219 on the board, and the sheet could not hold them.
+const DIGIT_COUNT = /(?<![\d.])(\d+|[一二两三四五六七八九十])\s*位\s*(数码管|数码显示|数显|显示|digit)/gi;
+// A kind of housing or connector. An end of a wiring request that is one says how wires are brought out, not which pin
+// goes to which: "控制信号 接到 2.54mm 排针" and "每路电机 接到 5.0mm 2P 接线端子" were written down from a motor
+// driver board's wish on 2026-12-17, and no pin of any part could be bound to either end.
+const HOUSING = /排针|排母|针座|母座|公座|接线端子|螺钉端子|端子|插座|插头|连接器|接头|header|terminal|connector|socket|plug|\d+(?:\.\d+)?\s*mm|\b\d+\s*[pP]\b|\b\d+\s*pin\b/i;
+
+/**
+ * Hold what the parser wrote to the rules, with the user's own words beside it (`requestText` and the answers given
+ * to the Agent's questions): some of what was written can only be judged against them.
+ */
+function validateRequirements(input, { requestText = '', answers = [] } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return { status: 'invalid', errors: ['需求必须是 JSON 对象。'] };
   }
 
   const errors = [];
+  const sizedByPins = Array.isArray(answers) ? pinCounts(`${requestText ?? ''}\n${answers.join('\n')}`) : [];
   if (input.schemaVersion !== SCHEMA_VERSION) errors.push(`schemaVersion 必须为 ${SCHEMA_VERSION}。`);
   if (typeof input.description !== 'string' || input.description.trim() === '') {
     errors.push('description 必须是非空字符串。');
@@ -47,6 +75,18 @@ function validateRequirements(input) {
     input.functions.forEach((fn, index) => {
       if (typeof fn?.type !== 'string' || !SNAKE_CASE.test(fn.type)) errors.push(`functions[${index}].type 必须是 snake_case 功能 ID。`);
       if (!Number.isInteger(fn?.count) || fn.count < 1) errors.push(`functions[${index}].count 必须是正整数。`);
+      else if (fn.count > 1) {
+        // The function this number was written for: the one naming the noun that follows it, or with no device named,
+        // the one whose type is a header, a switch or a connector.
+        const pins = sizedByPins.find(({ number, noun }) => number === fn.count && (fn.device ? noun.includes(fn.device) || fn.device.includes(noun) : /header|pin|dip|switch|connector|terminal/i.test(fn.type)));
+        if (pins) errors.push(`functions[${index}].count：原文里的“${pins.phrase}”数的是${/ 位/.test(pins.phrase) ? '拨位' : / 芯/.test(pins.phrase) ? '芯数' : '针脚'}，不是器件的个数。这样的器件只有一个：count 记 1，针数或位数写进 type（如 pin_header_8pin、connector_4pin、dip_switch_4pos）。`);
+        else {
+        // Digits are a number of digits: eight of them are met with eight displays or with one 8-digit display, never
+        // with eight of the driver chip.
+        const digits = [...`${requestText ?? ''}\n${Array.isArray(answers) ? answers.join('\n') : ''}`.matchAll(DIGIT_COUNT)].find(match => (CHINESE_NUMBER[match[1]] ?? Number(match[1])) === fn.count);
+        if (digits && fn.device && /\d/.test(fn.device)) errors.push(`functions[${index}]：原文里的“${digits[0].replace(/\s+/g, ' ')}”数的是显示的位数，不是器件的个数；${fn.device} 是用来做它的芯片，不是要装在板上的 ${fn.count} 个器件。count 记这个数时 device 只能是被数的东西（如“数码管”）；或者记成一条功能（type 写明 ${fn.count} 位，count 记 1，device 填 null）。${fn.device} 另记一条功能，count 记 1。`);
+        }
+      }
       if (!OPTIONAL_TEXT(fn?.device)) errors.push(`functions[${index}].device 必须是非空字符串或 null。`);
       // A list is no device name: "能直接给 STC、STM32、ESP32 下载程序" became one function with all three as its
       // device on 2026-12-11, and nothing on the board could be bound to it.
@@ -69,6 +109,8 @@ function validateRequirements(input) {
         } else if (/[()（）]/.test(`${end.device ?? ''}${end.pin ?? ''}`)) {
           // "RXD（目标板串口）" is an explanation, not a name no pin on the board can match.
           errors.push(`connections[${index}].${side} 里不要带括号里的说明：device 和 pin 只写名称本身，按原文填；用户只是说明接到哪里时，不是接线要求。`);
+        } else if (end.pin != null && HOUSING.test(end.pin.trim())) {
+          errors.push(`connections[${index}].${side}.pin“${end.pin}”说的是用哪种连接器把线引出去，不是把哪个引脚接到哪个引脚：这不是接线要求，删掉这一条；用什么连接器引出是功能，写进 functions（如 control_signal_header、motor_terminal、power_terminal）。`);
         } else if (end.pin != null && BUS_NAME.test(end.pin.trim())) {
           // "I2C 温度传感器" was written down as "温度传感器 的 I2C 接到 ESP32-C3 的 I2C". No pin of either part is
           // called I2C, and the designer, asked to bind one, asked the user which pins to use (2026-12-17).
@@ -373,4 +415,4 @@ function checkRequirements(requirements, { netlist, devices, bindings, rails }) 
   return { ok: checks.every(check => check.ok), checks };
 }
 
-module.exports = { SCHEMA_VERSION, checkRequirements, describeRequirements, mentions, validateRequirements };
+module.exports = { SCHEMA_VERSION, checkRequirements, describeRequirements, mentions, pinCounts, validateRequirements };
