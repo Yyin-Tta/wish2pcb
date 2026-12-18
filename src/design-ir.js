@@ -111,11 +111,10 @@ function validateDesignIr(ir) {
     const validKeepout = box => box && typeof box.name === 'string' && box.name && ['left', 'right', 'bottom', 'top'].every(key => Number.isFinite(box[key])) &&
       box.left < box.right && box.bottom < box.top && bounded && box.left >= outline.left && box.right <= outline.right && box.bottom >= outline.bottom && box.top <= outline.top;
     if (ir.pcb.keepouts !== undefined && (!Array.isArray(ir.pcb.keepouts) || ir.pcb.keepouts.some(box => !validKeepout(box)))) errors.push('pcb.keepouts must list named bounds inside the outline.');
-    if (Array.isArray(ir.pcb.keepouts)) {
-      for (const [ref, placement] of Object.entries(placements ?? {})) {
-        if (placement && ir.pcb.keepouts.some(box => validKeepout(box) && placement.x > box.left && placement.x < box.right && placement.y > box.bottom && placement.y < box.top)) errors.push(`pcb.placements.${ref} sits inside a keepout.`);
-      }
-    }
+    // Whether a part is in a keepout is judged by its pads, with the library's geometry, before the design gets here
+    // (validateLayout). Judging it here by the anchor disagreed with that for a part whose anchor sits away from its
+    // pads: an 18650 holder's anchor lay in the keepout made for the cell's body while its pads did not, the layout
+    // passed, and the design was then refused here, on 2026-12-18, with nothing told to the model.
     if (ir.pcb.antenna !== undefined) {
       const { ref, pads, reach, keepout } = ir.pcb.antenna ?? {};
       const module = (Array.isArray(ir.components) ? ir.components : []).find(component => component?.ref === ref);

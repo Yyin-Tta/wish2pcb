@@ -251,8 +251,9 @@ test('Design IR validation: structure, PCB section, keepouts, and the antenna ru
   assert.match(check({ routeNets: [] }).errors.join(' '), /routeNets must include A/);
   assert.match(check({ outline: { left: 0, right: 300, bottom: 0, top: 1000 } }).errors.join(' '), /R2 lies outside pcb.outline/);
   assert.match(check({ keepouts: [{ name: 'k', left: 0, right: 100, bottom: 0, top: 2000 }] }).errors.join(' '), /keepouts must list named bounds inside the outline/);
-  assert.match(check({ keepouts: [{ name: 'k', left: 0, right: 300, bottom: 0, top: 1000 }] }).errors.join(' '), /R1 sits inside a keepout/);
-
+  // A part whose anchor lies in a keepout is not refused here: whether it is in the keepout is judged by its pads, with
+  // the library's geometry, by the layout check. An 18650 holder's anchor lies in the keepout made for the cell's body.
+  assert.equal(check({ keepouts: [{ name: 'cell', left: 150, right: 250, bottom: 150, top: 250 }] }).status, 'ready');
   const module = { ref: 'U3', supplierPart: 'C41349510', placement: { x: 100, y: 100 }, connections: [connection('3', 'A'), connection('36', 'GND'), connection('8', 'GND')] };
   const antenna = extra => withPcb([module, resistorPart('R1', 'A', 'GND')], {
     placements: { U3: { x: 500, y: 600, rotation: 180 }, R1: { x: 100, y: 100, rotation: 0 } },
