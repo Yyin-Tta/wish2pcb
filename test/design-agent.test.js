@@ -67,6 +67,147 @@ test('a connector without ground has to say why it needs none', () => {
   assert.equal(board([CAP], '3V3', 'VCC').length, 1);
 });
 
+// The negative terminal of a cell on a protection chip with its own switch is not the ground of the board: the chip's
+// pin for the pack's negative terminal is. Two charger modules of 2026-12-17 were delivered with the cell's negative
+// terminal on GND and the switch bypassed: a pin named GND was a ground, and the rule that grounds share one net did
+// the rest. Such a pin is a kind of its own now.
+const XB7608 = {
+  supplierPart: 'C2681921', name: 'XB7608AJ', description: '单节锂电池保护 IC，内置开关管', category: 'other', supplyV: null,
+  pins: [{ number: '1', name: 'VDD', kind: 'power' }, { number: '2', name: 'GND', kind: 'battery' }, { number: '3', name: 'GND', kind: 'battery' }, { number: '4', name: 'VM', kind: 'ground' }, { number: '5', name: 'VM', kind: 'ground' }], facts: [],
+};
+// The holder the cell sits in, as the Agent learned it: its "−" is a ground, which it is only on a board without a protection chip.
+const HOLDER = { supplierPart: 'C2988620', name: 'BH-18650-B1BA002', description: '18650 电池座', category: 'connector', supplyV: null, pins: [{ number: '1', name: '1', kind: 'power' }, { number: '2', name: '2', kind: 'ground' }], facts: [] };
+const SOCKET = { supplierPart: 'C22388624', name: 'ZX-XH2.54-2PZZ-R', description: 'XH2.54 2P 插座', category: 'connector', supplyV: null, pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [] };
+const CELL_WIRES = [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'BATT_NEG' }, { pin: '3', net: 'BATT_NEG' }, { pin: '4', net: 'GND' }, { pin: '5', net: 'GND' }];
+const protectedCell = ({ wires = CELL_WIRES, holder = [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'BATT_NEG' }], nets = ['VBAT', 'BATT_NEG', 'GND', '3V3'] } = {}) => ({
+  summary: '', power: [{ net: 'VBAT', voltageV: 3.7 }, { net: '3V3', voltageV: 3.3 }], nets,
+  components: [
+    { ref: 'U2', part: { supplierPart: 'C2681921' }, connections: wires },
+    { ref: 'BT1', part: { supplierPart: 'C2988620' }, connections: holder },
+    { ref: 'J1', part: { supplierPart: 'C22388624' }, connections: [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'GND' }] },
+    { ref: 'U1', part: { supplierPart: 'C404027' }, connections: [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'VBAT' }, { pin: '4', net: null }, { pin: '5', net: '3V3' }] },
+    { ref: 'C1', part: { supplierPart: null, kind: 'capacitor', value: '100nF', package: '0603' }, connections: [{ pin: '1', net: '3V3' }, { pin: '2', net: 'GND' }] },
+  ],
+});
+test('a protection chip: the cell negative terminal is neither on the ground of the board nor without the cell, and may not float', () => {
+  const check = (options) => validateCircuit(protectedCell(options), [XB7608, HOLDER, SOCKET, ...CATALOG]).errors;
+  const withPin = (pin, net) => CELL_WIRES.map(wire => (wire.pin === pin ? { pin, net } : wire));
+  const BYPASS = '接的是电芯的负极，经芯片内部的保护管才连到地；现在它接在板子的地 GND 上，保护被旁路了。电芯的负极接这几个引脚，板子的地接引脚 4（VM）、5（VM）。';
+  // The cell's negative terminal on the pins that take it and on the holder, the pack's negative terminal as the ground
+  // of the board. The holder's "−" makes the cell's net no second ground, and the holder needs no ground of its own.
+  assert.deepEqual(check(), []);
+  // On the ground of the board the switch inside the chip is bypassed: said with the pins that are the ground instead.
+  const onGround = ['VBAT', 'GND', '3V3'];
+  assert.deepEqual(check({ wires: withPin('2', 'GND').map(wire => (wire.pin === '3' ? { pin: '3', net: 'GND' } : wire)), holder: [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'GND' }], nets: onGround }), [`U2: 引脚 2（GND）、3（GND）${BYPASS}`]);
+  assert.deepEqual(check({ wires: withPin('3', 'GND') }), [`U2: 引脚 3（GND）${BYPASS}`]);
+  // The chip wired right and the holder on the ground of the board, as a board of 2026-12-18 ended after the rules above
+  // were first put: the cell never reaches the chip, so it protects nothing.
+  assert.deepEqual(check({ holder: [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'GND' }] }), ['网络 BATT_NEG 上只有保护芯片自己的引脚和无源器件，电芯的负极没有接上来：把电池座或电池连接器的负极接到这个网络（它的另一个引脚接电芯正极），保护才起作用。']);
+  // It has to be connected, and the pack's negative terminal is held to the ground of the board like any other.
+  assert.deepEqual(check({ wires: withPin('3', null), holder: [{ pin: '1', net: 'VBAT' }, { pin: '2', net: 'GND' }] }).filter(error => /悬空/.test(error)), ['U2: 引脚 3（GND）不能悬空，必须接到一个网络。']);
+  const packOffGround = CELL_WIRES.map(wire => (['4', '5'].includes(wire.pin) ? { pin: wire.pin, net: 'BATT_NEG' } : wire));
+  assert.deepEqual(check({ wires: packOffGround }).filter(error => /接地引脚/.test(error)), ['接地引脚没有接同一个地网络：U2→BATT_NEG，U2→BATT_NEG，U1→GND。']);
+});
+
+// An indicator LED belongs in series with the pin that lights it. In parallel the pin shorts it: by 2026-12-18 nine
+// delivered boards had a charger's status pin, which pulls low, on the anode of an LED whose cathode was grounded, so
+// the light went out while charging. A board of that day had its two status LEDs hanging by one pin instead.
+const CHARGER = {
+  supplierPart: 'C2763448', name: 'TP4056X', description: '1 A 线性充电 IC', category: 'charger', supplyV: { min: 4.5, max: 5.5 },
+  pins: [{ number: '1', name: 'TEMP', kind: 'input' }, { number: '2', name: 'PROG', kind: 'other' }, { number: '3', name: 'GND', kind: 'ground' }, { number: '4', name: 'VCC', kind: 'power' }, { number: '5', name: 'BAT', kind: 'output' }, { number: '6', name: 'STDBY#', kind: 'output' }, { number: '7', name: 'CHRG#', kind: 'output' }, { number: '8', name: 'CE', kind: 'input' }, { number: '9', name: 'EP', kind: 'other' }],
+  facts: [],
+};
+const RED_LED = { supplierPart: 'C2286', name: '0603-0.6 红光', description: '0603 红光 LED', category: 'load', supplyV: null, pins: [{ number: '1', name: 'A', kind: 'input' }, { number: '2', name: 'K', kind: 'output' }], facts: [] };
+const chargerBoard = (statusNet, parts, nets = []) => ({
+  summary: '', power: [{ net: 'VBUS', voltageV: 5 }, { net: 'BAT', voltageV: 3.7 }], nets: ['VBUS', 'GND', 'BAT', 'PROG', ...nets],
+  components: [
+    { ref: 'U1', part: { supplierPart: 'C2763448' }, connections: [{ pin: '1', net: 'GND' }, { pin: '2', net: 'PROG' }, { pin: '3', net: 'GND' }, { pin: '4', net: 'VBUS' }, { pin: '5', net: 'BAT' }, { pin: '6', net: 'GND' }, { pin: '7', net: statusNet }, { pin: '8', net: 'VBUS' }, { pin: '9', net: 'GND' }] },
+    passive('R1', 'resistor', '1.2kΩ', 'PROG', 'GND'), passive('C1', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C2', 'capacitor', '10uF', 'BAT', 'GND'),
+    ...parts,
+  ],
+});
+test('an indicator LED is refused in parallel with the pin that should light it, and with a pin declared on no net', () => {
+  const led = (anode, cathode) => ({ ref: 'D1', part: { supplierPart: 'C2286' }, connections: [{ pin: '1', net: anode }, { pin: '2', net: cathode }] });
+  const check = (statusNet, parts, nets) => validateCircuit(chargerBoard(statusNet, parts, nets), [CHARGER, RED_LED, ...CATALOG]).errors;
+  // In series, pulled down by the open-drain pin; in series, driven high by a push-pull pin.
+  assert.deepEqual(check('CHRG', [passive('R2', 'resistor', '1kΩ', 'VBUS', 'LED_A'), led('LED_A', 'CHRG')], ['LED_A', 'CHRG']), []);
+  assert.deepEqual(check('N1', [passive('R2', 'resistor', '1kΩ', 'N1', 'LED_A'), led('LED_A', 'GND')], ['N1', 'LED_A']), []);
+  // In parallel with the pin: the light goes out when the pin pulls the node low.
+  const PARALLEL = 'D1: LED 和 U1 的输出引脚 7（CHRG#）并联：它的阳极和这个引脚在同一个网络 CHRG 上，另一端接在 GND 上，引脚驱动这个网络时 LED 被短路。指示灯要和引脚串联：开漏输出的引脚，电源经限流电阻、LED 接到这个引脚（引脚拉低时点亮）；推挽输出的引脚，引脚经限流电阻接 LED 的阳极，阴极接地。';
+  assert.deepEqual(check('CHRG', [passive('R2', 'resistor', '1kΩ', 'VBUS', 'CHRG'), led('CHRG', 'GND')], ['CHRG']), [PARALLEL]);
+  // Without the resistor it is refused for the same reason: the LED hangs right across the pin.
+  assert.deepEqual(check('CHRG', [led('CHRG', 'GND')], ['CHRG']), [PARALLEL]);
+  // Hung by one pin: a two-terminal part with a pin declared on no net.
+  assert.deepEqual(check('CHRG', [passive('R2', 'resistor', '1kΩ', 'VBUS', 'CHRG'), led('CHRG', null)], ['CHRG']), ['D1: 两脚器件有引脚没有接（2）：两脚器件的两只引脚都要接到网络上，不用的器件请删掉。']);
+  // A resistor is held to the same: a pin declared on no net is no connection.
+  assert.deepEqual(check('CHRG', [passive('R2', 'resistor', '1kΩ', 'VBUS', null), led('CHRG', null)], ['CHRG']), ['R2: 两脚器件有引脚没有接（2）：两脚器件的两只引脚都要接到网络上，不用的器件请删掉。', 'D1: 两脚器件有引脚没有接（2）：两脚器件的两只引脚都要接到网络上，不用的器件请删掉。']);
+});
+
+// A regulator whose datasheet says a pin is held at a reference voltage gets its divider checked against the rail: the
+// reference voltage is the part's own, read from its datasheet when the Agent learned it. A buck module of 2026-12-17
+// was delivered with its divider upside down, 1.3 V where 3.3 V was asked, and "输出电压 3.3 V" passed because that
+// check reads the voltage the rail is declared at. Only a plain divider is judged.
+const BUCK = {
+  supplierPart: 'C40133', name: 'MP4560', description: '降压稳压器', category: 'power_supply', supplyV: null,
+  pins: [{ number: '1', name: 'EN', kind: 'input' }, { number: '2', name: 'VIN', kind: 'power' }, { number: '3', name: 'SW', kind: 'output' }, { number: '4', name: 'FB', kind: 'input' }, { number: '5', name: 'GND', kind: 'ground' }],
+  feedback: { pin: '4', referenceV: 0.8, byDivider: true }, facts: [],
+};
+const COIL = { supplierPart: 'C7587720', name: '功率电感', description: '10 µH 功率电感', category: 'inductor', supplyV: null, pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: '2', kind: 'other' }], facts: [] };
+const POT = { supplierPart: 'C58159', name: '3362-LF', description: '微调电位器', category: 'other', supplyV: null, pins: [{ number: '1', name: '1', kind: 'other' }, { number: '2', name: 'Wiper', kind: 'other' }, { number: '3', name: '3', kind: 'other' }], facts: [] };
+const buckBoard = ({ divider, rail = { net: 'VOUT', voltageV: 3.3 }, fbNet = 'FB', extra = [], nets = [] } = {}) => ({
+  summary: '', power: [{ net: 'VBUS', voltageV: 12 }, rail], nets: ['VBUS', 'GND', rail.net, 'FB', ...nets],
+  components: [
+    { ref: 'U1', part: { supplierPart: 'C40133' }, connections: [{ pin: '1', net: 'VBUS' }, { pin: '2', net: 'VBUS' }, { pin: '3', net: 'SW' }, { pin: '4', net: fbNet }, { pin: '5', net: 'GND' }] },
+    { ref: 'L1', part: { supplierPart: 'C7587720' }, connections: [{ pin: '1', net: 'SW' }, { pin: '2', net: rail.net }] },
+    passive('C1', 'capacitor', '10uF', 'VBUS', 'GND'), passive('C2', 'capacitor', '10uF', rail.net, 'GND'),
+    ...divider, ...extra,
+  ],
+});
+test('a feedback divider is checked against the voltage its rail is declared at, and nothing but a plain divider is judged', () => {
+  const check = ({ feedback = BUCK.feedback, ...options } = {}) => {
+    const circuit = { ...buckBoard({ ...options, feedback }), nets: ['VBUS', 'GND', 'SW', ...(options.nets ?? ['VOUT', 'FB'])] };
+    return validateCircuit(circuit, [{ ...BUCK, feedback }, COIL, POT, ...CATALOG]).errors.filter(error => !/只连接了 \d+ 个引脚/.test(error));
+  };
+  const RULE = '；输出电压 = 基准电压 ×（1 + 上 ÷ 下））。请核对分压电阻。';
+  // A sound divider, a few per cent off as any divider built from a coarse series of values is.
+  assert.deepEqual(check({ divider: [passive('R1', 'resistor', '10kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '3.3kΩ', 'FB', 'GND')] }), []);
+  // The same two resistors the other way round.
+  assert.deepEqual(check({ divider: [passive('R1', 'resistor', '3.3kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '10kΩ', 'FB', 'GND')] }), [`U1: 按反馈分压算，VOUT 是 1.06 V，不是 power 里声明的 3.3 V（引脚 4（FB）的基准电压 0.8 V，输出到它的电阻 3.3 kΩ，它到地的电阻 10 kΩ${RULE}`]);
+  // A feed-forward capacitor across the top resistor changes nothing.
+  assert.deepEqual(check({ divider: [passive('R1', 'resistor', '10kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '3.3kΩ', 'FB', 'GND'), passive('C3', 'capacitor', '22pF', 'VOUT', 'FB')] }), []);
+  // Legs of two resistors in series are one leg: 188 kΩ over 10 kΩ at 0.6 V gives 12.08 V, as the rail says; the same
+  // divider upside down is refused.
+  const twelve = { feedback: { pin: '4', referenceV: 0.6, byDivider: true }, rail: { net: 'VOUT', voltageV: 12 }, nets: ['VOUT', 'FB', 'MID'] };
+  const chain = [passive('R1', 'resistor', '68kΩ', 'MID', 'FB'), passive('R2', 'resistor', '120kΩ', 'VOUT', 'MID'), passive('R3', 'resistor', '10kΩ', 'FB', 'GND')];
+  assert.deepEqual(check({ ...twelve, divider: chain }), []);
+  assert.deepEqual(check({ ...twelve, divider: [passive('R1', 'resistor', '10kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '68kΩ', 'FB', 'MID'), passive('R3', 'resistor', '120kΩ', 'MID', 'GND')] }), [`U1: 按反馈分压算，VOUT 是 0.63 V，不是 power 里声明的 12 V（引脚 4（FB）的基准电压 0.6 V，输出到它的电阻 10 kΩ，它到地的电阻 188 kΩ${RULE}`]);
+  // Nothing is claimed where the divider is not plain: a potentiometer on the pin, a junction something else sits on, the
+  // pin tied straight to its rail, a leg ending on a second rail, or a part whose datasheet gives another formula.
+  const upsideDown = [passive('R1', 'resistor', '3.3kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '10kΩ', 'FB', 'GND')];
+  assert.deepEqual(check({ divider: [...upsideDown, { ref: 'RV1', part: { supplierPart: 'C58159' }, connections: [{ pin: '1', net: 'VOUT' }, { pin: '2', net: 'FB' }, { pin: '3', net: 'FB' }] }] }), []);
+  assert.deepEqual(check({ ...twelve, divider: [passive('R1', 'resistor', '10kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '68kΩ', 'FB', 'MID'), passive('R3', 'resistor', '120kΩ', 'MID', 'GND'), passive('C4', 'capacitor', '100pF', 'MID', 'GND')] }), []);
+  assert.deepEqual(check({ fbNet: 'VOUT', nets: ['VOUT'], divider: [] }), []);
+  assert.deepEqual(check({ divider: [passive('R1', 'resistor', '3.3kΩ', 'VOUT', 'FB'), passive('R2', 'resistor', '10kΩ', 'FB', 'VBUS')] }), []);
+  assert.deepEqual(check({ feedback: { pin: '4', referenceV: 0.8, byDivider: false }, divider: upsideDown }), []);
+});
+
+// The LED rule reads an LED by the names of its pins. LEDs are named A and K, or + and −: a blue LED of 2026-12-18,
+// named + and −, was wired in parallel with the pin that was to light it and was not caught.
+test('an LED whose pins are named + and − is held to the same rule as one named A and K', () => {
+  const BLUE = { supplierPart: 'C9900009099', name: 'XL-0805QBC', description: '蓝色 LED 0805', category: 'load', supplyV: null, pins: [{ number: '1', name: '+', kind: 'other' }, { number: '2', name: '−', kind: 'other' }], facts: [] };
+  // The sensor's ALERT pin (pin 3, an output) drives the LED through the 1 kΩ resistor R1.
+  const board = (pinNet, wires) => ({ summary: '', power: [{ net: '3V3', voltageV: 3.3 }], nets: ['3V3', 'GND', 'LED_A', 'LED_K'], components: [
+    { ref: 'U1', part: { supplierPart: 'C77361' }, connections: [{ pin: '1', net: 'GND' }, { pin: '2', net: '3V3' }, { pin: '3', net: pinNet }, { pin: '4', net: '3V3' }, { pin: '5', net: '3V3' }, { pin: '6', net: null }, { pin: '7', net: 'GND' }, { pin: '8', net: 'GND' }, { pin: '9', net: 'GND' }] },
+    passive('R1', 'resistor', '1kΩ', '3V3', 'LED_A'),
+    { ref: 'D1', part: { supplierPart: 'C9900009099' }, connections: wires },
+  ] });
+  const led = (anode, cathode) => [{ pin: '1', net: anode }, { pin: '2', net: cathode }];
+  // In parallel: the pull-up resistor and the driving pin both on the anode, the cathode grounded.
+  assert.ok(validateCircuit(board('LED_A', led('LED_A', 'GND')), [BLUE, ...CATALOG]).errors.some(error => /^D1: LED 和 U1 的输出引脚 3（ALERT）并联：它的阳极和这个引脚在同一个网络 LED_A 上，另一端接在 GND 上/.test(error)));
+  // In series with the pin: the cathode on the pin.
+  assert.equal(validateCircuit(board('LED_K', led('LED_A', 'LED_K')), [BLUE, ...CATALOG]).errors.some(error => /LED 和/.test(error)), false);
+});
+
 test('circuit rules accept a sound design and name what is wrong in an unsound one', () => {
   const valid = validateCircuit(circuit(), CATALOG);
   assert.deepEqual(valid.errors, []);

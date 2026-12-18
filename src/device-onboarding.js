@@ -42,7 +42,7 @@ const ONBOARDING_CONTRACTS = Object.freeze({
 
 const DATASHEET_SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['documentTitle', 'manufacturerPart', 'category', 'pins', 'supplyV', 'peakCurrentMA', 'outputCurrent', 'interfaces', 'facts'],
+  required: ['documentTitle', 'manufacturerPart', 'category', 'pins', 'supplyV', 'peakCurrentMA', 'outputCurrent', 'feedback', 'interfaces', 'facts'],
   properties: {
     documentTitle: { type: 'string' },
     manufacturerPart: { type: ['string', 'null'] },
@@ -50,13 +50,19 @@ const DATASHEET_SCHEMA = {
     category: { type: 'string', enum: ['power_supply', 'charger', 'load', 'connector', 'inductor', 'diode', 'other'] },
     pins: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['number', 'name', 'kind', 'function'], properties: {
       number: { type: 'string' }, name: { type: 'string' },
-      kind: { type: 'string', enum: ['power', 'ground', 'input', 'output', 'io', 'nc', 'other'] },
+      // `battery` is the negative terminal of a cell on a protection chip with its own switch: not the ground of the board.
+      kind: { type: 'string', enum: ['power', 'ground', 'input', 'output', 'io', 'nc', 'other', 'battery'] },
       function: { type: 'string' },
     } } },
     supplyV: { type: ['object', 'null'], additionalProperties: false, required: ['min', 'max'], properties: { min: { type: 'number' }, max: { type: 'number' } } },
     peakCurrentMA: { type: ['number', 'null'] },
     // What the part can deliver to a rail, the number a current the user asked for is checked against.
     outputCurrent: { type: ['object', 'null'], additionalProperties: false, required: ['milliamps', 'topic', 'source'], properties: { milliamps: { type: ['number', 'null'] }, topic: { type: 'string' }, source: { type: 'string' } } },
+    // How a pin sets the output voltage, for the divider on it to be checked against the rail: the reference voltage the
+    // datasheet gives that pin, and whether the output is the usual VREF x (1 + Rtop / Rbottom).
+    feedback: { type: ['object', 'null'], additionalProperties: false, required: ['pin', 'referenceV', 'byDivider'], properties: {
+      pin: { type: 'string' }, referenceV: { type: 'number' }, byDivider: { type: 'boolean' }, note: { type: 'string' },
+    } },
     interfaces: { type: 'array', items: { type: 'string' } },
     facts: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['topic', 'value', 'source'], properties: { topic: { type: 'string' }, value: { type: 'string' }, source: { type: 'string' } } } },
   },
@@ -64,7 +70,7 @@ const DATASHEET_SCHEMA = {
 
 const DATASHEET_INSTRUCTIONS = [
   '你是 wish2pcb 的器件知识提取器。附件是器件数据手册，另一段输入 JSON 里的 librarySymbolPins 是器件库符号的引脚编号和名称，只用于核对，提取一律以数据手册为准。',
-  '按 JSON Schema 输出：documentTitle；manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片、LED）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管：整流、稳压、肖特基、开关二极管；发光二极管归 load）、other；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other，function 为一句话功能；power 只用于器件自身的供电输入引脚（VIN、VCC、VDD 这类），经电容接到开关节点的自举引脚（BST、BOOT、VBST 这类）记 other；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；outputCurrent：这个器件能向外提供的最大连续电流，稳压器和 DC-DC 是输出电流、充电 IC 是充电电流，单位 mA，topic 用简短的中文写这个数的叫法（如“输出电流”“充电电流”），source 注明章节或表号；器件不是电源类器件（负载、连接器、电感、二极管），或者数据手册没有给出这个数时 outputCurrent 整个填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
+  '按 JSON Schema 输出：documentTitle；manufacturerPart；category：power_supply（稳压器、DC-DC 等给电路供电的器件）、charger（充电 IC）、load（自身耗电的器件，如 MCU、传感器、接口芯片、LED）、connector（连接器、排针、插座）、inductor（电感、磁珠）、diode（二极管：整流、稳压、肖特基、开关二极管；发光二极管归 load）、other；pins：引脚定义表中每个引脚一条，number 为引脚编号，表中的范围（如 36-53）必须逐个展开，name 为引脚名，kind 为 power/ground/input/output/io/nc/other/battery，function 为一句话功能；power 只用于器件自身的供电输入引脚（VIN、VCC、VDD 这类），经电容接到开关节点的自举引脚（BST、BOOT、VBST 这类）记 other；ground 只用于接整块板子的地的引脚；带内置开关管的电池保护 IC 上，接电芯负极的 GND 脚记 battery（它经芯片内部的开关管才连到地，不是板子的地），对外的负极（VM、P−、PACK− 这类）才是板子的地，记 ground；电池保护 IC 归 other，它不是电源，过流检测电流不是它能输出的电流，outputCurrent 填 null；数据手册在引脚表之外单独描述的中心焊盘、散热焊盘（die pad、center pad、exposed pad）也要作为一条引脚输出，编号以 librarySymbolPins 为准；supplyV：数据手册给出的工作或推荐供电电压范围；peakCurrentMA：数据手册明确给出的峰值电流，没有就填 null；outputCurrent：这个器件能向外提供的最大连续电流，稳压器和 DC-DC 是输出电流、充电 IC 是充电电流，单位 mA，topic 用简短的中文写这个数的叫法（如“输出电流”“充电电流”），source 注明章节或表号；器件不是电源类器件（负载、连接器、电感、二极管），或者数据手册没有给出这个数时 outputCurrent 整个填 null；feedback：这个器件靠一个引脚上的电压设定输出电压时（FB、VFB、VSENSE、FEEDBACK、ADJ 这类引脚）填 { pin, referenceV, byDivider, note }：pin 是这个引脚的编号，referenceV 是数据手册电气特性表里这个引脚被稳压到的基准电压（V，典型值），只填这个引脚的电压，不填使能、欠压锁定这类别的引脚的阈值；输出电压 = referenceV ×（1 + 输出端到这个引脚的电阻 ÷ 这个引脚到地的电阻）时 byDivider 为 true，不按这个公式时（一只电阻设定、内部分压、引脚直接接输出）byDivider 为 false，note 里写数据手册给的公式；没有这样的引脚、或数据手册没有给出基准电压时 feedback 填 null；interfaces：器件支持的通信接口；facts：对电路设计有用的事实（去耦、复位或使能电路、上电时序、启动配置、焊盘或布局要求等），每条注明章节或表号。',
   '只依据文档内容，不要用常识补充；文档没有的信息填 null 或空数组。只输出 JSON。',
 ].join('\n');
 
@@ -116,7 +122,9 @@ async function extractKnowledge({ pdf, pdfPath, symbolPins, apiKey, model, baseU
 // The library lists a named part and gives no datasheet for it: XL6009 (C2961880, C15831) on 2026-12-17, its symbol
 // carrying GND, EN, SW, VIN, FB and EP. The model then writes what it knows of the part around those pins. The
 // documentTitle of the datasheet schema is left out: there is no document.
-const SYMBOL_SCHEMA = { ...DATASHEET_SCHEMA, required: DATASHEET_SCHEMA.required.filter(name => name !== 'documentTitle'), properties: Object.fromEntries(Object.entries(DATASHEET_SCHEMA.properties).filter(([name]) => name !== 'documentTitle')) };
+// The documentTitle of the datasheet schema is left out: there is no document. Neither is the feedback reference: with
+// no datasheet to read it from, it would be the model's memory, and a wrong one would refuse sound dividers.
+const SYMBOL_SCHEMA = { ...DATASHEET_SCHEMA, required: DATASHEET_SCHEMA.required.filter(name => !['documentTitle', 'feedback'].includes(name)), properties: Object.fromEntries(Object.entries(DATASHEET_SCHEMA.properties).filter(([name]) => !['documentTitle', 'feedback'].includes(name))) };
 
 const SYMBOL_INSTRUCTIONS = [
   '你是 wish2pcb 的器件知识整理器。器件库里有这个器件，但没有给它的数据手册链接，见 input.part。input.librarySymbolPins 是库里符号的引脚编号和名称。请用你对这个型号的了解，为它写出器件知识；引脚只有库里符号上的这些，不要补充。',

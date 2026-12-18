@@ -88,6 +88,38 @@ test('Agent learns a device end to end: library lookup, datasheet download, extr
   assert.equal(entry.knowledge.pins.length, 9);
 });
 
+// The voltage a feedback pin is held at is read from the datasheet with the rest, for the divider on that pin to be
+// checked against the rail. It is not looked up by part number anywhere in the Agent: a buck of one maker says 1.25 V
+// where the original it is named after says 0.8 V.
+test('the reference voltage of a feedback pin is extracted from the datasheet, with the formula the part follows', async t => {
+  const world = fakeWorld();
+  const plain = world.fetchImpl;
+  world.fetchImpl = async (url, init = {}) => {
+    const response = await plain(url, init);
+    if (!String(url).endsWith('/responses')) return response;
+    const body = await response.json();
+    body.output_text = JSON.stringify({ ...JSON.parse(body.output_text), feedback: { pin: '5', referenceV: 0.6, byDivider: true, note: 'VOUT = 0.6 × (1 + R1/R2)' } });
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  const { learnedDirectory, onboard } = workspace(t, world);
+  assert.equal((await onboard({ lcsc: 'C77361' })).status, 'learned');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(learnedDirectory, 'C77361.json'), 'utf8')).knowledge.feedback, { pin: '5', referenceV: 0.6, byDivider: true, note: 'VOUT = 0.6 × (1 + R1/R2)' });
+  // The extractor is told which voltage it is, and which ones it is not: enable and undervoltage thresholds sit in the same table.
+  assert.match(world.modelRequests[0].body.instructions, /referenceV 是数据手册电气特性表里这个引脚被稳压到的基准电压（V，典型值），只填这个引脚的电压，不填使能、欠压锁定这类别的引脚的阈值/);
+});
+
+// A pin named GND is not always the ground of the board: on a protection chip with its own switch it takes the cell's
+// negative terminal, and two charger modules of 2026-12-17 were delivered with that terminal on GND. The extractor is
+// told to make such a pin a kind of its own, and the pack's negative terminal the ground.
+test('a pin may be extracted as the cell negative terminal, and the extractor is told when a pin named GND is one', async t => {
+  const world = fakeWorld({ pins: [...pins8.map(pin => (pin.name === 'VSS' ? { ...pin, kind: 'battery' } : pin)), { number: '9', name: 'EPAD', kind: 'ground', function: 'die pad' }] });
+  const { learnedDirectory, onboard } = workspace(t, world);
+  const result = await onboard({ lcsc: 'C77361' });
+  assert.equal(result.status, 'learned');
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(learnedDirectory, 'C77361.json'), 'utf8')).knowledge.pins.filter(pin => pin.kind === 'battery').map(pin => pin.name), ['VSS']);
+  assert.match(world.modelRequests[0].body.instructions, /接电芯负极的 GND 脚记 battery（它经芯片内部的开关管才连到地，不是板子的地），对外的负极（VM、P−、PACK− 这类）才是板子的地，记 ground/);
+});
+
 // Where a datasheet came from other than the library is kept with the entry and said in the result. Such a document
 // is this part's only when it says so itself: a search for one part number turns up its relatives as readily.
 test('a datasheet found on the web or given by the user is recorded as where it came from, and is refused when it describes another part', async t => {
@@ -358,18 +390,30 @@ test('Known devices list audited entries first, then reviewed ones, then learned
   fs.writeFileSync(path.join(directory, 'C15831.json'), JSON.stringify({ supplierPart: 'C15831', unverified: true, crossCheck: { status: 'match' }, review: { status: 'needs_review' }, knowledge: { pins: [] } }));
   fs.writeFileSync(path.join(directory, 'C123.json'), '{');
   assert.deepEqual(listKnownDevices(directory).map(device => [device.supplierPart, device.review]), [
-    ['C41349510', 'audited'], ['C77361', 'audited'], ['C404027', 'audited'], ['C15831', 'reviewed'], ['C9900006107', 'reviewed'], ['C80862', 'auto'],
+    ['C41349510', 'audited'], ['C77361', 'audited'], ['C404027', 'audited'], ['C15831', 'reviewed'], ['C9900006107', 'reviewed'], ['C2681921', 'reviewed'], ['C80862', 'auto'],
   ]);
   const entries = knownEntries(directory);
   assert.equal(entries.filter(entry => entry.supplierPart === 'C15831').length, 1);
-  assert.deepEqual([entries.map(entry => entry.supplierPart), entries.filter(entry => entry.supplierPart === 'C80862').map(entry => entry.review.status)], [['C15831', 'C9900006107', 'C77361', 'C80862'], ['auto']]);
-  const reviewed = learnedCatalog(entries).filter(device => ['C15831', 'C9900006107'].includes(device.supplierPart));
+  assert.deepEqual([entries.map(entry => entry.supplierPart), entries.filter(entry => entry.supplierPart === 'C80862').map(entry => entry.review.status)], [['C15831', 'C9900006107', 'C2681921', 'C77361', 'C80862'], ['auto']]);
+  const reviewed = learnedCatalog(entries).filter(device => ['C15831', 'C9900006107', 'C2681921'].includes(device.supplierPart));
   // XL6009 as the designer sees it: its six pins as the library symbol numbers them, 5–32 V, and no output current claimed.
   const [xl6009] = reviewed.filter(device => device.supplierPart === 'C15831');
   assert.deepEqual([xl6009.name, xl6009.unverified ?? false, xl6009.outputCurrentMA, xl6009.supplyV, xl6009.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`)], ['XL6009E1', false, null, { min: 5, max: 32 }, ['1:GND:ground', '2:EN:input', '3:SW:output', '4:VIN:power', '5:FB:input', '6:EP:output']]);
   // PW2162 claims the 2 A its first page does, and its switch is the output pin a current is followed through the inductor from.
   const [pw2162] = reviewed.filter(device => device.supplierPart === 'C9900006107');
   assert.deepEqual([pw2162.name, pw2162.outputCurrentMA, pw2162.supplyV, pw2162.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`)], ['PW2162', 2000, { min: 4.5, max: 16 }, ['1:BS:other', '2:GND:ground', '3:FB:input', '4:EN:input', '5:VIN:power', '6:SW:output']]);
+  // The protection chip: the cell's negative terminal is a kind of its own, the pack's is the ground, and it is no power supply.
+  const [xb7608] = reviewed.filter(device => device.supplierPart === 'C2681921');
+  assert.deepEqual([xb7608.name, xb7608.category, xb7608.heats ?? false, xb7608.outputCurrentMA, xb7608.pins.map(pin => `${pin.number}:${pin.name}:${pin.kind}`)], ['XB7608AJ', 'other', false, null, ['1:VDD:power', '2:GND:battery', '3:GND:battery', '4:VM:ground', '5:VM:ground']]);
+  // The two regulators reviewed from their datasheets say what voltage their feedback pin is held at, for the divider on it to be checked.
+  assert.deepEqual(reviewed.filter(device => device.feedback).map(device => [device.name, device.feedback]), [
+    ['XL6009E1', { pin: '5', referenceV: 1.25, byDivider: true }], ['PW2162', { pin: '3', referenceV: 0.6, byDivider: true }],
+  ]);
+  // A reference voltage is taken from a datasheet only: written from a symbol and the model's memory, it is not passed on.
+  const [xl6009Entry] = structuredClone(entries);
+  const fromSymbol = { ...xl6009Entry, unverified: true, knowledge: { ...xl6009Entry.knowledge, feedback: { pin: '5', referenceV: 1.25, byDivider: true } } };
+  assert.equal('feedback' in learnedCatalog([fromSymbol])[0], false);
+  assert.deepEqual(learnedCatalog([{ ...xl6009Entry, knowledge: { ...xl6009Entry.knowledge, feedback: { pin: '5', referenceV: 1.25, byDivider: false } } }])[0].feedback, { pin: '5', referenceV: 1.25, byDivider: false });
 });
 
 // The library lists XL6009 (C2961880, C15831) and gives no datasheet for it, while its symbol carries GND, EN, SW, VIN,

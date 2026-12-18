@@ -98,8 +98,8 @@ const AUDITED_DEVICES = Object.freeze([ESP32_C3_MINI_1_H4X, SHT30_DIS, TLV75533]
 /**
  * Entries the Agent extracted from a datasheet, which the developer then checked line by line against it. They have
  * the shape of the entries the Agent writes to devices.local/, so the designer reads them the same way, and they ship
- * with the repository. Both are named by an open-source module whose part the library lists without a datasheet:
- * six runs were talked out of XL6009 before 2026-12-17.
+ * with the repository. The first two are named by an open-source module whose part the library lists without a
+ * datasheet: six runs were talked out of XL6009 before 2026-12-17.
  */
 const XL6009 = Object.freeze({
   supplierPart: 'C15831',
@@ -116,6 +116,8 @@ const XL6009 = Object.freeze({
     peakCurrentMA: 4000, // Electrical Characteristics: switch current limit, typical
     // The 4 A is the current through the switch, not what the part delivers: no output current is claimed.
     outputCurrent: null,
+    // Table 1；Figure 4；Electrical Characteristics: the feedback pin is held at 1.25 V and the output is set by a divider on it.
+    feedback: Object.freeze({ pin: '5', referenceV: 1.25, byDivider: true }),
     interfaces: Object.freeze([]),
     pins: Object.freeze([
       Object.freeze({ number: '1', name: 'GND', kind: 'ground', function: '接地' }),
@@ -165,6 +167,8 @@ const PW2162 = Object.freeze({
     supplyV: Object.freeze({ min: 4.5, max: 16 }), // Features: input voltage range
     peakCurrentMA: null,
     outputCurrent: Object.freeze({ milliamps: 2000, topic: '输出电流', source: 'Features' }),
+    // DEMO-BOM；Typical Application Circuit: VOUT = (R上/R下 + 1) x 0.6 V.
+    feedback: Object.freeze({ pin: '3', referenceV: 0.6, byDivider: true }),
     interfaces: Object.freeze([]),
     pins: Object.freeze([
       Object.freeze({ number: '1', name: 'BS', kind: 'other', function: '自举：SW 和 BS 之间接一个电容，给高侧开关驱动器做浮动电源' }),
@@ -188,7 +192,54 @@ const PW2162 = Object.freeze({
     ]),
   }),
 });
-const REVIEWED_ENTRIES = Object.freeze([XL6009, PW2162]);
+/**
+ * The protection chip of the charger module with a protection board, named by that wish. Its GND pin takes the cell's
+ * negative terminal and is not the ground of the board: the pack's negative terminal (VM) is. Two boards of 2026-12-17
+ * had the cell's terminal on GND and the switch inside the chip bypassed, so the pin got a kind of its own, and the
+ * chip was extracted again with that in the instructions.
+ */
+const XB7608AJ = Object.freeze({
+  supplierPart: 'C2681921',
+  title: 'XB7608AJ',
+  manufacturerPart: 'XB7608AJ',
+  documentTitle: 'XB7608AJ One Cell Lithium-ion/Polymer Battery Protection IC, REV0.1（XySemi）',
+  source: Object.freeze({ url: 'https://atta.szlcsc.com/upload/public/pdf/source/20201230/C2681921_63F43FD1A79E48A5DEB3B0D5E2CF4C87.pdf', sha256: '27e920647beafded4febfd3d516cf6252e55d8cb783cd7a7484811afaf25ab87' }),
+  crossCheck: Object.freeze({ status: 'match', note: '库符号 5 个引脚的编号和名称与 PIN DESCRIPTION 一致（1 VDD、2 GND、3 GND、4 VM、5 VM）' }),
+  provenance: Object.freeze({ extractedAt: '2026-12-18', method: 'datasheet-extraction-developer-reviewed', model: 'glm-5.3-flash' }),
+  review: Object.freeze({
+    status: 'reviewed',
+    note: 'Agent 从器件库链接的数据手册提取，开发者对照 Figure 1、PIN DESCRIPTION、ORDERING INFORMATION、ABSOLUTE MAXIMUM RATINGS 和 ELECTRICAL CHARACTERISTICS 逐条复核过；改正了两处：类别（提取成了 power_supply，它是保护 IC，归 other），输出电流（把过流检测电流 9 A 当成了它能输出的电流，改为没有）。封装图（Figure 2）没有核对。',
+  }),
+  knowledge: Object.freeze({
+    category: 'other',
+    supplyV: null,
+    peakCurrentMA: null,
+    // The 9 A is the current at which it cuts the cell off, not what it delivers: no output current is claimed.
+    outputCurrent: null,
+    interfaces: Object.freeze([]),
+    pins: Object.freeze([
+      Object.freeze({ number: '1', name: 'VDD', kind: 'power', function: '电源：经 1 kΩ 接电芯正极，并用 0.1 µF 电容接到 GND（电芯负极）' }),
+      Object.freeze({ number: '2', name: 'GND', kind: 'battery', function: '电芯负极：接电池的负极；它经芯片内部的开关管才连到 VM，不是板子的地' }),
+      Object.freeze({ number: '3', name: 'GND', kind: 'battery', function: '电芯负极：接电池的负极；它经芯片内部的开关管才连到 VM，不是板子的地' }),
+      Object.freeze({ number: '4', name: 'VM', kind: 'ground', function: '电池组负极，也就是板子的地：充电和放电的电流都经内部开关管从这里进出；与引脚 5 用大面积金属连在一起' }),
+      Object.freeze({ number: '5', name: 'VM', kind: 'ground', function: '电池组负极，也就是板子的地：充电和放电的电流都经内部开关管从这里进出；与引脚 4 用大面积金属连在一起' }),
+    ]),
+    facts: Object.freeze([
+      Object.freeze({ topic: '接法', value: '电芯负极接 GND（引脚 2、3），VM（引脚 4、5）是对外的负极，也是板子的地：充电器、负载和板上其余电路的地都接 VM，不接 GND 引脚。两者接在同一个网络上，芯片内部的保护就被旁路', source: 'PIN DESCRIPTION；Figure 1' }),
+      Object.freeze({ topic: '去耦', value: '只需一个外部电容：0.1 µF，接在 VDD 与 GND（电芯负极）之间，尽量靠近芯片', source: 'FEATURES；Figure 1' }),
+      Object.freeze({ topic: 'VDD 串联电阻', value: 'VDD 经 1 kΩ 接电芯正极（Figure 1 的 R1）', source: 'Figure 1' }),
+      Object.freeze({ topic: '布局', value: 'VM（引脚 4、5）要用大面积金属连接；大电流路径尽可能短，走线要宽', source: 'PIN DESCRIPTION' }),
+      Object.freeze({ topic: '保护阈值', value: '过充检测 4.30 V（4.25–4.35）、过充释放 4.10 V；过放检测 2.40 V（2.3–2.5）、过放释放 3.0 V；过流检测 9 A（典型）；负载短路检测 45 A（典型）', source: 'ORDERING INFORMATION；ELECTRICAL CHARACTERISTICS' }),
+      Object.freeze({ topic: '延时', value: '过充检测延时 130–200 ms，过放检测延时 40–60 ms，过流检测延时 8–16 ms，短路检测延时 360–600 µs；延时都由内部产生', source: 'ELECTRICAL CHARACTERISTICS' }),
+      Object.freeze({ topic: '开关管', value: '内置功率 MOSFET，等效导通电阻典型 15.5 mΩ（VDD = 3.6 V，IVM = 1.0 A）', source: 'FEATURES；FET on Resistance' }),
+      Object.freeze({ topic: '过温保护', value: '过温保护 150 °C，恢复 110 °C', source: 'ELECTRICAL CHARACTERISTICS' }),
+      Object.freeze({ topic: '静态电流', value: '工作模式典型 3.5 µA（最大 6 µA），掉电模式典型 1.6 µA（最大 4 µA）', source: 'FEATURES；ELECTRICAL CHARACTERISTICS' }),
+      Object.freeze({ topic: '首次上电', value: '电池第一次接到芯片时，芯片可能不进入可放电的正常状态：把 VM 与 GND 短接一下，或接上充电器，就进入正常状态', source: '0V Battery Charging Function 注 (3)' }),
+      Object.freeze({ topic: '绝对最大', value: 'VDD 引脚 −0.3 到 6 V，VM 引脚 −6 到 10 V；25 °C 时耗散功率 0.3 W，结到环境热阻 150 °C/W', source: 'ABSOLUTE MAXIMUM RATINGS' }),
+    ]),
+  }),
+});
+const REVIEWED_ENTRIES = Object.freeze([XL6009, PW2162, XB7608AJ]);
 
 const LEARNED_DIRECTORY = path.join(__dirname, '..', 'devices.local');
 

@@ -102,6 +102,10 @@ function learnedCatalog(entries = knownEntries()) {
       // A current the user asked for is checked against what a datasheet says a part delivers, and nothing else.
       outputCurrentMA: !unverified && Number.isFinite(entry.knowledge?.outputCurrent?.milliamps) ? entry.knowledge.outputCurrent.milliamps : null,
       outputCurrentTopic: entry.knowledge?.outputCurrent?.topic ?? null,
+      // How a pin sets the output voltage, for the divider on it to be checked against the rail it feeds. Only from a
+      // datasheet: learnt from a symbol alone, the reference would be the model's memory.
+      ...(!unverified && Number.isFinite(entry.knowledge?.feedback?.referenceV) && entry.knowledge.feedback.referenceV > 0 && entry.knowledge.feedback.pin != null
+        ? { feedback: { pin: String(entry.knowledge.feedback.pin), referenceV: entry.knowledge.feedback.referenceV, byDivider: entry.knowledge.feedback.byDivider !== false } } : {}),
       ...(unverified ? { unverified: true } : {}),
     };
   });
@@ -201,17 +205,18 @@ const CIRCUIT_INSTRUCTIONS = [
   '- bindings：把需求逐条对应到电路。requirement.functions 的第 i 项对应 bindings.functions 里的 {index:i, refs:[实现这个功能的器件位号]}；requirement.connections 的第 i 项对应 {index:i, from:"位号.引脚号", to:"位号.引脚号"}，两端必须接在同一个网络上。需求没有 connections 时 bindings.connections 为 []。',
   '校验器会逐条检查下面的规则，错误会反馈给你：',
   '1. 每个器件的引脚编号必须与可用器件里列出的引脚完全一致，不能多也不能少。',
-  '2. kind=nc 的引脚 net 必须为 null；标注 mustConnect 的引脚不能为 null。',
+  '2. kind=nc 的引脚 net 必须为 null；标注 mustConnect 的引脚和 kind=battery 的引脚不能为 null。电阻、电容和别的两脚器件（连接器除外）两只引脚都要接到网络上，不用的器件不要放。',
   '3. kind=power 的引脚必须接在 power 里声明过电压的电源轨上，且电压在该器件的 supplyV 范围内（supplyV 也可能是器件自身压降，只对 power 引脚校验）。',
-  '4. 所有 kind=ground 的引脚接同一个地网络。',
+  '4. 所有 kind=ground 的引脚接同一个地网络。kind=battery 的引脚是电池保护 IC 上接电芯负极的脚，它不接这个地网络：电芯的负极接它，板子的地接同一器件上 kind=ground 的引脚（芯片对外的负极）；两者接在同一个网络上，芯片内部的保护就被旁路了。电芯负极所在的网络上要有电池座或电池连接器的负极引脚（这个连接器不需要 GND），电池座和充电器、负载都接在保护芯片的两端。',
   '5. 每个网络至少连接两个引脚。',
-  '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等），外围器件也要满足数据手册给的参数（电感量、电阻功率、电容的容量和耐压、晶振频率）：可用器件里没有满足的，写成 need 让 Agent 到器件库里找，不要用不满足的器件代替；Agent 回报找不到时，在 summary 里写明差距。照明用的灯（台灯、拍拍灯、照明灯）要 1 W 以上的灯珠、灯带或灯丝，同样写成 need 去找；指示灯（0603、0805 的 LED）不能当灯。',
+  '6. 按各器件 facts 里的数据手册要求补齐外围电路（去耦、上拉、复位或使能电路、连接器的 CC 电阻等），外围器件也要满足数据手册给的参数（电感量、电阻功率、电容的容量和耐压、晶振频率）：可用器件里没有满足的，写成 need 让 Agent 到器件库里找，不要用不满足的器件代替；Agent 回报找不到时，在 summary 里写明差距。照明用的灯（台灯、拍拍灯、照明灯）要 1 W 以上的灯珠、灯带或灯丝，同样写成 need 去找；指示灯（0603、0805 的 LED）不能当灯。指示灯要和驱动它的引脚串联，不能并联：开漏输出的引脚（数据手册要点或引脚名称里写着开漏、拉低，或带 #、_N 这类后缀），电源经限流电阻、LED 接到这个引脚，引脚拉低时点亮；推挽输出的引脚，引脚经限流电阻接 LED 的阳极，阴极接地。LED 的一端和输出引脚在同一个网络上、另一端接电源或地，就是并联，引脚驱动时 LED 被短路，校验器会拒绝。',
   '7. 实现用户要求的全部功能和接线，即 requirement.lines 逐条列出的内容（包括用户在对话里补充的）；需求没提的接口不要凭空添加。',
   '8. 每条功能和接线要求都必须绑定，而且绑定要成立：需求点名了器件的，绑定器件的名称、描述或数据手册要点里要含有这个名字；接线两端的引脚名要与需求一致（忽略大小写、空格和连字符；需求写 GPIO 时，引脚名以 GPIO 开头的引脚都算）。',
   '9. 需求写了输出电流时，每一路输出电压的电源轨上恰好有一个器件给它供电，它的额定输出电流（outputCurrentMA）不小于这个数，而且它要用输出引脚接到这条电源轨上：直接接，或者只经过电感、二极管。供电、使能、反馈这类引脚接在电源轨上不算；两个稳压器的输出接在同一条电源轨上不算。这个数只认可用器件里列出的，数据手册里查不到的器件不算；把输入电源直接引出来当输出、又没有可核对的额定电流时，这条核对过不了。需求点名了稳压器的型号、种类或封装时，给输出电源轨供电的必须就是点名的这种器件；另放一个不起作用的器件来凑名称没有用。',
   '10. 板子的功能是供电时，每一路输出电压的电源轨上要有连接器把电引出来；用户说的输入电压不是 5 V 时，输入电源轨上也要有接线端子或排针把它接进来。USB 和 Type-C 口按标准只出、只进 5 V，别的电压不算。',
   '11. 连接器把信号接到板外时（I²C、SPI、UART、数据线、音频、按键这类信号），同一个连接器上要有 GND，板外的器件才有电位参考。连接器上没有 GND 的只有两种情况，在 part.withoutGround 里写明是哪一种："two-wire"（它的线接的是同一个负载或电源，如电池、喇叭、电机、灯珠）或 "onboard"（接板上的东西，如跳线帽、拨码开关、测试点）；其余器件 withoutGround 填 null。',
   '12. 需求是开发板或最小系统时，单片机的引脚要引到排针上，下载和调试口要引出来，数据手册要求的晶振写成 need 让 Agent 去找；只引出电源和调试口、别的引脚都接不出去的板子不算开发板。',
+  '13. 可用器件里带 feedback 的器件，输出电压由接到它那个引脚上的分压决定：输出电压 = referenceV ×（1 + 输出到该引脚的电阻 ÷ 该引脚到地的电阻）。Agent 按电阻值核算，和这条电源轨在 power 里声明的电压相差 10% 以上就打回；用电位器调输出时不核算。',
   '无源器件的封装和取值写法见 input.passives。如果 input 里有 previous，那是你上一版的设计；feedback 是它没有通过的校验错误或 EDA 运行错误。请在 previous 的基础上逐条修正，输出完整的新设计。只输出 JSON。',
 ].join('\n');
 
@@ -286,6 +291,61 @@ function normaliseNetNames(circuit) {
   });
 }
 
+/** How far the voltage a feedback divider gives may differ from the one its rail is declared at. The resistors come from a coarse series, so a sound divider lands a few per cent off; the dividers seen wrong were 40 per cent off and more. */
+const DIVIDER_TOLERANCE = 0.1;
+
+/**
+ * The regulators whose feedback divider does not give the voltage their rail is declared at. A part is judged when
+ * its knowledge says a pin is held at a reference voltage and the output is the usual VREF x (1 + Rtop / Rbottom).
+ * Each leg is followed from the pin through resistors joined at nets nothing else sits on, so two resistors in series
+ * are one leg. Anything else on the way, a potentiometer above all, and nothing is claimed: only a plain divider is
+ * judged. The reference voltage is never looked up by part number: it is what the datasheet of that part says.
+ */
+function dividerErrors(components, passives, devices, power, groundNets) {
+  const errors = [];
+  const isResistor = component => passives.get(component?.ref)?.kind === 'resistor';
+  const netsOf = component => new Map((Array.isArray(component?.connections) ? component.connections : []).map(wire => [String(wire?.pin ?? ''), wire?.net ?? null]));
+  const othersOn = (net, skip) => components.filter(component => !skip.has(component.ref) && [...netsOf(component).values()].includes(net));
+  const joined = legs => 1 / legs.reduce((sum, leg) => sum + 1 / leg.ohms, 0);
+  const format = ohms => ohms >= 1000 ? `${Number((ohms / 1000).toFixed(2))} kΩ` : `${ohms} Ω`;
+  for (const regulator of components) {
+    const feedback = devices.get(regulator?.part?.supplierPart)?.feedback;
+    if (!feedback?.byDivider) continue;
+    const start = netsOf(regulator).get(String(feedback.pin));
+    if (start == null) continue;
+    // What sits on the feedback net. A capacitor there is a feed-forward capacitor; any other device makes the
+    // divider something this rule does not know, a potentiometer above all.
+    const around = othersOn(start, new Set([regulator.ref]));
+    if (around.some(component => !passives.has(component.ref))) continue;
+    const legs = [];
+    for (const first of around.filter(isResistor)) {
+      const used = new Set([first.ref]);
+      let ohms = passives.get(first.ref).ohms;
+      let net = [...netsOf(first).values()].find(name => name && name !== start) ?? null;
+      // A leg goes on through a resistor where the net in between has nothing else on it.
+      while (net != null && !power.has(net) && !groundNets.has(net)) {
+        const here = othersOn(net, used);
+        const next = here.filter(component => isResistor(component) && !used.has(component));
+        if (here.length !== 1 || next.length !== 1) break;
+        used.add(next[0].ref);
+        ohms += passives.get(next[0].ref).ohms;
+        net = [...netsOf(next[0]).values()].find(name => name && name !== net) ?? null;
+      }
+      legs.push({ ohms, net });
+    }
+    const tops = legs.filter(leg => power.has(leg.net));
+    const bottoms = legs.filter(leg => groundNets.has(leg.net));
+    if (!tops.length || !bottoms.length || tops.length + bottoms.length !== legs.length || new Set(tops.map(leg => leg.net)).size !== 1 || legs.some(leg => !(leg.ohms > 0))) continue;
+    const [top, bottom] = [joined(tops), joined(bottoms)];
+    const computed = feedback.referenceV * (1 + top / bottom);
+    const declared = power.get(tops[0].net);
+    if (Math.abs(computed - declared) <= DIVIDER_TOLERANCE * declared) continue;
+    const name = devices.get(regulator.part.supplierPart).pins.find(pin => String(pin.number) === String(feedback.pin))?.name ?? feedback.pin;
+    errors.push(`${regulator.ref}: 按反馈分压算，${tops[0].net} 是 ${computed.toFixed(2)} V，不是 power 里声明的 ${declared} V（引脚 ${feedback.pin}（${name}）的基准电压 ${feedback.referenceV} V，输出到它的电阻 ${format(top)}，它到地的电阻 ${format(bottom)}；输出电压 = 基准电压 ×（1 + 上 ÷ 下））。请核对分压电阻。`);
+  }
+  return errors;
+}
+
 /** Everything a deterministic check can demand from a model-designed circuit, using the device knowledge. */
 function validateCircuit(circuit, catalog) {
   const errors = [];
@@ -299,6 +359,10 @@ function validateCircuit(circuit, catalog) {
   const refs = new Set();
   const netPins = new Map();
   const grounds = [];
+  // The ground pins of connectors, judged once the nets a cell is on are known.
+  const connectorGrounds = [];
+  // The negative terminal of a cell on a chip that switches it: [ref, pin, name, net].
+  const cells = [];
   const passives = new Map();
   // Pin headers written to a size, as the model wrote them; the Agent chooses them in the library.
   const headers = new Map();
@@ -328,14 +392,15 @@ function validateCircuit(circuit, catalog) {
         const net = pins.get(pin);
         if (!pins.has(pin)) errors.push(`${label}: 缺少引脚 ${pin}（${info.name}）的连接声明。`);
         else if (info.kind === 'nc' && net != null) errors.push(`${label}: 引脚 ${pin}（${info.name}）数据手册标为 NC，必须填 null。`);
-        else if (info.mustConnect && net == null) errors.push(`${label}: 引脚 ${pin}（${info.name}）不能悬空，必须接到一个网络。`);
+        else if ((info.mustConnect || info.kind === 'battery') && net == null) errors.push(`${label}: 引脚 ${pin}（${info.name}）不能悬空，必须接到一个网络。`);
         else if (info.kind === 'power' && net != null) {
           if (!power.has(net)) errors.push(`${label}: 电源引脚 ${pin}（${info.name}）所在网络 ${net} 没有在 power 里声明电压。`);
           else if (device.supplyV && !(power.get(net) >= device.supplyV.min && highest.get(net) <= device.supplyV.max)) {
             errors.push(`${label}: 引脚 ${pin}（${info.name}）接在 ${power.get(net)} V 的 ${net}${highest.get(net) > power.get(net) ? `（可调到 ${highest.get(net)} V）` : ''} 上，超出该器件的供电范围 ${device.supplyV.min}–${device.supplyV.max} V。`);
           }
         }
-        if (net != null && info.kind === 'ground') grounds.push([component.ref, net]);
+        if (net != null && info.kind === 'ground') (device.category === 'connector' ? connectorGrounds : grounds).push([component.ref, net]);
+        if (net != null && info.kind === 'battery') cells.push([component.ref, pin, info.name, net]);
       }
     } else if (part.kind === 'resistor' || part.kind === 'capacitor') {
       expected = new Map([['1', {}], ['2', {}]]);
@@ -365,23 +430,77 @@ function validateCircuit(circuit, catalog) {
         netPins.get(net).push(`${component.ref}.${pin}`);
       }
     }
+    // A two-terminal part that is not a connector does nothing with a pin declared on no net: two status LEDs were
+    // delivered that way on 2026-12-18, hung by their anode on the pin that was to light them. A pin left out of the
+    // connections is said by the line about the missing declaration.
+    if ((['resistor', 'capacitor'].includes(part.kind) || (part.supplierPart && expected.size === 2 && devices.get(part.supplierPart)?.category !== 'connector'))
+      && [...expected.keys()].some(pin => pins.has(pin) && pins.get(pin) == null && expected.get(pin)?.kind !== 'nc')) {
+      errors.push(`${label}: 两脚器件有引脚没有接（${[...expected.keys()].filter(pin => pins.has(pin) && pins.get(pin) == null && expected.get(pin)?.kind !== 'nc').join('、')}）：两脚器件的两只引脚都要接到网络上，不用的器件请删掉。`);
+    }
   });
   for (const net of nets) {
     const on = netPins.get(net) ?? [];
     if (on.length < 2) errors.push(`网络 ${net} 只连接了 ${on.length} 个引脚${on.length ? `（${on.join('、')}）` : ''}；每个网络至少要有两个引脚。`);
   }
+  // The nets the negative terminal of a cell is on.
+  const cellNets = new Set(cells.map(([, , , net]) => net));
+  // A connector's pin that is a ground is the cell's negative terminal when it sits on a cell net: a battery holder or
+  // a battery socket, whose "−" is not the ground of the board. On 2026-12-18 that pin made the cell's net a second
+  // ground, and the rules sent the designer from a sound circuit to one without protection.
+  grounds.push(...connectorGrounds.filter(([, net]) => !cellNets.has(net)));
   if (new Set(grounds.map(([, net]) => net)).size > 1) errors.push(`接地引脚没有接同一个地网络：${grounds.map(([ref, net]) => `${ref}→${net}`).join('，')}。`);
   // A connector that takes signals off the board has to take ground along: two sensor modules of 2026-12-11 got their
   // I²C on a two-pin plug with no ground in it, and the board read back as designed. Only the designer knows what a
   // connector leads to, so one without ground has to say why it needs none. Before any grounding device is known the
   // ground is the net the instructions call GND.
   const groundNets = grounds.length ? new Set(grounds.map(([, net]) => net)) : new Set(['GND']);
+  // A cell's negative terminal reaches the ground of the board only through the switch inside a protection chip. Put
+  // on the ground net itself, the switch is bypassed and the cell is unprotected: two charger modules were delivered
+  // that way on 2026-12-17, because the chip's pin named GND was taken for the ground of the board.
+  const bypassed = new Map();
+  for (const [ref, pin, name, net] of cells) {
+    if (!groundNets.has(net)) continue;
+    const part = components.find(component => component.ref === ref)?.part;
+    const pack = (devices.get(part?.supplierPart)?.pins ?? []).filter(info => info.kind === 'ground').map(info => `${info.number}（${info.name}）`).join('、');
+    const entry = bypassed.get(ref) ?? { net, pins: [], pack };
+    entry.pins.push(`${pin}（${name}）`);
+    bypassed.set(ref, entry);
+  }
+  for (const [ref, { net, pins, pack }] of bypassed) errors.push(`${ref}: 引脚 ${pins.join('、')}接的是电芯的负极，经芯片内部的保护管才连到地；现在它接在板子的地 ${net} 上，保护被旁路了。电芯的负极接这几个引脚${pack ? `，板子的地接引脚 ${pack}` : '，板子的地不要接到它上面'}。`);
+  // The cell has to reach those pins. A board of 2026-12-18 had the chip wired right and nothing on the cell's net but
+  // the chip itself: the holder's negative terminal sat on the ground of the board, and the chip protected nothing.
+  for (const net of cellNets) {
+    if (components.some(component => devices.get(component.part?.supplierPart)?.category === 'connector' && (Array.isArray(component.connections) ? component.connections : []).some(connection => connection?.net === net))) continue;
+    errors.push(`网络 ${net} 上只有保护芯片自己的引脚和无源器件，电芯的负极没有接上来：把电池座或电池连接器的负极接到这个网络（它的另一个引脚接电芯正极），保护才起作用。`);
+  }
+  // An indicator LED is wired in series with the pin that lights it. In parallel the pin shorts it: by 2026-12-18 nine
+  // delivered boards had a charger's status pin, which pulls low, on the anode of an LED whose cathode was grounded,
+  // so the light went out while charging. Only an LED whose pins are named A and K, or + and −, is recognised: a blue
+  // LED of that day, named + and −, escaped the first version.
+  const wiresOf = new Map(components.map(component => [component, new Map((Array.isArray(component?.connections) ? component.connections : []).map(wire => [String(wire?.pin ?? ''), wire?.net ?? null]))]));
+  for (const led of components) {
+    const device = devices.get(led?.part?.supplierPart);
+    // LEDs are named A and K, or + and −, in what the Agent has learned.
+    const anode = device?.category === 'load' ? device.pins?.find(pin => /^(a|anode|\+)$/i.test(String(pin.name).trim())) : null;
+    const cathode = anode && device.pins.length === 2 ? device.pins.find(pin => /^(k|cath(ode)?|[-−–])$/i.test(String(pin.name).trim())) : null;
+    if (!cathode) continue;
+    const [anodeNet, cathodeNet] = [anode, cathode].map(pin => wiresOf.get(led).get(String(pin.number)));
+    for (const [own, other, side] of [[anodeNet, cathodeNet, '阳极'], [cathodeNet, anodeNet, '阴极']]) {
+      if (own == null || other == null || !(groundNets.has(other) || power.has(other))) continue;
+      const drivers = components.filter(component => component !== led).flatMap(component => (devices.get(component?.part?.supplierPart)?.pins ?? [])
+        .filter(info => info.kind === 'output' && wiresOf.get(component).get(String(info.number)) === own).map(info => `${component.ref} 的输出引脚 ${info.number}（${info.name}）`));
+      if (drivers.length) errors.push(`${led.ref}: LED 和 ${drivers.join('、')}并联：它的${side}和这个引脚在同一个网络 ${own} 上，另一端接在 ${other} 上，引脚驱动这个网络时 LED 被短路。指示灯要和引脚串联：开漏输出的引脚，电源经限流电阻、LED 接到这个引脚（引脚拉低时点亮）；推挽输出的引脚，引脚经限流电阻接 LED 的阳极，阴极接地。`);
+    }
+  }
+  errors.push(...dividerErrors(components, passives, devices, power, groundNets));
   components.forEach((component, index) => {
     const label = component?.ref ?? `components[${index}]`;
     const part = component?.part ?? {};
     if (part.withoutGround != null && !WITHOUT_GROUND.includes(part.withoutGround)) errors.push(`${label}: withoutGround 只能是 ${WITHOUT_GROUND.map(reason => `"${reason}"`).join(' 或 ')}。`);
     if (devices.get(part.supplierPart)?.category !== 'connector') return;
     const nets = new Set((Array.isArray(component.connections) ? component.connections : []).map(connection => connection?.net).filter(net => net != null));
+    // The cell's own connector has no ground by nature: its second pin is the cell's negative terminal.
+    if ([...nets].some(net => cellNets.has(net))) return;
     if (nets.size && ![...nets].some(net => groundNets.has(net)) && !WITHOUT_GROUND.includes(part.withoutGround)) {
       errors.push(`${label}: 连接器上没有 GND。把信号引到板外的连接器（I²C、SPI、UART、数据线、音频、按键这类）要有 GND，板外的器件才有电位参考：把 GND 接到它的一个引脚上，针数不够就换针数多的连接器。只有它的线接同一个负载或电源（电池、喇叭、电机、灯珠）时，或者接的是板上的跳线时，才可以没有 GND，这时 part.withoutGround 写 "two-wire" 或 "onboard"。`);
     }
