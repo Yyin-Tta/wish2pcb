@@ -43,3 +43,11 @@ test('the run summary says where a datasheet was had from when the library links
   ]);
   assert.deepEqual(summary.deviceLookups.map(row => [row.datasheetFrom ?? null, row.web?.links ?? null]), [['web', ['https://www.maker.example.test/docs/xl6009.pdf']], ['user', null], [null, null]]);
 });
+
+// A revision may declare a component and change its part: the netlist comparison cannot tell afterwards, so the user
+// is told. On 2026-12-18 a revision that was to take one LED back replaced the output header with a socket.
+test('the run summary names the components whose part a revision replaced', () => {
+  const of = replaced => summarizeRun({ status: 'manufacturing_exported', execution: { status: 'manufacturing_exported', design: { changePlan: { components: { added: [], removed: ['D2'], replaced, rewired: [], unchanged: ['J2'] } } } } }, { request: { original: 'a board', revision: 'one LED' }, revision: { project: {}, request: 'a board', record: 'design-run.json' } });
+  assert.deepEqual(of(['J2']).caveats.filter(line => /换了器件/.test(line)), ['这次改版换了器件：J2（位号没变，用的器件变了）。请确认这是修改要求要的。']);
+  assert.deepEqual(of([]).caveats.filter(line => /换了器件/.test(line)), []);
+});

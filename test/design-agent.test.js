@@ -7,6 +7,7 @@ const { PASSIVE_NEED, isPassiveNeed, schematicLayout } = designer;
 const { createResponsesParser } = require('../src/openai-responses');
 const { loadLearnedDevices, nameLearnedDevice } = require('../src/device-knowledge');
 const { auditedCatalog, validateCircuit } = require('../src/design-agent');
+const { deliveredDesign } = require('../src/revision');
 
 // The designer is being rebuilt around a model that designs and validators that feed errors back;
 // these tests only pin the pieces that already work: the audited catalog and the circuit rules.
@@ -582,6 +583,62 @@ test('a pin header the library has nothing for, one written with a pin missing, 
   const learns = [];
   const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model4.fetchImpl, invoke: headerEda().invoke, learn: async needs => { learns.push(needs); return []; } })(HEADER_REQUIREMENT, { requestText: REQUEST });
   assert.deepEqual([result.status, learns, result.design.history[0].errors], ['planned', [], ['J1: 2.54 mm 的单排直插排针请按规格写：kind 填 pin_header、value 填 1x6P 这样的规格、package 填 2.54mm，引脚编号是 1 到针数，Agent 会到器件库里按规格选；不要写成 need。']]);
+});
+
+// A revision keeps the pin header the last version chose by size. The number the Agent fills in for it is not what the
+// model wrote: shown as the previous design in the next round, the model wrote the number back, and that is what the
+// record kept. On 2026-12-18 the revision that was to take one LED back was then told that the number was of no
+// available device, replaced the header with a socket and declared it, and the board was delivered that way.
+test('a pin header stays written to its size in what the model is shown next, and a revision keeps the one the last version chose', async () => {
+  const rounds = [];
+  const model = fakeModel();
+  model.enqueue({ wish2pcb_circuit: [withHeader(HEADER_WIRES.map(connection => (connection.net === 'GND' ? { pin: '2', net: null } : connection))), withHeader(HEADER_WIRES)], wish2pcb_layout: [withHeaderPlaced()] });
+  const first = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: headerEda().invoke, record: round => rounds.push(round) })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.equal(first.status, 'planned');
+  const SIZE = { supplierPart: null, kind: 'pin_header', value: '1x6P', package: '2.54mm', need: null, withoutGround: null };
+  // Round two is shown the size it wrote, not C492405, so the record keeps the size.
+  assert.deepEqual(model.inputs[1].context.previous.components.find(component => component.ref === 'J1').part, SIZE);
+  assert.deepEqual(rounds.filter(round => round.stage === 'circuit' && !round.errors.length).at(-1).output.components.find(component => component.ref === 'J1').part, SIZE);
+  assert.equal(first.designPlan.components.find(component => component.ref === 'J1').supplierPart, 'C492405');
+
+  const delivered = deliveredDesign({ status: 'manufacturing_exported', requirements: HEADER_REQUIREMENT, execution: { project: { uuid: 'p1', friendlyName: 'wish2pcb design mxh000000', schematicUuid: 's1', schematicName: 'SCH', pageName: 'P1' }, pcb: { pcbUuid: 'pcb1', boardName: 'BOARD' }, design: first.design, designPlan: first.designPlan } }, rounds, REQUEST);
+  assert.deepEqual(delivered.headers, [{ ref: 'J1', pins: 6, supplierPart: 'C492405', name: 'PZ254V-11-06P', partClass: 'extended' }]);
+  const pullUp = previous => {
+    const circuit = structuredClone(previous);
+    circuit.components.push(passive('R3', 'resistor', '4.7kΩ', '3V3', 'ALERT'));
+    circuit.changes = { refs: ['R3'], nets: ['3V3', 'ALERT'] };
+    return circuit;
+  };
+  const reviseFrom = async (base, eda) => {
+    const model = fakeModel();
+    model.enqueue({ wish2pcb_circuit: [pullUp(base.circuit)], wish2pcb_layout: [{ ...withHeaderPlaced(), placements: [...withHeaderPlaced().placements, { ref: 'R3', x: 300, y: 1300, rotation: 0 }] }] });
+    return createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke })(HEADER_REQUIREMENT, { requestText: REVISION_TEXT, revision: { text: REVISION_TEXT, design: base, previousLines: ['功能 0：mcu_esp32c3（ESP32-C3） × 1'] } });
+  };
+  // The record of a run that is current: the header is written to its size and is chosen again.
+  const again = headerEda();
+  const kept = await reviseFrom(delivered, again);
+  assert.equal(kept.status, 'planned');
+  assert.equal(kept.designPlan.components.find(component => component.ref === 'J1').supplierPart, 'C492405');
+  // The record of a run that went to the EDA again with its circuit, where the model was shown the number: the part
+  // is known from what the record says was chosen, and nothing is asked of the library for it.
+  const byNumber = { ...delivered, circuit: { ...delivered.circuit, components: delivered.circuit.components.map(component => (component.ref === 'J1' ? { ...component, part: { ...SIZE, supplierPart: 'C492405', kind: null, value: null, package: null } } : component)) } };
+  const keptToo = headerEda();
+  const numbered = await reviseFrom(byNumber, keptToo);
+  assert.deepEqual([numbered.status, numbered.errors], ['planned', undefined]);
+  assert.deepEqual(numbered.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 0], ['layout', 0]]);
+  for (const result of [kept, numbered]) {
+    assert.deepEqual(result.design.changePlan.components, { added: ['R3'], removed: [], replaced: [], rewired: [], unchanged: ['C1', 'C2', 'C3', 'J1', 'R1', 'R2', 'U1', 'U2'] });
+    assert.deepEqual(result.design.headers, delivered.headers);
+    assert.equal(result.designPlan.components.find(component => component.ref === 'J1').supplierPart, 'C492405');
+  }
+  assert.deepEqual(keptToo.eda.calls.filter(args => keptToo.eda.scriptOf(args) === 'select-passives.js').map(args => JSON.parse(args[args.indexOf('--args') + 1]).parts.filter(part => part.ref === 'J1')).filter(parts => parts.length), []);
+  // A revision that leaves the header out does not say it is on the board.
+  const later = fakeModel();
+  const without = { ...pullUp(delivered.circuit), components: pullUp(delivered.circuit).components.filter(component => component.ref !== 'J1'), bindings: { ...pullUp(delivered.circuit).bindings, functions: pullUp(delivered.circuit).bindings.functions.filter(binding => !binding.refs.includes('J1')) } };
+  without.changes = { refs: ['J1', 'R3'], nets: ['SDA', 'SCL', 'ALERT', '3V3', 'GND'] };
+  later.enqueue({ wish2pcb_circuit: [without], wish2pcb_layout: [layoutWithR3()] });
+  const removed = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: later.fetchImpl, invoke: headerEda().invoke })(REQUIREMENT, { requestText: '去掉排针', revision: { text: '去掉排针', design: { ...delivered, requirements: REQUIREMENT }, previousLines: [] } });
+  assert.deepEqual(removed.status === 'planned' ? removed.design.headers : removed.status, []);
 });
 
 // The library answered a part of a batch without its footprint, once in 186 recorded runs (2026-12-18: a 100 nF

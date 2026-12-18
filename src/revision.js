@@ -126,6 +126,8 @@ function deliveredDesign(result, rounds, request) {
     circuit,
     layout,
     passives: execution.design.passives,
+    // The pin headers chosen by size, for the next revision to know the parts of this board.
+    headers: execution.design.headers ?? [],
     designPlan: execution.designPlan ?? null,
   };
 }

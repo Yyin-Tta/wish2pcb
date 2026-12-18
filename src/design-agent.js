@@ -1056,6 +1056,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
     };
     // Pin headers chosen in the library by size, for the result.
     const headers = new Map();
+    // A revision keeps the parts of the board it revises. A pin header the last version chose by size is in its record
+    // by its number, which the catalog of the next run does not know: on 2026-12-18 a revision that was to take one LED
+    // back was told its own output header was not an available device, replaced it with a socket and declared it.
+    for (const header of base?.headers ?? []) catalog = [...catalog.filter(device => device.supplierPart !== header.supplierPart), headerEntry(header)];
 
     if (!keepCircuit) {
       // Circuit: design, validate against the device knowledge, resolve passives in the live library, repeat.
@@ -1154,6 +1158,8 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         // gets its real pins.
         if (!errors.length && validation.headers.size) {
           const selection = selectHeadersFromLibrary([...validation.headers].map(([ref, spec]) => ({ ...spec, ref })), { sessionId, executable, invoke });
+          // What the model is shown as the previous design keeps the size it wrote for a header, not the number filled in here.
+          lastCircuit = structuredClone(circuit);
           for (const [ref, spec] of validation.headers) {
             const chosen = selection.parts.find(part => part.ref === ref && part.status === 'selected');
             if (!chosen) { errors.push(`${ref}: 选不到 ${describeHeader(spec)}。${headerAdvice(spec)}`); continue; }
@@ -1297,7 +1303,8 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         summary: circuit.summary,
         history,
         passives: [...passives].map(([ref, part]) => ({ ref, ...part })),
-        headers: [...headers.values()],
+        // The headers of the last version that this one kept are said too, unless the model wrote them to their size again.
+        headers: [...headers.values(), ...(base?.headers ?? []).filter(header => !headers.has(header.ref) && circuit.components.some(component => component.ref === header.ref))],
         catalogUsed,
         unaudited: catalogUsed.filter(part => !audited.has(part) && !reviewed.has(part)),
         // Learned with no datasheet to check against: said to the user.

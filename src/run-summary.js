@@ -93,6 +93,10 @@ function summarizeRun(result, { request, revision = null } = {}) {
       rollback: execution?.rollback ?? null,
     });
     summary.caveats.push('改版把 PCB 上的走线、过孔、板框和净空区全部重做了一遍；网表对比只能证明器件和网络的改动都在改动清单里，不能证明没变的网络在板上的走线和上一版相同。');
+    const replaced = summary.changePlan?.components?.replaced ?? [];
+    // A component that kept its designator and changed its part is a change the netlist comparison cannot see afterwards,
+    // so it is said to the user: on 2026-12-18 a revision that was to take one LED back replaced the output header.
+    if (replaced.length) summary.caveats.push(`这次改版换了器件：${replaced.join('、')}（位号没变，用的器件变了）。请确认这是修改要求要的。`);
   }
   if (execution?.cleanup && !execution.cleanup.deleted && failed) {
     summary.leftoverProject = `临时工程 ${execution.cleanup.friendlyName} 留在了账户里：这个客户端不能通过接口删除工程。它是空的，下一次运行会复用它。`;
