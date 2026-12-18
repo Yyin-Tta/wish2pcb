@@ -31,8 +31,8 @@ const REQUIREMENTS_SCHEMA = {
 const PARSE_INSTRUCTIONS = [
   '把用户硬件需求整理为 JSON。',
   '- description：用一句话复述这块板要做什么。',
-  '- functions：用户要求的功能，每项 {type, count, device}。type 是含义明确的 snake_case 功能 ID（例如 indicator_led、mcu_esp32c3、i2c_temperature_humidity_sensor），不要把器件名称直接当功能 ID；count 是用户明确说出的、要装在板上的这个功能或器件的个数（“10 个灯”记 10，“三个按键”记 3），用户没有说个数时记 1；声道数、路数、通道数不是 count（“双声道”“四路电机”“剩下的输出当开关输出”各是一项功能，记 1）。device 是用户为这个功能点名、并且要装在这块板上的器件型号或类别，按原文写（如 "ESP32-C3"、"SHT30"、"LED"），只写一个，没有点名则为 null。板子要去驱动、连接或配合的板外东西不是 device（电机、喇叭、灯带、要下载程序的目标板），由 type 表达，device 填 null；“能直接给 … 下载程序”“兼容 …”“可以接 …”是功能的说明，只记一条功能，不是点名器件，也不是接线要求。给板上其他电路供电的事项（USB-C 供电、稳压、LDO）只写在 power 里，不要列为 functions；但这块板本身就是一个电源时（例如“稳压电源板”），稳压输出是它的功能，要列为一条（如 regulated_power_supply）。',
-  '- connections：用户明确要求的接线，每项 {from:{device,pin}, to:{device,pin}}。device、pin 都按原文的写法填，只写名称本身（例如“ALERT 接 GPIO”记为 from {device:null, pin:"ALERT"}、to {device:null, pin:"GPIO"}）；用户没有点名的那一项填 null。device、pin 只写名称本身，不带括号里的说明（不写“RXD（目标板串口）”）；用户只是说明板子要接到哪里、配合什么用时，不是接线要求。接口或总线的名称（I2C、SPI、UART、USB、串口）不是引脚：用户只说板子用到某个接口时（“I2C 温度传感器”），不是接线要求；两端名称相同又没有写明器件的（“SCL 接到 SCL”）也不是。没有接线要求时为 []。',
+  '- functions：用户要求的功能，每项 {type, count, device}。type 是含义明确的 snake_case 功能 ID（例如 indicator_led、mcu_esp32c3、i2c_temperature_humidity_sensor），不要把器件名称直接当功能 ID；count 是用户明确说出的、要装在板上的这个功能或器件的个数（“10 个灯”记 10，“三个按键”记 3），用户没有说个数时记 1；声道数、路数、通道数不是 count（“双声道”“四路电机”“剩下的输出当开关输出”各是一项功能，记 1）；针数和拨位也不是 count（“8 针排针引出”是一个 8 针的排针，“4 位拨码开关输入”是一个 4 位的开关）：记 1，针数或位数写进 type（如 pin_header_8pin、dip_switch_4pos）。device 是用户为这个功能点名、并且要装在这块板上的器件型号或类别，按原文写（如 "ESP32-C3"、"SHT30"、"LED"），只写一个，没有点名则为 null。板子要去驱动、连接或配合的板外东西不是 device（电机、喇叭、灯带、要下载程序的目标板），由 type 表达，device 填 null；“能直接给 … 下载程序”“兼容 …”“可以接 …”是功能的说明，只记一条功能，不是点名器件，也不是接线要求。给板上其他电路供电的事项（USB-C 供电、稳压、LDO）只写在 power 里，不要列为 functions；但这块板本身就是一个电源时（例如“稳压电源板”），稳压输出是它的功能，要列为一条（如 regulated_power_supply）。',
+  '- connections：用户明确要求的接线，每项 {from:{device,pin}, to:{device,pin}}。device、pin 都按原文的写法填，只写名称本身（例如“ALERT 接 GPIO”记为 from {device:null, pin:"ALERT"}、to {device:null, pin:"GPIO"}）；用户没有点名的那一项填 null。device、pin 只写名称本身，不带括号里的说明（不写“RXD（目标板串口）”）；用户只是说明板子要接到哪里、配合什么用时，不是接线要求；用哪种连接器把线引出去（“控制信号用 2.54 mm 排针输入”“电机用 5.0 mm 的 2P 接线端子接”）是功能，写进 functions（如 control_signal_header、motor_terminal），也不是接线要求。接口或总线的名称（I2C、SPI、UART、USB、串口）不是引脚：用户只说板子用到某个接口时（“I2C 温度传感器”），不是接线要求；两端名称相同又没有写明器件的（“SCL 接到 SCL”）也不是。没有接线要求时为 []。',
   '- power：inputVoltageV 是用户明确说出的输入电压，用户说的是一个范围时取最高值（“12–24 V”记为 24），outputVoltageV 是用户明确说出的输出电压列表，单位 V，输出有几路就列几项（“5V 和 3.3V 两路”记为 [5, 3.3]）；outputCurrentA 是用户明确说出的输出电流（稳压板的输出电流、充电板的充电电流），单位 A（“2A”记为 2，“500mA”记为 0.5）；用户说的是一个可调的输出范围时（“输出 5–24 V 可调”），adjustableOutputV 记 { min, max }，outputVoltageV 仍把最低和最高各记一项（[5, 24]）；输出是固定的几路时 adjustableOutputV 为 null。由 USB 或 Type-C 供电、没有说 PD、快充，也没有说电池或宽电压输入时，输入是 5 V，需求里的另一个电压是板上的电源轨，记到 outputVoltageV（“USB-C 供电，3.3V，一个 LED”记输出电压 3.3 V，不记输入电压）。用户没有说的电压、电流填 null，没有说的输出电压列表填 []，禁止猜测。',
   '无法确定的信息填 null，禁止猜测。只输出符合给定 JSON Schema 的对象。此结构化结果不代表电路安全或可制造性签核。',
 ].join('\n');
@@ -102,6 +102,10 @@ const outputTextOf = (api, payload) => {
 // again after each of these waits; a failure that is none of these, a balance or a bad request, is not tried again.
 const TRANSIENT_FAILURE = /HTTP (429|408|5\d\d)\b|aborted due to timeout|timed? ?out|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up/i;
 const RETRY_DELAYS_MS = Object.freeze([15000, 30000, 60000, 60000, 60000, 60000]);
+// A service that did not answer at all, as against one that answered with a refusal. A spare in this state is not
+// waited for: on the night of 2026-12-17 the spare answered "fetch failed" to every call of an evening, and each rate
+// limit of the primary cost its run five minutes of waiting for it. The primary is waited for as before.
+const UNREACHED = /aborted due to timeout|timed? ?out|fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|socket hang up/i;
 
 function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = process.env.OPENAI_MODEL, baseUrl = process.env.OPENAI_BASE_URL ?? 'https://api.openai.com/v1', fetchImpl = fetch, timeoutMs = 60000,
   api = process.env.OPENAI_API ?? 'responses', thinking = process.env.OPENAI_THINKING ?? null,
@@ -191,7 +195,7 @@ function createResponsesParser({ apiKey = process.env.OPENAI_API_KEY, model = pr
         const answer = await call(service, text, context);
         return attempt ? { ...answer, retried: attempt } : answer;
       } catch (error) {
-        const delay = retryDelays[attempt];
+        const delay = service === primary || !UNREACHED.test(error.message) ? retryDelays[attempt] : undefined;
         if (!(delay > 0) || !TRANSIENT_FAILURE.test(error.message)) throw error;
         note(`${service === primary ? '主模型' : '备用模型'} ${service.model} 这次没能应答（${error.message}），${Math.round(delay / 1000)} 秒后重试。`);
         await pause(delay);
@@ -253,7 +257,7 @@ function createRequirementParser({ maxAttempts = 3, ...parserOptions } = {}) {
         ? `${parserOptions.instructions ?? PARSE_INSTRUCTIONS}\n上一次输出没有通过确定性校验：${feedback.join(' ')}请修正后重新输出，仍然只输出 JSON。`
         : parserOptions.instructions;
       const parsed = await createResponsesParser({ ...parserOptions, instructions })(text, context);
-      const validation = validateRequirements(parsed.requirements);
+      const validation = validateRequirements(parsed.requirements, { requestText: text, answers: context.answers ?? [] });
       if (validation.status !== 'invalid' || attempt >= maxAttempts) return parsed;
       feedback = validation.errors;
     }

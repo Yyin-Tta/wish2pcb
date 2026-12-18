@@ -132,6 +132,22 @@ test('a failure that passes by itself is tried again after a wait, and one that 
   calls.length = 0;
   await assert.rejects(createResponsesParser({ ...services, fetchImpl: async url => { calls.push(url); return limited(); } })('x'), /Insufficient Balance；备用模型也没能应答：模型 API HTTP 402: Insufficient Balance/);
   assert.equal(calls.length, 2);
+  // A spare that cannot be reached at all is not knocked at six times over five minutes: one try, and the primary's
+  // failure stands with the spare's behind it. On 2026-12-17 the spare answered "fetch failed" all evening, and each
+  // rate limit of the primary cost its run those five minutes. The primary itself is still waited for.
+  calls.length = 0;
+  notes.length = 0;
+  const unReached = createResponsesParser({ ...services, retryDelays: [15000, 30000], fetchImpl: async url => {
+    calls.push(url);
+    if (url.startsWith('https://spare.test')) throw new Error('fetch failed');
+    return new Response(JSON.stringify({ error: { message: '请求频率已受到限制' } }), { status: 429 });
+  } });
+  await assert.rejects(unReached('x'), error => error.message === '模型 API HTTP 429: 请求频率已受到限制；备用模型也没能应答：fetch failed');
+  assert.deepEqual([calls, waits.slice(2), notes.filter(message => message.includes('备用模型'))], [
+    ['https://primary.test/v1/chat/completions', 'https://primary.test/v1/chat/completions', 'https://primary.test/v1/chat/completions', 'https://spare.test/v1/responses'],
+    [15000, 30000],
+    [],
+  ]);
 });
 
 // A primary that timed out on every try is not known to be down: the spare answers that one call and nothing more.
