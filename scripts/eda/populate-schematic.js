@@ -77,7 +77,18 @@ if (converge) {
   }
 }
 
-const devices = await eda.lib_Device.getByLcscIds([...new Set(design.map(item => item.part))]);
+// The library leaves an id out of its answer at times: asked for together with C2937625, C14663 was left out three
+// times out of three (2026-12-18), while either alone was answered at once. What was left out is asked for on its own.
+const devicesByIds = async ids => {
+  let found = [];
+  for (let round = 0; round < 3; round += 1) {
+    const lacking = ids.filter(id => !found.some(device => device.otherProperty?.['Supplier Part'] === id));
+    if (!lacking.length) break;
+    found = [...found, ...((await eda.lib_Device.getByLcscIds(lacking)) ?? [])];
+  }
+  return found;
+};
+const devices = await devicesByIds([...new Set(design.map(item => item.part))]);
 const byPart = new Map((devices ?? []).map(device => [device.otherProperty?.['Supplier Part'], device]));
 if (byPart.size !== new Set(design.map(item => item.part)).size) throw new Error('one or more LCSC devices were not resolved');
 const placed = {};

@@ -44,7 +44,9 @@ test('the pins of every sub-part of a library symbol are read, as the editor rea
   const read = await run('read-library-geometry.js', eda, { partNumbers: ['C7427369', 'C94193'] });
   // The dual comparator comes back with all eight pins, the first sub-part's first; a one-part symbol as before.
   assert.deepEqual(read.devices[0].symbolPins.map(pin => `${pin.pinNumber}:${pin.pinName}`), ['1:OUT1', '2:IN1-', '3:IN1+', '8:V+', '4:GND', '5:IN2+', '6:IN2-', '7:OUT2']);
-  assert.deepEqual(read.devices[0].symbolPins[5], { pinNumber: '5', pinName: 'IN2+', side: 'left', x: -40, y: -10 });
+  assert.deepEqual(read.devices[0].symbolPins[5], { pinNumber: '5', pinName: 'IN2+', side: 'left', x: -40, y: -10, subPart: 1 });
+  // Each pin says which sub-part it is on, so the Agent can tell the model that only the first one is ever placed.
+  assert.deepEqual(read.devices.map(device => device.symbolPins.map(pin => pin.subPart)), [[0, 0, 0, 0, 0, 1, 1, 1], [0, 0]]);
   assert.deepEqual(read.devices[1].symbolPins.map(pin => pin.pinNumber), ['1', '2']);
   assert.deepEqual(read.devices.map(device => device.footprintPads.map(pad => pad.padNumber)), [['1', '2'], ['1', '2']]);
   assert.deepEqual(read.devices.map(device => device.warnings), [[], []]);
@@ -66,4 +68,24 @@ test('a symbol whose sub-parts cannot be listed is read as one part', async () =
   // A symbol whose geometry does not read at all is still reported, not invented.
   const empty = await run('read-library-geometry.js', library({ 'sym-C1': { parts: {} } }), { partNumbers: ['C1'] });
   assert.deepEqual([empty.devices[0].symbolPins, empty.devices[0].warnings], [null, ['symbol geometry unavailable']]);
+});
+
+// The library leaves an id out of an answer that did come: asked for together with C2937625, a pin header, C14663 was
+// left out three times out of three (2026-12-18), while either alone was answered at once. A thermometer board lost
+// its layout to it and then its write. What is left out is asked for on its own.
+test('an id the library leaves out of an answer is asked for on its own until every part is had', async () => {
+  const eda = library(symbols);
+  const answer = eda.lib_Device.getByLcscIds;
+  const asked = [];
+  eda.lib_Device.getByLcscIds = async partNumbers => {
+    asked.push(partNumbers);
+    // Together with the comparator, the diode is left out; the diode asked for with anything else, or alone, is answered.
+    return answer(partNumbers.includes('C7427369') ? partNumbers.filter(partNumber => partNumber !== 'C94193') : partNumbers);
+  };
+  const read = await run('read-library-geometry.js', eda, { partNumbers: ['C7427369', 'C94193'] });
+  assert.deepEqual([read.devices.map(device => device.partNumber), asked], [['C7427369', 'C94193'], [['C7427369', 'C94193'], ['C94193']]]);
+  asked.length = 0;
+  eda.lib_Device.batchSearchDevices = async () => [{ wd: 'LM393', total: 2, devices: [{ attributes: { 'Supplier Part': 'C7427369' } }, { attributes: { 'Supplier Part': 'C94193' } }] }];
+  const resolved = await run('resolve-library-device.js', eda, { query: 'LM393' });
+  assert.deepEqual([resolved.devices.map(device => device.supplierPart), asked], [['C7427369', 'C94193'], [['C7427369', 'C94193'], ['C94193']]]);
 });

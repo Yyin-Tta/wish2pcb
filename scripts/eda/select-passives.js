@@ -51,6 +51,12 @@ for (let attempt = 0; attempt < 2 && supplierParts.size && !devices?.length; att
   await pause(`ids-${attempt}`);
   devices = await eda.lib_Device.getByLcscIds([...supplierParts]);
 }
+// The library also leaves an id out of an answer that did come (populate-schematic.js says when): those are asked for on their own.
+for (let round = 0; round < 2 && supplierParts.size; round += 1) {
+  const lacking = [...supplierParts].filter(id => !devices.some(device => device.otherProperty?.['Supplier Part'] === id));
+  if (!lacking.length) break;
+  devices = [...devices, ...((await eda.lib_Device.getByLcscIds(lacking)) ?? [])];
+}
 
 const describe = async device => {
   const properties = device.otherProperty ?? {};
@@ -72,6 +78,13 @@ const describe = async device => {
       'Polarity type': properties['Polarity type'] ?? null,
       'JLCPCB Part Class': properties['JLCPCB Part Class'] ?? null,
       'Supplier Footprint': properties['Supplier Footprint'] ?? null,
+      // A pin header chosen to its size (header-selection.js) is held to these.
+      Pitch: properties.Pitch ?? null,
+      'Number of Rows': properties['Number of Rows'] ?? null,
+      'Number of Pins': properties['Number of Pins'] ?? null,
+      'Mounting Type': properties['Mounting Type'] ?? null,
+      'Current Rating': properties['Current Rating'] ?? null,
+      'Pin Structure': properties['Pin Structure'] ?? null,
     },
     symbolPins: (symbol?.pins ?? []).map(pin => ({ pinNumber: String(pin.pinNumber), pinName: pin.pinName ?? null })),
     footprintPads: (footprint?.pads ?? []).map(pad => ({ padNumber: String(pad.padNumber), x: pad.x, y: pad.y, width: pad.width, height: pad.height })),

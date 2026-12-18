@@ -4,21 +4,33 @@ if (!Array.isArray(partNumbers) || partNumbers.length === 0 ||
   throw new Error('args.partNumbers must be a non-empty array of LCSC C-numbers');
 }
 
-const devices = await eda.lib_Device.getByLcscIds(partNumbers);
+// The library also leaves an id out of an answer that did come (populate-schematic.js says when): those are asked for on their own.
+const devicesByIds = async ids => {
+  let found = [];
+  for (let round = 0; round < 3; round += 1) {
+    const lacking = ids.filter(id => !found.some(device => device.otherProperty?.['Supplier Part'] === id));
+    if (!lacking.length) break;
+    found = [...found, ...((await eda.lib_Device.getByLcscIds(lacking)) ?? [])];
+  }
+  return found;
+};
+const devices = await devicesByIds(partNumbers);
 // A symbol can be made of several sub-parts (a dual comparator, four gates in one package). The geometry call
 // reports one sub-part at a time, the first when none is named, while a component placed from the symbol carries
 // every sub-part's pins: a real run of an LM393 board was given five pins to connect and met eight on the sheet.
-// So the pins of every sub-part the symbol names are read; a symbol whose sub-parts cannot be listed is read as one.
+// So the pins of every sub-part the symbol names are read, each with the number of its sub-part, 0 for the first;
+// a symbol whose sub-parts cannot be listed is read as one.
 const symbolPinsOf = async (symbolUuid, libraryUuid) => {
   const info = await Promise.resolve(eda.lib_Symbol.get(symbolUuid, libraryUuid)).catch(() => null);
   const parts = Array.isArray(info?.subPartNames) && info.subPartNames.length ? info.subPartNames : [undefined];
   const geometries = await Promise.all(parts.map(subPartName => eda.lib_Symbol.getGeometry(symbolUuid, libraryUuid, subPartName)));
-  return geometries.flatMap(geometry => (geometry?.pins ?? []).map(pin => ({
+  return geometries.flatMap((geometry, subPart) => (geometry?.pins ?? []).map(pin => ({
     pinNumber: pin.pinNumber,
     pinName: pin.pinName,
     side: pin.side,
     x: pin.x,
     y: pin.y,
+    subPart,
   })));
 };
 const output = [];

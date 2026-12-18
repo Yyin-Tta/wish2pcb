@@ -40,5 +40,15 @@ const describe = async device => {
     footprintPads: (footprint?.pads ?? []).map(pad => ({ padNumber: String(pad.padNumber), shape: pad.shape ?? null, x: pad.x, y: pad.y, width: pad.width, height: pad.height })),
   };
 };
-const found = await eda.lib_Device.getByLcscIds(partNumbers);
+// The library also leaves an id out of an answer that did come (populate-schematic.js says when): those are asked for on their own.
+const devicesByIds = async ids => {
+  let found = [];
+  for (let round = 0; round < 3; round += 1) {
+    const lacking = ids.filter(id => !found.some(device => device.otherProperty?.['Supplier Part'] === id));
+    if (!lacking.length) break;
+    found = [...found, ...((await eda.lib_Device.getByLcscIds(lacking)) ?? [])];
+  }
+  return found;
+};
+const found = await devicesByIds(partNumbers);
 return { readOnly: true, lcsc: lcsc ?? null, search, devices: await Promise.all((found ?? []).map(describe)) };
