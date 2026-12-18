@@ -324,4 +324,4 @@ function selectPassivesFromLibrary(specs, { sessionId, executable = process.env.
   return { status: selection.every(part => part.status === 'selected') ? 'selected' : 'no_match', parts: selection, library: { parts } };
 }
 
-module.exports = { BASIC_CAPACITORS, BASIC_RESISTORS, CAPACITOR_SERIES, ELECTROLYTIC, RESISTOR_SERIES, candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, nearestAvailable, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice, validBounds };
+module.exports = { BASIC_CAPACITORS, BASIC_RESISTORS, CAPACITOR_SERIES, ELECTROLYTIC, RESISTOR_SERIES, SELECT_PASSIVES, candidateNames, capacitanceCode, describeAvailable, describeFamily, familyQueries, nearestAvailable, parseFarads, parseOhms, resistanceCode, selectPassives, selectPassivesFromLibrary, unavailableAdvice, validBounds };

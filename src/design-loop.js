@@ -28,7 +28,7 @@ const attemptSummary = result => ({
 
 /** What the user is told about the design the model made; the model's raw output stays in the run record. */
 const designSummary = design => design ? {
-  summary: design.summary, rails: design.rails, bindings: design.bindings, passives: design.passives, catalogUsed: design.catalogUsed, unaudited: design.unaudited ?? [], history: design.history,
+  summary: design.summary, rails: design.rails, bindings: design.bindings, passives: design.passives, headers: design.headers ?? [], catalogUsed: design.catalogUsed, unaudited: design.unaudited ?? [], history: design.history,
   changePlan: design.changePlan ?? null, declaredChanges: design.declaredChanges ?? null,
   learned: design.learned ?? [],
 } : null;

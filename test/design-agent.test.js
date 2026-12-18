@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const designer = require('../src/design-agent');
-const { PASSIVE_NEED, schematicLayout } = designer;
+const { PASSIVE_NEED, isPassiveNeed, schematicLayout } = designer;
 const { createResponsesParser } = require('../src/openai-responses');
 const { loadLearnedDevices, nameLearnedDevice } = require('../src/device-knowledge');
 const { auditedCatalog, validateCircuit } = require('../src/design-agent');
@@ -120,7 +120,7 @@ test('circuit rules accept a sound design and name what is wrong in an unsound o
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { createDesigner, straightenPlacement } = require('../src/design-agent');
+const { ASKING_FOR_DATASHEET, createDesigner, straightenPlacement } = require('../src/design-agent');
 const { validateDesignIr } = require('../src/design-ir');
 const { padRectangles, rectangleGap } = require('../src/placement-check');
 
@@ -142,7 +142,8 @@ const libraryCandidate = name => {
 function fakeEda(extraDevices = []) {
   const calls = [];
   const scriptOf = args => path.basename(args[args.indexOf('--code-file') + 1]);
-  const library = [...LIBRARY, ...extraDevices];
+  // A device added by a test stands in for the fixture's own entry when they share a part number.
+  const library = [...extraDevices, ...LIBRARY];
   return { calls, scriptOf, invoke: (executable, args) => {
     calls.push(args);
     const input = JSON.parse(args[args.indexOf('--args') + 1]);
@@ -475,6 +476,150 @@ test('a layout is held to what has to sit next to what: the model is told first,
   assert.equal(paired.design.history[2].errors[0], 'spacing 的每一条要是 {refs:[位号1,位号2], relation:"near" 或 "apart", reason}，refs 是电路中两个不同的位号。');
 });
 
+// A symbol made of several sub-parts is placed as its first one only, and a wire meant for another lands on a pin of
+// the first. Three EDA attempts of a light sensor board went on finding that out on 2026-12-17: the unused
+// comparator's pins were tied to ground, and the sheet came back with every net in a heap. So wires on the other
+// sub-parts' pins are refused while the circuit can still be changed, before anything is written.
+test('wires on the pins of a sub-part other than the first are refused before anything is written', async () => {
+  const esp = LIBRARY.find(device => device.partNumber === 'C41349510');
+  // The module's symbol as if it were made of two sub-parts, with two of its I/O pins on the second.
+  const halved = { ...esp, symbolPins: esp.symbolPins.map(pin => ({ ...pin, subPart: ['26', '27'].includes(pin.pinNumber) ? 1 : 0 })) };
+  const model = fakeModel();
+  const eda = fakeEda([halved]);
+  const rounds = [];
+  const wired = () => { const design = board(); design.components[0].connections.find(connection => connection.pin === '27').net = 'SDA'; return design; };
+  model.enqueue({ wish2pcb_circuit: [wired(), board()], wish2pcb_layout: [layout(false)] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke, record: round => rounds.push(round) })(REQUIREMENT, { requestText: REQUEST });
+  assert.equal(result.status, 'planned');
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 1], ['circuit', 0], ['layout', 0]]);
+  assert.equal(rounds[0].errors[0], 'U1: 它的符号有 2 个单元，Agent 只放得下第一个单元，其余单元的引脚（27、26）只能悬空（net 填 null）；现在接了网络：27 接 SDA。两个单元都要用的电路，换成两颗只有一个单元的器件（可用器件里没有就写 need）。');
+  // The symbols were read from the library once, when the circuit first stood, and the layout's own checks used the same reading.
+  assert.equal(eda.calls.filter(args => eda.scriptOf(args) === 'read-library-geometry.js').length, 1);
+});
+
+// A 2.54 mm pin header written to its size is chosen from the library the way a resistor is. Asked for it as a need,
+// the model's search terms turned up the user-contributed entries the library lists first: no 6-pin header could be
+// had in the open-source batches of 2026-12-17, two wishes got other headers, and a requirement naming 排针 could not
+// be met by the one the library has, which it names by its number.
+const PZ254 = (supplierPart, pins) => {
+  const numbers = Array.from({ length: pins }, (_value, index) => String(index + 1));
+  return {
+    supplierPart, name: `PZ254V-11-${String(pins).padStart(2, '0')}P`, manufacturerPart: `PZ254V-11-${String(pins).padStart(2, '0')}P`, manufacturer: 'XKB',
+    symbolPins: numbers.map(pinNumber => ({ pinNumber })), footprintPads: numbers.map(padNumber => ({ padNumber })),
+    attributes: { Pitch: '2.54mm', 'Number of Rows': '单排', 'Number of Pins': `${pins}P`, 'Mounting Type': '直插', 'Current Rating': '3A', 'Pin Structure': `1x${pins}P`, 'JLCPCB Part Class': 'Extended Part' },
+  };
+};
+const headerGeometry = { partNumber: 'C492405', symbolPins: Array.from({ length: 6 }, (_value, index) => ({ pinNumber: String(index + 1), pinName: String(index + 1), side: index < 3 ? 'left' : 'right', x: index < 3 ? -60 : 60, y: (index % 3) * 50 })), footprintPads: Array.from({ length: 6 }, (_value, index) => ({ padNumber: String(index + 1), x: index * 100 - 250, y: 0, width: 40, height: 60 })) };
+const withHeader = (connections) => {
+  const design = board();
+  design.components.push({ ref: 'J1', part: { supplierPart: null, kind: 'pin_header', value: '1x6P', package: '2.54mm', need: null, withoutGround: null }, connections });
+  design.bindings.functions.push({ index: 2, refs: ['J1'] });
+  return design;
+};
+const HEADER_WIRES = [{ pin: '1', net: '3V3' }, { pin: '2', net: 'GND' }, { pin: '3', net: 'SDA' }, { pin: '4', net: 'SCL' }, { pin: '5', net: 'ALERT' }, { pin: '6', net: null }];
+const HEADER_REQUIREMENT = { ...REQUIREMENT, functions: [...REQUIREMENT.functions, { type: 'pin_header', count: 1, device: '排针' }] };
+const headerEda = () => {
+  const eda = fakeEda([headerGeometry]);
+  const held = { 'PZ254V-11-06P': PZ254('C492405', 6) };
+  return { eda, invoke: (executable, args) => {
+    if (eda.scriptOf(args) !== 'select-passives.js') return eda.invoke(executable, args);
+    eda.calls.push(args);
+    const input = JSON.parse(args[args.indexOf('--args') + 1]);
+    const value = { readOnly: true, parts: input.parts.map(part => ({ ref: part.ref, candidates: [...(part.candidates ?? []), ...(part.queries ?? [])].filter(name => held[name] || PARTS[name]).map(name => held[name] ?? libraryCandidate(name)) })) };
+    return { status: 0, stdout: Buffer.from(JSON.stringify({ ok: true, value, logs: [], durationMs: 1 })) };
+  } };
+};
+const withHeaderPlaced = () => ({ ...layout(false), placements: [...layout(false).placements, { ref: 'J1', x: 1600, y: 400, rotation: 0 }] });
+
+test('a pin header written to its size is chosen from the library, goes on the board as a connector, and answers to the name 排针', async () => {
+  const model = fakeModel();
+  const { eda, invoke } = headerEda();
+  const rounds = [];
+  model.enqueue({ wish2pcb_circuit: [withHeader(HEADER_WIRES)], wish2pcb_layout: [withHeaderPlaced()] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke, record: round => rounds.push(round) })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.equal(result.status, 'planned');
+  // The part the library spells for six positions, with the six connections the model wrote.
+  const header = result.designPlan.components.find(component => component.ref === 'J1');
+  assert.deepEqual([header.supplierPart, header.connections.map(connection => `${connection.symbolPin}=${connection.net ?? ''}`)], ['C492405', ['1=3V3', '2=GND', '3=SDA', '4=SCL', '5=ALERT', '6=']]);
+  assert.deepEqual(result.design.headers, [{ ref: 'J1', pins: 6, supplierPart: 'C492405', name: 'PZ254V-11-06P', partClass: 'extended' }]);
+  // Nobody has reviewed the part, so it is said so, like any other part learned at runtime.
+  assert.ok(result.design.unaudited.includes('C492405'));
+  // The requirement asking for 排针 is met by it, as it is read back from the EDA.
+  assert.deepEqual(result.design.requirementChecks.checks.find(check => check.id === 'functions[2]'), { id: 'functions[2]', text: '功能 2：pin_header（排针） × 1', ok: true, evidence: '由 J1 实现' });
+  // One circuit round and one layout round: nothing was looked up in the library as a device to learn.
+  assert.deepEqual(result.design.history.map(round => [round.stage, round.errors.length]), [['circuit', 0], ['layout', 0]]);
+  assert.deepEqual(model.inputs.map(input => input.name), ['wish2pcb_circuit', 'wish2pcb_layout']);
+  // Asked for by the name the series spells for six positions, in a call of its own: the resistors and capacitors are another.
+  assert.deepEqual(eda.calls.filter(args => eda.scriptOf(args) === 'select-passives.js').map(args => JSON.parse(args[args.indexOf('--args') + 1]).parts.filter(part => part.ref === 'J1').map(part => part.candidates)).filter(parts => parts.length), [[['PZ254V-11-06P']]]);
+  // The record keeps what the model wrote, not the part chosen for it.
+  assert.deepEqual(rounds[0].output.components.find(component => component.ref === 'J1').part, { supplierPart: null, kind: 'pin_header', value: '1x6P', package: '2.54mm', need: null, withoutGround: null });
+  // The rule about ground on a connector holds for it: the same header without ground is refused in the same round.
+  const model2 = fakeModel();
+  const second = headerEda();
+  model2.enqueue({ wish2pcb_circuit: [withHeader(HEADER_WIRES.map(connection => (connection.net === 'GND' ? { pin: '2', net: null } : connection))), withHeader(HEADER_WIRES)], wish2pcb_layout: [withHeaderPlaced()] });
+  const grounded = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model2.fetchImpl, invoke: second.invoke })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([grounded.status, grounded.design.history.map(round => [round.stage, round.errors.length])], ['planned', [['circuit', 1], ['circuit', 0], ['layout', 0]]]);
+  assert.match(grounded.design.history[0].errors[0], /^J1: 连接器上没有 GND。/);
+});
+
+test('a pin header the library has nothing for, one written with a pin missing, and one asked for as a need', async () => {
+  // Twenty-one positions: the series does not come in that size.
+  const model = fakeModel();
+  const twentyOne = Array.from({ length: 21 }, (_value, index) => ({ pin: String(index + 1), net: ['3V3', 'GND', 'SDA', 'SCL', 'ALERT'][index % 5] }));
+  model.enqueue({ wish2pcb_circuit: [{ ...withHeader(HEADER_WIRES), components: withHeader(HEADER_WIRES).components.map(component => (component.ref === 'J1' ? { ...component, part: { ...component.part, value: '1x21P' }, connections: twentyOne } : component)) }] });
+  const absent = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: headerEda().invoke, maxRounds: 1 })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([absent.status, absent.errors[0]], ['design_failed', 'J1: 选不到 2.54 mm 单排直插排针 1×21P。器件库里没有找到 2.54 mm 单排直插排针 1×21P（基础库和扩展库都找了）。这个系列在库里实测有 1 到 20 针和 22、24、25、26、30、40 针，请换成其中的一种，针数不够时用两个排针并排；也可以写成 need，让 Agent 到器件库里找别的排针。']);
+  // A pin left out is asked for by its number, before anything is chosen.
+  const model3 = fakeModel();
+  model3.enqueue({ wish2pcb_circuit: [withHeader(HEADER_WIRES.slice(0, 5))] });
+  const gapped = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model3.fetchImpl, invoke: headerEda().invoke, maxRounds: 1 })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.match(gapped.errors.join('\n'), /J1: 缺少引脚 6 的连接声明。/);
+  assert.equal(gapped.errors.join('\n').includes('选不到'), false);
+  // Asked for as a need, the way the model says it: sent back to be written to its size, and nothing is looked up.
+  const model4 = fakeModel();
+  const asked = { ...withHeader([]), components: withHeader([]).components.map(component => (component.ref === 'J1' ? { ...component, part: { supplierPart: null, kind: null, value: null, package: null, need: '2.54mm 间距 6 针直插排针（pin header 1x6P）', withoutGround: null } } : component)) };
+  model4.enqueue({ wish2pcb_circuit: [asked, withHeader(HEADER_WIRES)], wish2pcb_layout: [withHeaderPlaced()] });
+  const learns = [];
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model4.fetchImpl, invoke: headerEda().invoke, learn: async needs => { learns.push(needs); return []; } })(HEADER_REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([result.status, learns, result.design.history[0].errors], ['planned', [], ['J1: 2.54 mm 的单排直插排针请按规格写：kind 填 pin_header、value 填 1x6P 这样的规格、package 填 2.54mm，引脚编号是 1 到针数，Agent 会到器件库里按规格选；不要写成 need。']]);
+});
+
+// The library answered a part of a batch without its footprint, once in 186 recorded runs (2026-12-18: a 100 nF
+// capacitor of a thermometer board), and the layout was refused five rounds long over a part the model could do
+// nothing about. The part is asked for again; what still has none is said as it is.
+test('a part the library answered without its footprint is asked for again before the model is told anything', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  let silent = true;
+  const invoke = (executable, args) => {
+    const answer = eda.invoke(executable, args);
+    if (eda.scriptOf(args) !== 'read-library-geometry.js' || !silent) return answer;
+    silent = false;
+    // The first reading leaves the 100 nF capacitors (C2 and C3 share the part) without their pads.
+    const value = JSON.parse(answer.stdout.toString());
+    for (const device of value.value.devices) if (device.partNumber === 'C14663') device.footprintPads = null;
+    return { ...answer, stdout: Buffer.from(JSON.stringify(value)) };
+  };
+  model.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [layout(false)] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([result.status, result.design.history.map(round => [round.stage, round.errors.length])], ['planned', [['circuit', 0], ['layout', 0]]]);
+  // Asked for every part at once, then for the one part that came back without pads, and for nothing more.
+  const readings = eda.calls.filter(args => eda.scriptOf(args) === 'read-library-geometry.js').map(args => JSON.parse(args[args.indexOf('--args') + 1]).partNumbers);
+  assert.deepEqual([readings.length, readings[0].includes('C14663'), readings[0].length > 1, readings[1]], [2, true, true, ['C14663']]);
+  // What never answers is said as it is, and is not laid out blind.
+  const model2 = fakeModel();
+  const blind = (executable, args) => {
+    const answer = eda.invoke(executable, args);
+    if (eda.scriptOf(args) !== 'read-library-geometry.js') return answer;
+    const value = JSON.parse(answer.stdout.toString());
+    for (const device of value.value.devices) if (device.partNumber === 'C14663') device.footprintPads = null;
+    return { ...answer, stdout: Buffer.from(JSON.stringify(value)) };
+  };
+  model2.enqueue({ wish2pcb_circuit: [board()], wish2pcb_layout: [layout(false), layout(false), layout(false), layout(false), layout(false)] });
+  const stuck = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model2.fetchImpl, invoke: blind, maxRounds: 2 })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([stuck.status, stuck.stage, stuck.errors], ['design_failed', 'layout', ['C2: 器件库里读不到 C14663 的封装数据（已重读），Agent 没法核对这只器件的摆放。', 'C3: 器件库里读不到 C14663 的封装数据（已重读），Agent 没法核对这只器件的摆放。']]);
+});
+
 // A named device the Agent could not get and asked about: when the user agrees to another, the requirement lets go of
 // the name after one pointed question. Twice in two days the parser kept the name, and each run was lost after the
 // user had already agreed (2026-12-12, 2026-12-14).
@@ -670,6 +815,24 @@ test('a PCB failure keeps the circuit: the layout is redone with the EDA errors 
   assert.equal(result.designPlan.components.find(component => component.ref === 'C1').supplierPart, 'C19702');
 });
 
+// The Agent never asks for a datasheet: one the user gives is used, one is never asked for. On 2026-12-17 the model
+// asked for a link all the same, taking after the onboarder's own question, which it had been shown as the reason a
+// controller could not be learned, and the user was asked for one. Such a question is handed back; one about
+// replacing the device is put to the user.
+test('a question that asks the user for a datasheet is handed back, and is not put to the user', async () => {
+  const model = fakeModel();
+  const eda = fakeEda();
+  const asking = () => ({ ...board(), summary: '', components: [], bindings: { functions: [], connections: [] }, questions: ['STC8G1K08 的数据手册文件太大，系统自动下载不了。您可以提供一个可直接下载的 STC8G1K08 数据手册 PDF 链接或本地路径吗？'] });
+  const replacing = () => ({ ...asking(), questions: ['STC8G1K08 学不了，可以换成 CH552G 吗？'] });
+  model.enqueue({ wish2pcb_circuit: [asking(), replacing()] });
+  const result = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: model.fetchImpl, invoke: eda.invoke })(REQUIREMENT, { requestText: REQUEST });
+  assert.deepEqual([result.status, result.questions], ['needs_clarification', ['STC8G1K08 学不了，可以换成 CH552G 吗？']]);
+  assert.match(result.history[0].errors[0], /^这些问题在向用户要数据手册。Agent 不向用户要数据手册，用户自己给了才用：去掉这类问题。/);
+  // A question that only mentions the datasheet is a question still.
+  assert.equal(ASKING_FOR_DATASHEET.test('数据手册要求电池带 NTC，你想用带保护板的电池吗？'), false);
+  assert.equal(ASKING_FOR_DATASHEET.test('能把 XL6009 的手册发给我吗？'), true);
+});
+
 test('a question from the model goes to the user before anything is designed or written', async () => {
   const model = fakeModel();
   const eda = fakeEda();
@@ -806,6 +969,10 @@ test('a resistor or capacitor written as a device to look for is refused and nev
   // it still goes to the library. The reference boards of the open-source set carry trimmers, a rotary potentiometer
   // and a GL5506, and the first of these rules would have refused all three.
   assert.deepEqual(['热敏电阻 10 kΩ NTC 0603', '压敏电阻', '可调电阻 3362 10 kΩ', '光敏电阻 GL5506', 'photoresistor', 'supercapacitor 1 F', 'NTC thermistor', 'Ceramic capacitor 100 nF', '贴片电阻 10 kΩ', 'resistor 10 kΩ'].map(need => PASSIVE_NEED.test(need)), [false, false, false, false, false, false, false, true, true, true]);
+  // A photoresistor's need also gives its light and dark resistance, and that second "电阻" caught it on 2026-12-17:
+  // the need was refused as a resistor five rounds long and a light sensor board failed on it. The kind is looked for
+  // anywhere in the need now.
+  assert.deepEqual(['光敏电阻（LDR，GL5528，φ5mm，亮电阻 8-20kΩ）', 'NTC 热敏电阻 10 kΩ B=3950', '电位器（可变电阻）10 kΩ', '压敏电阻 14D471K，阻值…', '水泥电阻 5 W 10 Ω', '电流采样电阻 0.01 Ω 1%', '0805 电容 100 nF 50 V'].map(need => isPassiveNeed(need)), [false, false, false, false, true, true, true]);
 });
 
 // A response with no text in it ended a real run of an LED lamp after six rounds of design. It is one failed round.
@@ -870,6 +1037,16 @@ test('a device learned for a need that names the device the user asked for is re
   assert.equal(substituted.status, 'design_failed');
   assert.match(substituted.errors.join('\n'), /需求“功能 0：regulated_power_supply（PW2162） × 1”没有满足：只有 0 个绑定器件的名称与“PW2162”相符，需要 1 个/);
   assert.equal('userNames' in JSON.parse(fs.readFileSync(chipFile, 'utf8')), false);
+  // When no device the Agent can use carries the name, the designer is told so and told what to do about it; when one
+  // does, it is told which. The library names a header by its number (PZ254-1-05-Z-8.5), and on 2026-12-17 a charger
+  // board was refused five rounds long over a header that was one, with nothing to go on but the count.
+  assert.match(substituted.errors.join('\n'), /可用器件里没有名称对得上“PW2162”的器件。请把这条功能写成 need/);
+  fs.writeFileSync(entryFile, JSON.stringify({ schema: 'wish2pcb.device-knowledge', supplierPart: 'C382319', title: 'APT3205', userNames: ['负载开关'], crossCheck: { status: 'match' }, knowledge: LEARNED_ENTRY.knowledge }));
+  const other = { model: fakeModel(), needs: [] };
+  other.model.enqueue({ wish2pcb_circuit: [Object.assign(board(), { bindings: { functions: [...board().bindings.functions, { index: 2, refs: ['U2'] }], connections: [] } })] });
+  const mismatched = await createDesigner({ sessionId: 'session-1', apiKey: 'k', model: 'm', fetchImpl: other.model.fetchImpl, invoke: fakeEda().invoke, learnedDevices: () => loadLearnedDevices(directory), maxRounds: 1, learn: async needs => other.needs.push(needs) && [] })({ ...requirement }, { requestText: REQUEST });
+  assert.deepEqual([mismatched.status, other.needs.length], ['design_failed', 0]);
+  assert.match(mismatched.errors.join('\n'), /需求“功能 2：power_switch（负载开关） × 1”没有满足：只有 0 个绑定器件的名称与“负载开关”相符，需要 1 个。\n可用器件里名称对得上“负载开关”的有：C382319（APT3205；负载开关，4 个引脚）。请用它们实现这条功能/);
 });
 
 // Every pin and wire end has to sit on the sheet's 5 mil grid. A row of unlike symbols adds up to half a mil, and

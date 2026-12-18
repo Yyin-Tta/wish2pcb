@@ -71,8 +71,13 @@ function summarizeRun(result, { request, revision = null } = {}) {
       }),
       // What has to sit next to what, and the layout that was taken does not: let through once the model had had its rounds.
       ...(execution?.design?.unmetProximity?.length ? [`摆放里有 ${execution.design.unmetProximity.length} 组远近关系没有做到，布局没有因此重做：${execution.design.unmetProximity.map(text => text.replace(/[。.\s]+$/, '')).join('；')}。`] : []),
-      // Passives from outside the basic library. The user put their loading fee and stock last (2026-12-11), so they are reported, not avoided.
-      ...(execution?.design?.passives?.some(part => part.partClass === 'extended') ? [(() => { const extended = execution.design.passives.filter(part => part.partClass === 'extended'); return `无源器件里有 ${extended.length} 个来自扩展库（${extended.map(part => part.ref).join('、')}）：贴片时可能有上料费，也可能缺货，投板前请核对。`; })()] : []),
+      // Parts chosen outside the basic library: resistors and capacitors by value, pin headers by size. The user put
+      // their loading fee and stock last (2026-12-11), so they are reported, not avoided.
+      ...(() => {
+        const passives = (execution?.design?.passives ?? []).filter(part => part.partClass === 'extended');
+        const headers = (execution?.design?.headers ?? []).filter(part => part.partClass === 'extended');
+        return passives.length + headers.length ? [`${headers.length ? '无源器件和排针' : '无源器件'}里有 ${passives.length + headers.length} 个来自扩展库（${[...passives, ...headers].map(part => part.ref).join('、')}）：贴片时可能有上料费，也可能缺货，投板前请核对。`] : [];
+      })(),
     ],
   };
   if (execution?.reopenCheck?.performed === false) {

@@ -6,6 +6,7 @@ const { AUDITED_DEVICES, REVIEWED_ENTRIES, knownEntries, nameLearnedDevice } = r
 const { compileExpectedNetlist, routableNets, validateDesignIr } = require('./design-ir');
 const { checkRequirements, describeRequirements, mentions } = require('./requirements');
 const { CAPACITOR_SERIES, ELECTROLYTIC, RESISTOR_SERIES, describeAvailable, describeFamily, parseFarads, parseOhms, selectPassivesFromLibrary, unavailableAdvice } = require('./passive-selection');
+const { HEADER_INSTEAD, HEADER_POSITIONS, describeHeader, headerAdvice, headerEntry, headerSpec, plainHeaderNeed, selectHeadersFromLibrary } = require('./header-selection');
 const { placementIssues, padRectangles, rectangleGap, outsideOutline } = require('./placement-check');
 const { readLibraryFootprints } = require('./footprint-verification');
 const { diffDesigns, diffPlacement, scopeErrors } = require('./revision');
@@ -87,8 +88,11 @@ function learnedCatalog(entries = knownEntries()) {
     return {
       supplierPart: entry.supplierPart,
       name: entry.manufacturerPart ?? entry.title ?? entry.supplierPart,
+      // The title the library gives a part is often its number alone (GL5528A（10-15K）); what its datasheet calls
+      // itself says what it is (GL55 系列光敏电阻规格书), and a requirement asking for "光敏电阻" has to recognise it:
+      // on 2026-12-17 a light sensor board was refused five rounds long for a photoresistor that was one.
       // What the user called it comes last, so that a requirement asking for "电位器" recognises the 3296W learned for it.
-      description: [entry.title ?? entry.knowledge?.documentTitle, ...(entry.userNames ?? []), ...(unverified ? ['器件库没有它的数据手册：按库里的符号和模型的器件知识学会，未经数据手册核对'] : [])].filter(Boolean).join('；') || null,
+      description: [entry.title, entry.knowledge?.documentTitle, ...(entry.userNames ?? []), ...(unverified ? ['器件库没有它的数据手册：按库里的符号和模型的器件知识学会，未经数据手册核对'] : [])].filter(Boolean).join('；') || null,
       category: entry.knowledge?.category ?? null,
       // A regulator or a charger is what a temperature sensor is kept away from.
       ...(HEATING_CATEGORIES.includes(entry.knowledge?.category) ? { heats: true } : {}),
@@ -110,6 +114,17 @@ const withAuditedFirst = (audited, learned) => [...audited, ...learned.filter(de
 // A fixed resistor or capacitor asked for as a device. A thermistor, a varistor, a light-dependent resistor and an
 // adjustable one are devices the Agent learns from a datasheet like any other, so they are not caught.
 const PASSIVE_NEED = /(?<![敏调])电阻|(?<![oO])resistor|电容|(?<![oOrR])capacitor/i;
+// A question that asks the user for a datasheet names one and asks for it: "您可以提供一个可直接下载的
+// STC8G1K08 数据手册 PDF 链接或本地路径吗？", "能把 XL6009 的手册发给我吗？". One that only speaks of what a
+// datasheet requires is a question still.
+const ASKING_FOR_DATASHEET = {
+  test: question => /数据手册|手册|datasheet|PDF/i.test(question) && /提供|发给|发给我|发我|发个|发一份|上传|给我|链接|路径/.test(question),
+};
+// The lookbehind above guards the word where it stands. A photoresistor's need gives its light and dark resistance
+// too ("亮电阻 8-20kΩ"), and that second "电阻" caught it: on 2026-12-17 the need was refused as a resistor five
+// rounds long, and a light sensor board failed on it. So the kind is looked for anywhere in the need.
+const SENSING_NEED = /光敏|热敏|压敏|气敏|湿敏|力敏|磁敏|可变电阻|变阻器|电位器|thermistor|varistor|\bLDR\b|photo ?resistor|photocell|\bNTC\b|\bPTC\b|potentiometer|rh[eo]ostat/i;
+const isPassiveNeed = need => PASSIVE_NEED.test(need) && !SENSING_NEED.test(need);
 
 // What the model may write for a passive. The series spellings are the Agent's own business: the fourth real run
 // failed because they were listed here and the model copied "0603|X5R" into the package field.
@@ -177,9 +192,9 @@ const CIRCUIT_INSTRUCTIONS = [
   '- questions：需求要的是一路电源输出（稳压、降压、升压、电源板）却没有说输出电压时，必须在这里问用户，不能自己选一个，即使可用器件里只有一种稳压器；需求说输入是宽电压或者一个电压范围，却没有说最高到多少时，也必须问用户最高输入电压是多少：它决定输入电容和续流二极管的耐压，按自己假定的标称电压选型，做出来的板子进不了用户想要的范围。缺少别的无法自行决定的关键信息时也一样。点名的要求做不到时也要问用户，但顺序是先找再问：需求点名了器件的型号、种类或封装，而可用器件里没有它时，先把它写进 part.need（型号写确切），Agent 会到器件库里找并读数据手册学会它；只有 Agent 回报找不到或学不了时，或者它满足不了别的指标（例如 SOT-23-5 封装的线性稳压器做不到 3 A），才问用户能不能换，在问题里写清冲突在哪里、可以换成什么，由用户决定；不能自己换成别的器件。可用器件只是 Agent 已经认识的器件，不等于器件库。不要向用户要数据手册、器件资料或器件库里的符号，这些 Agent 自己取。接口或总线接到哪几个引脚（如 I2C 的 SDA、SCL 用哪两个 GPIO）由你决定，不要问用户。提问只问用户才能回答的需求问题，用用户看得懂的话写，不提校验器、绑定、引脚名匹配这些 Agent 内部的事。提问时其余字段可以留空。除此之外都自己决定并在 summary 里说明，例如器件自身的供电电压（由器件的供电范围决定）、限流电阻、上拉和去耦、需求指定的连接用哪一个 GPIO；这时 questions 为 []。',
   '- summary：设计说明，用中文写（用户的需求是中文时；一次真实运行用英文写了说明）。写清实现了什么，以及你替用户做了哪些选择（每条电源轨的电压和理由、需求指定的连接选了哪个引脚）。',
   '- power：每条电源轨的网络名和电压。nets：全部网络名；公共地统一叫 GND。用户说了输入或输出电压时，power 里必须有这个电压的电源轨。输出电压可调时写一条电源轨：voltageV 是标称电压，adjustableV 是 [最低, 最高]，反馈网络上要有可调的器件（电位器）；同一个网络只写一条电源轨，不要为同一个输出写两条。电容的耐压按电源轨的最高电压选。用户说了输出电流时，每一路输出电压的电源轨上必须有额定输出电流（可用器件里的 outputCurrentMA）不小于它的器件；可用器件里没有这样的器件，就用 need 写明需要什么（带上电流），Agent 学会之后会核对。',
-  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；以上都用不到时其余字段填 null。连接器上没有 GND 时按规则 11 填 withoutGround。',
+  '- components：每个器件一条。part：库内器件填 supplierPart；电阻/电容填 kind（resistor 或 capacitor）、value（如 10kΩ、100nF）、package（只填封装尺寸，如 0603、0805）；2.54 mm 的单排直插排针填 kind 为 pin_header、value 为 1x6P 这样的规格（针数 1 到 40；库里实测有 1 到 20 针和 22、24、25、26、30、40 针，拿不准就分成两个排针）、package 填 2.54mm，它的引脚编号是 1 到针数，Agent 会到器件库里按规格选，不要把它写成 need（排母、双排、弯针和别的间距仍写 need）；以上都用不到时其余字段填 null。连接器上没有 GND 时按规则 11 填 withoutGround。',
   '- 可用器件里没有你需要的器件时：这个器件的 part 里 supplierPart、kind、value、package 都填 null，need 写清要什么（类型、关键参数、封装，如“单节锂电池充电 IC，4.2 V，SOP-8”），它的 connections 先写 []。Agent 会到器件库里找、读数据手册学会它，下一轮可用器件里就有它的真实引脚，你再补全它的连接。几个器件是同一种时写完全相同的 need（Agent 只到库里找一次），不要给每一个各写一种说法：一块 8 位显示模块上同一种数码管被写了五种说法，找五次用了十几分钟。找不到时，反馈会列出考虑过的候选，请换一种用可用器件能实现的方案。',
-  '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。',
+  '- connections：该器件的每一个引脚必须且只能出现一次；pin 为引脚编号，net 为网络名，不用的引脚 net 填 null。一个符号有几个单元的器件（双比较器、双运放、一个封装里的几个门），Agent 只放得下第一个单元：其余单元的引脚 net 填 null。两个单元都要用的电路，换成两颗只有一个单元的器件（可用器件里没有就写 need）。',
   '- bindings：把需求逐条对应到电路。requirement.functions 的第 i 项对应 bindings.functions 里的 {index:i, refs:[实现这个功能的器件位号]}；requirement.connections 的第 i 项对应 {index:i, from:"位号.引脚号", to:"位号.引脚号"}，两端必须接在同一个网络上。需求没有 connections 时 bindings.connections 为 []。',
   '校验器会逐条检查下面的规则，错误会反馈给你：',
   '1. 每个器件的引脚编号必须与可用器件里列出的引脚完全一致，不能多也不能少。',
@@ -282,6 +297,8 @@ function validateCircuit(circuit, catalog) {
   const netPins = new Map();
   const grounds = [];
   const passives = new Map();
+  // Pin headers written to a size, as the model wrote them; the Agent chooses them in the library.
+  const headers = new Map();
   // Devices the catalog does not have, as the model described them. Nothing is checked on them yet.
   const missing = [];
   components.forEach((component, index) => {
@@ -321,11 +338,20 @@ function validateCircuit(circuit, catalog) {
       expected = new Map([['1', {}], ['2', {}]]);
       const spec = passiveSpec(part, label, errors);
       if (spec) passives.set(component.ref, spec);
+    } else if (part.kind === 'pin_header') {
+      // A pin header written to its size: pins 1 to n, each declared once, and the Agent chooses the part in the library.
+      expected = new Map();
+      const spec = headerSpec(part, label, errors);
+      if (spec) {
+        expected = new Map(Array.from({ length: spec.pins }, (_value, index) => [String(index + 1), {}]));
+        for (let pin = 1; pin <= spec.pins; pin += 1) if (!pins.has(String(pin))) errors.push(`${label}: 缺少引脚 ${pin} 的连接声明。`);
+        headers.set(component.ref, spec);
+      }
     } else if (typeof part.need === 'string' && part.need.trim()) {
       missing.push({ ref: component.ref, need: part.need.trim() });
       expected = new Map();
     } else {
-      errors.push(`${label}: part 必须给出库内器件的 supplierPart，或 kind 为 resistor/capacitor 的无源器件；库里没有的器件用 need 写明需要什么。`);
+      errors.push(`${label}: part 必须给出库内器件的 supplierPart，或 kind 为 resistor/capacitor 的无源器件，或 kind 为 pin_header 的 2.54 mm 单排排针；库里没有的器件用 need 写明需要什么。`);
       expected = new Map();
     }
     for (const [pin, net] of pins) {
@@ -369,7 +395,7 @@ function validateCircuit(circuit, catalog) {
       errors.push(`电源轨 ${rail.net} 的 adjustableV 要写成 [最低, 最高]（单位 V），标称电压 voltageV 在两者之间。`);
     }
   }
-  return { errors, passives, missing };
+  return { errors, passives, headers, missing };
 }
 
 const overlaps = (pad, box) => pad.x + pad.halfW > box.left && pad.x - pad.halfW < box.right && pad.y + pad.halfH > box.bottom && pad.y - pad.halfH < box.top;
@@ -638,14 +664,17 @@ function validateLayout(layout, circuit, footprints, catalog, passives = new Map
       errors.push(`${component.ref}: 需要 {ref,x,y,rotation}，rotation 只能是 0、90、180、270。`);
       continue;
     }
-    if (!device) continue;
+    // Without its footprint a part is not placed here at all, and is said so below.
+    if (!device?.footprintPads?.length) continue;
     if (placement.rotation % 180 !== 0 && (device.footprintPads?.length ?? 0) > 2) errors.push(`${component.ref}: 焊盘多于两个的器件只能旋转 0 或 180。`);
     const pads = padRectangles(device, placement.rotation).map(pad => ({ ...pad, x: pad.x + placement.x, y: pad.y + placement.y }));
     padsOf.set(component.ref, { pads, placement, antenna: antennas.get(supplierPart) ?? null });
   }
   for (const ref of placements.map(item => item.ref)) {
     if (!(circuit.components ?? []).some(component => component.ref === ref)) errors.push(`placements 里的 ${ref} 不在电路中。`);
-    else if (!padsOf.has(ref)) errors.push(`${ref}: 没有可用封装数据。`);
+    // A part the library gave no footprint for even when asked again: said as it is. The model can do nothing about
+    // it in a layout round, the circuit being fixed there.
+    else if (!padsOf.has(ref)) errors.push(`${ref}: 器件库里读不到 ${supplierPartOf.get(ref) ?? '这个器件'} 的封装数据（已重读），Agent 没法核对这只器件的摆放。`);
   }
   // What has to sit next to what: read from the circuit, and what the model asked for itself.
   const relations = [...proximityOf(circuit, catalog, passives), ...declaredSpacing(layout?.spacing, circuit, errors)];
@@ -716,6 +745,24 @@ function validateLayout(layout, circuit, footprints, catalog, passives = new Map
  * symbols do not fit on one sheet. `fixed` are positions to keep (a revision leaves the symbols it did not
  * touch where they were); everything else is packed above them.
  */
+/**
+ * Wires on the pins of a sub-part other than the first. A symbol made of several sub-parts (a dual comparator, four
+ * gates in one package) is placed as its first one only, and a wire meant for another lands on a pin of the first.
+ * Three EDA attempts of a light sensor board went on finding that out on 2026-12-17: the unused comparator's inputs
+ * and output were tied to ground, as unused inputs often are, and the sheet came back with every net in a heap.
+ * Pins the first sub-part has as well (power on an op-amp) are no others'.
+ */
+function otherUnitsWired(circuit, passives, footprints) {
+  const byPart = new Map(footprints.map(device => [device.partNumber, device]));
+  return circuit.components.flatMap(component => {
+    const pins = byPart.get(passives.get(component.ref)?.supplierPart ?? component.part?.supplierPart)?.symbolPins ?? [];
+    const first = new Set(pins.filter(pin => !pin.subPart).map(pin => String(pin.pinNumber)));
+    const others = pins.filter(pin => !first.has(String(pin.pinNumber)));
+    const wired = component.connections.filter(connection => connection.net != null && others.some(pin => String(pin.pinNumber) === String(connection.pin)));
+    return wired.length ? [`${component.ref}: 它的符号有 ${new Set(pins.map(pin => pin.subPart)).size} 个单元，Agent 只放得下第一个单元，其余单元的引脚（${[...new Set(others.map(pin => pin.pinNumber))].join('、')}）只能悬空（net 填 null）；现在接了网络：${wired.map(connection => `${connection.pin} 接 ${connection.net}`).join('、')}。两个单元都要用的电路，换成两颗只有一个单元的器件（可用器件里没有就写 need）。`] : [];
+  });
+}
+
 function schematicLayout(components, footprints, passives = new Map(), fixed = {}) {
   const byPart = new Map(footprints.map(device => [device.partNumber, device]));
   const pinsOf = component => byPart.get(passives.get(component.ref)?.supplierPart ?? component.part?.supplierPart)?.symbolPins ?? [];
@@ -991,6 +1038,24 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
     const partsOf = ir => Object.fromEntries(ir.components.map(component => [component.ref, component.supplierPart]));
     let changePlan = keepCircuit ? previous.changePlan ?? null : null;
     let declaredChanges = keepCircuit ? previous.declaredChanges ?? null : null;
+    // The library's symbol and footprint geometry of the circuit's parts, read once the circuit passes its checks.
+    let geometry = null;
+    let geometryKey = null;
+    // The library now and then answers a part of a batch without its footprint (once in 186 recorded runs, on
+    // 2026-12-18: a 100 nF capacitor of a thermometer board), and the layout was then refused five rounds long over a
+    // part the model could do nothing about. So the parts that came back without pads are asked for again, twice at
+    // most; what still has none is said to the model as it is.
+    const readGeometry = parts => {
+      let devices = readLibraryFootprints(parts, { sessionId, executable, invoke }).devices;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const lacking = parts.filter(part => !devices.find(device => device.partNumber === part)?.footprintPads?.length);
+        if (!lacking.length) break;
+        devices = [...devices.filter(device => !lacking.includes(device.partNumber)), ...readLibraryFootprints(lacking, { sessionId, executable, invoke }).devices];
+      }
+      return devices;
+    };
+    // Pin headers chosen in the library by size, for the result.
+    const headers = new Map();
 
     if (!keepCircuit) {
       // Circuit: design, validate against the device knowledge, resolve passives in the live library, repeat.
@@ -1023,7 +1088,9 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         const needs = [...new Set(validation.missing.map(item => item.need))];
         // A resistor or capacitor written as a device to look for is a way around the basic library and its voltage
         // limits: a real run, told 55 V in, learned a 100 V 1206 capacitor that way and put forty-seven of them in.
-        const isPassive = need => PASSIVE_NEED.test(need);
+        // A plain 2.54 mm pin header asked for as a need is not looked for either: it is sent back to be written to
+        // its size (below), and the library would be searched for nothing.
+        const isPassive = need => isPassiveNeed(need) || plainHeaderNeed(need);
         // A datasheet the user gave after a need was looked for without one is one more look for that need.
         const unknown = needs.filter(need => !isPassive(need) && (!lookedUp.has(need) || (supplied.length && lookedUp.get(need).status !== 'learned' && !lookedUp.get(need).withDatasheets)));
         if (unknown.length) {
@@ -1051,6 +1118,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
               const named = devices.filter(device => !isPartNumber(device) && mentions(device, need));
               const about = devices.filter(device => isPartNumber(device) && mentions(device, need));
               if (named.length && !about.length && outcome.onboarding?.entryPath) nameLearnedDevice(outcome.onboarding.entryPath, named);
+            } else if (plainHeaderNeed(need)) {
+              // A need that describes a plain 2.54 mm single-row header is better written to its size: asked for it
+              // as a need, the model's search terms turn up the user-contributed entries the library lists first.
+              unavailable.push(HEADER_INSTEAD(ref));
             } else if (isPassive(need)) unavailable.push(`${ref}: 电阻和电容请按 kind、value、package 写，Agent 会到器件库里按规格选（基础库和扩展库都可以），不要写成 need。`);
             else unavailable.push(`${ref}: ${notFoundMessage(outcome)}`);
           }
@@ -1067,11 +1138,31 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
           const sought = device => [...lookedUp.values()].some(outcome => mentions(device, outcome.need) || (outcome.candidates ?? []).some(candidate => mentions(device, candidate.manufacturerPart ?? '', candidate.title ?? '')));
           const untried = requirements.functions.map(fn => fn.device).filter(device => device && !known(device) && !sought(device));
           if (untried.length) errors.unshift(`点名器件“${untried.join('、')}”还没有让 Agent 到器件库找过，现在不要问用户：把它写成 need（写确切型号），Agent 会到器件库里找并读数据手册学会它；Agent 回报找不到或学不了之后，再问用户能不能换。也不要向用户要数据手册或器件库资料。`);
+          // The Agent never asks for a datasheet: one the user gives is used, one is never asked for. On 2026-12-17
+          // the model asked for a link all the same, taking after the onboarder's own question, which it had been shown
+          // as the reason a controller could not be learned.
+          else if (circuit.questions.some(question => ASKING_FOR_DATASHEET.test(question))) errors.unshift('这些问题在向用户要数据手册。Agent 不向用户要数据手册，用户自己给了才用：去掉这类问题。器件学不了时，只问用户能不能换成别的器件，并给出可行的替代。');
           else {
             record({ stage: 'circuit', attempt, output: circuit, errors: [] });
             // Questions are the model's text shown to a user: keep them few and short.
             return { status: 'needs_clarification', missing: ['design_info'], questions: circuit.questions.slice(0, 3).map(question => String(question).slice(0, 300)), circuit, history, learned: learning };
           }
+        }
+        // A pin header written to its size is chosen from the library the way a resistor is. The part goes among the
+        // devices this run knows, as a connector with numbered pins, and the circuit is checked again with it: so a
+        // requirement asking for 排针 recognises it, the rule about ground on a connector holds for it, and the EDA
+        // gets its real pins.
+        if (!errors.length && validation.headers.size) {
+          const selection = selectHeadersFromLibrary([...validation.headers].map(([ref, spec]) => ({ ...spec, ref })), { sessionId, executable, invoke });
+          for (const [ref, spec] of validation.headers) {
+            const chosen = selection.parts.find(part => part.ref === ref && part.status === 'selected');
+            if (!chosen) { errors.push(`${ref}: 选不到 ${describeHeader(spec)}。${headerAdvice(spec)}`); continue; }
+            catalog = [...catalog.filter(device => device.supplierPart !== chosen.supplierPart), headerEntry(chosen)];
+            const component = circuit.components.find(item => item.ref === ref);
+            component.part = { ...component.part, supplierPart: chosen.supplierPart, kind: null, value: null, package: null };
+            headers.set(ref, { ref, pins: chosen.pins, supplierPart: chosen.supplierPart, name: chosen.name, partClass: chosen.partClass });
+          }
+          if (!errors.length) ({ errors } = validateCircuit(circuit, catalog));
         }
         if (!errors.length) {
           // A capacitor on an adjustable rail has to take the top of the range.
@@ -1102,7 +1193,20 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         }
         if (!errors.length) {
           requirementCheck = checkRequirements(requirements, { netlist: designNetlist(circuit), devices: deviceMap(circuit, catalog, passives), bindings: circuit.bindings, rails: circuit.power });
-          for (const check of requirementCheck.checks) if (!check.ok) errors.push(`需求“${check.text}”没有满足：${check.evidence}。`);
+          for (const check of requirementCheck.checks) {
+            if (check.ok) continue;
+            errors.push(`需求“${check.text}”没有满足：${check.evidence}。`);
+            // A function that names a device can only be met by one the Agent knows to be that. The library names a
+            // header by its number (PZ254-1-05-Z-8.5), and the designer had no way to tell which of the devices it was
+            // given carry the name: on 2026-12-17 a charger board was refused five rounds long over a header that was
+            // one. So it is told which devices carry the name, or that none of them does.
+            const named = requirements.functions[Number(/functions\[(\d+)\]/.exec(check.id)?.[1])]?.device;
+            if (!named || !/名称与“/.test(check.evidence)) continue;
+            const carrying = catalog.filter(device => mentions(named, device.name, device.description));
+            errors.push(carrying.length
+              ? `可用器件里名称对得上“${named}”的有：${carrying.slice(0, 6).map(device => `${device.supplierPart}（${String(device.description ?? device.name).slice(0, 70)}，${device.pins?.length ?? '?'} 个引脚）`).join('；')}。请用它们实现这条功能；都不合适时把它写成 need（写清要什么），Agent 会到器件库里再找一个，学会的器件带着“${named}”这个名称。`
+              : `可用器件里没有名称对得上“${named}”的器件。请把这条功能写成 need（写清要什么，如“2.54 mm 单排 4P 直插排针”），Agent 会到器件库里找一个学会，学会的器件带着“${named}”这个名称；不要用别的器件代替。`);
+          }
         }
         if (base && !errors.length) {
           // What the revision actually changed has to stay inside what the model said it would change.
@@ -1110,6 +1214,14 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
             { netlist: designNetlist(circuit), parts: Object.fromEntries(circuit.components.map(component => [component.ref, passives.get(component.ref)?.supplierPart ?? component.part.supplierPart])) });
           declaredChanges = circuit.changes;
           errors.push(...scopeErrors({ ...changePlan, placement: null }, declaredChanges));
+        }
+        // Only when everything else stands is the library asked what symbols the circuit's parts have, to see whether
+        // any of them is made of several sub-parts with wires on the others: that is refused here, where the model can
+        // still take the wires off, and not after three attempts at writing the sheet.
+        if (!errors.length) {
+          const key = [...new Set(circuit.components.map(component => passives.get(component.ref)?.supplierPart ?? component.part.supplierPart))].join();
+          if (key !== geometryKey) { geometry = readGeometry(key.split(',').filter(Boolean)); geometryKey = key; }
+          errors.push(...otherUnitsWired(circuit, passives, geometry));
         }
         history.push({ stage: 'circuit', attempt, errors });
         record({ stage: 'circuit', attempt, output: written, errors });
@@ -1120,7 +1232,10 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
 
     // Layout: real library footprints, then design and validate until the geometry passes.
     const parts = [...new Set(circuit.components.map(component => passives.get(component.ref)?.supplierPart ?? component.part.supplierPart))];
-    const footprints = readLibraryFootprints(parts, { sessionId, executable, invoke }).devices;
+    // Read already when the circuit passed its checks, unless the circuit was kept from an earlier attempt.
+    const footprints = geometry ?? readGeometry(parts);
+    // A pin header chosen by size in an earlier attempt of this run, whose circuit was kept.
+    for (const header of previous?.headers ?? []) headers.set(header.ref, header);
     const byPart = new Map(footprints.map(device => [device.partNumber, device]));
     const context = circuit.components.map(component => {
       const device = byPart.get(passives.get(component.ref)?.supplierPart ?? component.part.supplierPart);
@@ -1182,6 +1297,7 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
         summary: circuit.summary,
         history,
         passives: [...passives].map(([ref, part]) => ({ ref, ...part })),
+        headers: [...headers.values()],
         catalogUsed,
         unaudited: catalogUsed.filter(part => !audited.has(part) && !reviewed.has(part)),
         // Learned with no datasheet to check against: said to the user.
@@ -1203,4 +1319,4 @@ function createDesigner({ sessionId, executable, invoke, apiKey = process.env.OP
   };
 }
 
-module.exports = { PASSIVE_NEED, REPLACED_INSTRUCTIONS, REPLACED_SCHEMA, auditedCatalog, createDesigner, learnedCatalog, proximityOf, schematicLayout, straightenPlacement, validateCircuit, withAuditedFirst };
+module.exports = { ASKING_FOR_DATASHEET, PASSIVE_NEED, isPassiveNeed, REPLACED_INSTRUCTIONS, REPLACED_SCHEMA, auditedCatalog, createDesigner, learnedCatalog, otherUnitsWired, proximityOf, schematicLayout, straightenPlacement, validateCircuit, withAuditedFirst };
