@@ -117,6 +117,12 @@
       "designRun": "2026-12-17T05-00-09-665Z-0997d86b",
       "status": "manufacturing_exported（2026-12-17 白天回归第五遍，不计入证据）",
       "what": "回归的第五遍（提示里让它少写关系之后，布局一轮通过）：电路 2 轮、布局 1 轮，第 1 次 EDA 尝试导出，引脚回读 109/109，两项 DRC 为 0，重新打开核对通过；“功能 0：mcu_esp32c3（ESP32-C3） × 1”、“功能 1：i2c_temperature_humidity_sensor（SHT30） × 1”、“连接 0：ALERT 接到 GPIO”核对通过。"
+    },
+    {
+      "run": "18",
+      "designRun": "2026-12-18T05-46-28-213Z-7bd1fdeb",
+      "status": "manufacturing_exported（2026-12-18 回归第六遍，不计入证据）",
+      "what": "回归的第六遍：电路 3 轮、布局 3 轮，第 1 次 EDA 尝试导出，引脚回读 107/107，两项 DRC 为 0，重新打开核对通过；“功能 0：mcu_esp32c3（ESP32-C3） × 1”、“功能 1：i2c_temperature_humidity_sensor（SHT30） × 1”、“连接 0：ALERT 接到 GPIO”核对通过。"
     }
   ],
   "date": "2026-12-10",
